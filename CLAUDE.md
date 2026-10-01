@@ -5,7 +5,8 @@ Global rules. Project-specific rules live in the project's `CLAUDE.md`.
 ## Files
 
 - `PLAN.md` — concise roadmap, under 150 lines. Not a spec.
-- `TODO.md` — `## Now`: specified, ready-to-execute work. `## Discovered`: transient raw findings awaiting brainstorming; normally empty. Create either section if it isn't there yet.
+- `TODO.md` — open work only. `## Now`: specified, ready-to-execute work. `## Discovered`: transient raw findings awaiting brainstorming; normally empty. Create either section if it isn't there yet. An item is closed when its criteria pass and nothing is owed on it; one that waits on me stays unticked and says what it waits for. A ticked item moves to `TODO_DONE.md` at once.
+- `TODO_DONE.md` — closed items moved from `TODO.md`, word for word, newest last. History, not truth: the code, `docs/epics/` and the decision log win when they disagree. Search it by keyword and read only the matching item — never whole, never at session start.
 - `docs/epics/` — architecture, requirements, domain knowledge, decision log. Structure follows the project, not a fixed template.
 - `CHANGELOG.md` — completed work and significant history.
 
@@ -16,7 +17,7 @@ One authoritative location per fact. Feature detail goes to its epic, not `PLAN.
 - `/brainstorming` — turns an idea or open question into a documented outcome. Never implements or changes behavior.
 - `/goal` running `autonomous-development` — executes what `PLAN.md` and `## Now` already specify. Never invents scope or design.
 
-`PLAN.md` and `## Now` are written only by brainstorming, or by me. Recording status — an outcome finished, a step done — is not a write in that sense and is always fine.
+`PLAN.md` and `## Now` are written only by brainstorming, or by me. Recording status — an outcome finished, a step done, a closed item moved to `TODO_DONE.md` — is not a write in that sense and is always fine.
 
 ## Handing control back
 

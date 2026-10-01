@@ -26,7 +26,7 @@ Draining the `## Discovered` queue needs no goal of its own — that is design d
 
 ## Start
 
-Read `PLAN.md`, project `CLAUDE.md`, `TODO.md` (both sections), and only the relevant `docs/epics/`. Inspect the implementation before changing it.
+Read `PLAN.md`, project `CLAUDE.md`, `TODO.md` (both sections), and only the relevant `docs/epics/`. Search `TODO_DONE.md` only when you need to know how past work was done (global `CLAUDE.md`, Files). Inspect the implementation before changing it.
 
 If the outcome has no concrete acceptance criteria, don't invent them: that is an ambiguity, so hand it to `brainstorming`, the only skill that writes `## Now`.
 
@@ -39,7 +39,7 @@ If the outcome has no concrete acceptance criteria, don't invent them: that is a
 5. Verify actual behavior.
 6. On failure, fix the underlying cause before continuing.
 7. Never weaken tests, assertions, validation or quality gates to pass.
-8. Update `CHANGELOG.md` and `docs/epics/` only when actual state or durable knowledge changes. In `PLAN.md` record status only — never add or redefine an outcome.
+8. Update `CHANGELOG.md` and `docs/epics/` only when actual state or durable knowledge changes. In `PLAN.md` record status only — never add or redefine an outcome. When a `## Now` item is closed (global `CLAUDE.md`, Files), tick it and run `python "${CLAUDE_SKILL_DIR}/move_done.py"` from the project root. Never move items by hand.
 9. Re-read `PLAN.md` before the next unit.
 
 Prefer complete vertical slices. Don't expand scope for cleanup, refactoring, optimization, speculative features or polish. Implement dependencies early only when they genuinely unblock the outcome. Preserve architecture and invariants unless the outcome changes them.
