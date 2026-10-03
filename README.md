@@ -1,11 +1,12 @@
 # claude-autonomous-workflow
 
-My global Claude Code workflow: the global `CLAUDE.md`, the `autonomous-development`
-and `brainstorming` skills, and this workflow's own plan, TODO list and design notes.
+My global Claude Code workflow: the global `CLAUDE.md`, the `autonomous-development`,
+`brainstorming` and `find-skill` skills, and this workflow's own plan, TODO list and
+design notes.
 
 `~/.claude` points here. `~/.claude/CLAUDE.md` holds one import line, and
-`~/.claude/skills/autonomous-development` and `~/.claude/skills/brainstorming` are
-folder links (junctions) to the folders in `skills/`. Edit the files here: every
+`~/.claude/skills/autonomous-development`, `~/.claude/skills/brainstorming` and
+`~/.claude/skills/find-skill` are folder links (junctions) to the folders in `skills/`. Edit the files here: every
 session uses them at once.
 
 Run `.\link.ps1` after you move or rename this folder, and once on a new PC after

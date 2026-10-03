@@ -1,7 +1,8 @@
 # The workflow in its own git repo
 
-Status: confirmed by the owner 2026-10-01, ready for `/goal`. Decisions:
-[decision-log.md](decision-log.md), D5–D9. Steps: `TODO.md ## Now`.
+Status: confirmed by the owner 2026-10-01; built and rolled out the same day, see
+`CHANGELOG.md`. Decisions: [decision-log.md](decision-log.md), D5–D9. Steps:
+`TODO_DONE.md`.
 
 ## Problem
 

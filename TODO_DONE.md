@@ -37,3 +37,88 @@ Search it by keyword and read only the matching item. Never read it whole.
   nothing else); the three backups exist; and the three rule files match the design's
   rule text word for word.
 
+- [x] **[phase 1]** The workflow moves into its own private git repo, and `~/.claude`
+  points at it (D5–D9). Design: `docs/epics/workflow-repo.md`. Build exactly what it
+  says; every choice is already made there.
+  - start from `~/.claude`, where this item lives. After setup step 1, edit only the
+    repo copies of the planning files. From step 8 on, the repo folder
+    `C:/Users/taleq/Develop/Claude-plugins/claude-autonomous-workflow` is the
+    project root
+  - first set `core.sshCommand` in the repo as the design's "Git" section says, then
+    check its three preconditions: the repo folder holds only the owner's empty git
+    repo, `git ls-remote origin` reaches the empty GitHub repo, and no other session
+    works in `~/.claude`. If one fails, stop and ask before changing anything else
+  - new `link.ps1` as the design's "`link.ps1`" section defines it; new
+    `test_link.py` with the six cases of its "Testing" section, on scratch folders
+    only, never the real `~/.claude`
+  - `README.md`, `.gitattributes` and `.gitignore` as the "Layout" and "Git"
+    sections say
+  - the three history commits exactly as the "History" table gives them: content,
+    author and committer dates, subjects
+  - setup steps 4–7 in order: switch, setup check (on failure roll back and stop),
+    push, clean up `~/.claude`
+  - last: the `CHANGELOG.md` entry and the `PLAN.md` status in the repo, then tick
+    this item and run `move_done.py` from the repo root. Leave these changes
+    uncommitted for the owner
+  **Done when:** `python test_link.py` passes all six cases; the setup check of step
+  5 passes; `git log` shows the three commits on their dates, and `git ls-remote
+  origin` shows `main` at the local `HEAD`; every file of commit 3 that came from
+  `~/.claude` matched its original byte for byte; `~/.claude` holds the import line
+  and the two junctions, and none of the moved planning files or backups; a second
+  `link.ps1` run prints `unchanged` three times.
+
+- [x] **[phase 1]** The skill pack moves to `~/.claude/skills-archive/`; brainstorming
+  gets the "Choosing project skills" step. Design: `docs/epics/skill-archive.md`;
+  D10–D13 in `docs/epics/decision-log.md`.
+  1. From a new empty scratch folder, record the baseline: `claude -p "Reply OK"
+     --output-format json`, input + cache creation + cache read tokens (Testing, check 1).
+  2. Move every entry of `~/.claude/skills/` except `autonomous-development`,
+     `brainstorming` and `clean-code` into `~/.claude/skills-archive/`: 934 folders and
+     4 loose files. Move, don't copy. Never touch the two junctions.
+  3. Insert the "Choosing project skills" subsection into
+     `skills/brainstorming/SKILL.md`, word for word from the design, right after
+     `### Implementation handoff — replaces the section above` and its paragraph. Keep
+     the file's CRLF line endings.
+  4. Run Testing checks 2–6 of the design. If check 3 or 5 fails, move everything back
+     and stop.
+  5. `CHANGELOG.md` entry with the measured token drop; `PLAN.md` status `done`.
+     Commit nothing.
+  **Done when:** checks 2–6 pass; `~/.claude/skills/` holds exactly 3 entries, not counting
+  Claude Code's own `synced` folder (D14); the new
+  subsection sits in `skills/brainstorming/SKILL.md` and nothing else in that file
+  changed (`git diff`).
+
+- [x] **[phase 1]** `find-skill` searches the library by keywords with a script; no
+  model reads the list. Design: `docs/epics/skill-finder.md`; D15, D17–D21 and D23 in
+  `docs/epics/decision-log.md`. Already there from the first build: the skill folder,
+  the list script with its fingerprint and tests, the link in `link.ps1`,
+  `test_link.py` and `README.md`, and a `CHANGELOG.md` entry dated 2026-10-02.
+  1. `skills/find-skill/skill_index.py` and `test_skill_index.py`: the line format
+     with keywords, the rebuild that keeps them, and the commands `search` and
+     `keywords`, as "The list file", "The keywords", "The search" and "Testing"
+     define them. Tests on temporary folders only, never the real library, never a
+     real model.
+  2. `skills/find-skill/SKILL.md`: the body from "The search", "The keywords" and
+     "After a match"; the script searches, the main agent picks, no subagent (D23).
+     Keep the paused wording in the frontmatter.
+  3. Replace step 1 of "Choosing project skills" in `skills/brainstorming/SKILL.md`
+     word for word from "Brainstorming change". Keep the file's CRLF line endings.
+  4. Run `python skill_index.py keywords` on the real library. Record in the design,
+     under a new "Measured" heading, the tokens and cost of the run and how many
+     skills stayed without keywords. Then run the three real-library checks of
+     "Testing". If one fails, stop and report it.
+  5. Run headless checks 1, 2 and 4 of "Testing", once each.
+  6. Only when check 2 passes: put the auto-start wording into the frontmatter, word
+     for word, and run check 3. If check 3 fails, put the paused wording back, stop
+     and report it; don't reword the description on your own.
+  7. Rewrite the 2026-10-02 `CHANGELOG.md` entry to the real state, with the measured
+     numbers. `PLAN.md` status `done` only after the owner's manual check. Commit
+     nothing.
+  **Done when:** `python skills/find-skill/test_skill_index.py` and
+  `python test_link.py` pass; the three real-library checks pass; headless checks
+  1–4 pass; in `skills/brainstorming/SKILL.md` only step 1 of "Choosing project
+  skills" differs from before this item. Waits on the owner for the manual check in
+  "Testing" (`/find-skill godot shaders` in interactive mode).
+  **Status 2026-10-03:** steps 1–7 done, all checks pass (the owner changed one
+  real-library check, D24). The owner's manual check passed.
+

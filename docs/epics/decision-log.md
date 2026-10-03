@@ -195,3 +195,278 @@ entry "`~/.claude` is not a git repository".
   the rule of the other projects: the owner reviews, commits and pushes.
 
 The owner confirmed the whole design on 2026-10-01.
+
+## 2026-10-01 — Archive the skill pack; projects choose their skills
+
+Design: [skill-archive.md](skill-archive.md). Started from the `## Discovered`
+entry "`~/.claude/skills/` holds 932 skills".
+
+### Understanding summary (confirmed by the owner)
+
+- Make the skill list in each session much smaller.
+- Why: the list costs about 7,500 tokens in every session, in every project, and
+  in the last ~30 days only 3 of ~937 skills ran.
+- Users: the owner, and agents in every project on this PC.
+- Limit: every skill stays easy to get back.
+- Out of scope: the content of the two workflow skills, plugins, `settings.json`.
+
+### Assumptions (confirmed)
+
+1. `autonomous-development`, `brainstorming` and `clean-code` stay global.
+2. `multi-agent-brainstorming` moves to the archive. Its own `## Discovered` entry
+   decides its future.
+3. Nothing is deleted. The other skills move to a folder Claude Code does not scan.
+4. The pack's loose files move with the skills.
+5. The archive is not tracked in this repo.
+6. Success: a new session lists 3 personal skills instead of ~937, and both workflow
+   skills still load through their links.
+7. Existing projects get no skills now.
+
+### D10 — The skill pack moves to `~/.claude/skills-archive/`
+
+- **Decided (owner).**
+- **Alternatives:** delete the pack; keep it and accept the cost.
+- **Why:** almost none of it runs, and the list costs ~7,500 tokens per session.
+  Moving keeps every skill one folder move away.
+
+### D11 — The initial brainstorming picks a project's skills; an on-demand finder later
+
+- **Decided (owner):** a new step in `brainstorming` runs after the core design of a
+  new project or phase. It proposes skills from the archive; the owner picks. An
+  on-demand finder skill is wanted later and waits in `## Discovered`.
+- **Alternatives:** a small global finder skill now, which reads an archived skill
+  mid-session and offers to copy it; a hook that catches a typed `/name` and pastes
+  the skill text in.
+- **Why:** the owner does not know the skills well, so the choice belongs where the
+  design is made. Measured 2026-10-01 in headless sessions: a skill added during a
+  session is not found until the next one, but an agent can read any `SKILL.md`.
+  The hook adds a script and a settings entry, and never helps when the agent itself
+  needs a skill.
+
+### D12 — The project's `CLAUDE.md` gets a line only for a special trigger
+
+- **Decided (owner):** brainstorming adds a line to the project's `CLAUDE.md` only
+  for a skill whose trigger its own description does not state. The choice and its
+  reasons go to the project's decision log.
+- **Alternatives:** a line for every chosen skill; no line ever.
+- **Why:** a copied skill is in every session's list with its description, and the
+  agent picks skills by description. A repeat costs tokens in every session and can
+  drift. A special trigger ("before reviewing any `.gd` file") is a project rule, so
+  later phases still benefit.
+
+### D13 — A project gets a copy of a skill, not a link
+
+- **Decided (owner, confirmed assumption).**
+- **Alternatives:** a junction to the archive folder.
+- **Why:** a copy goes into the project's git and reaches cloud sessions. Git on
+  Windows handles links badly.
+
+The owner confirmed the whole design on 2026-10-01.
+
+### D14 — `~/.claude/skills/synced` stays; check 6 does not count it
+
+- **Decided (owner), 2026-10-01**, during the `/goal` run.
+- **Facts:** 20 s after the archive move, Claude Code created
+  `~/.claude/skills/synced`. It holds the 9 skills of the owner's claude.ai account
+  (`anthropic-skills:docs`, `docx`, `pdf` and others), about 1,500 tokens of list
+  per session. Sessions before the move listed the same skills, so the baseline
+  already held them.
+- **Alternatives:** move `synced` to the archive too.
+- **Why:** Claude Code owns the folder and would likely create it again. Moving it
+  saves nothing against the baseline. Turning account skills off is a claude.ai
+  setting, outside this design.
+
+## 2026-10-02 — A finder for library skills
+
+Design: [skill-finder.md](skill-finder.md). Started from the `## Discovered` entry
+"The owner wants an on-demand way to use an archived skill" (the "later" part of
+D11).
+
+### Understanding summary (confirmed by the owner)
+
+- A new global skill, `find-skill`, searches `~/.claude/skills-archive/` and uses a
+  matching skill at once.
+- Why: a project may need a skill its brainstorming never picked, and the agent does
+  not know the library exists.
+- Who starts it: the owner with `/find-skill <topic>`, and the agent alone when a task
+  needs know-how no listed skill covers.
+- After a match it follows the skill now and offers once to copy it into the project.
+- Limits: one more line in every session's skill list; the library is never read
+  whole in the main session.
+- Out of scope: hooks, copying without asking, other changes to how brainstorming
+  picks skills.
+
+### Assumptions (confirmed)
+
+1. Name `find-skill`, in this repo at `skills/find-skill/`, linked by `link.ps1` (D6).
+2. At most 3 matches per topic, each with a short reason; skills already listed are
+   left out; "none" when nothing fits.
+3. When the agent starts it alone, it names the skill in one line and goes on.
+4. The copy follows the mode: a direct copy after a yes in a normal session; a
+   `## Now` item in `/brainstorming`; a `## Discovered` fact in `/goal`.
+5. A copy is recorded in the project's decision log. Nothing is committed.
+6. A missing library is reported in one line; the work goes on.
+7. The skill text stays under about 1.5 KB.
+8. D11 stays; this design carries out its "later" part. `skill-archive.md` drops the
+   finder from "Ruled out", and its first risk points here.
+9. Headless checks as before, plus one manual check by the owner in interactive mode.
+10. The folder keeps its name `skills-archive`; the docs call it the skill library.
+    The owner adds to and changes it over time.
+
+### D15 — A global `find-skill` skill, started by the owner or the agent
+
+- **Decided (owner):** both the owner (`/find-skill <topic>`) and the agent can start
+  it. It uses the skill now, then offers once to copy it into the project.
+- **Alternatives:** only the owner starts it; only the agent does. Use it now and
+  never copy; always copy without asking. A rule in the global `CLAUDE.md` instead of
+  a skill.
+- **Why:** the agent starting it alone covers the risk "a skill is needed and nobody
+  picked it". The offer keeps the owner's choice over what each project lists. A
+  `CLAUDE.md` rule loads in full in every session (~300 tokens against a ~80-token
+  list line) and gives no command.
+
+### D16 — A model matches skills: Haiku for `find-skill`, Sonnet for brainstorming
+
+**Superseded by D19 on 2026-10-03:** one search cost 400,000–900,000 tokens.
+
+- **Decided (owner):** a subagent reads all library descriptions and picks. Haiku
+  for `find-skill`; Sonnet for the "Choosing project skills" step, which now splits
+  the design into topics and searches them in one call. A keyword grep stays only as
+  the fallback.
+- **Alternatives:** a keyword grep; a ranking script; one model everywhere.
+- **Why:** the owner prefers the model's judgement to a fixed script; a model also
+  finds matches that share no word. Measured 2026-10-01 on one sample task: Haiku
+  5 picks, 4 good, 16 s, ~$0.13; Sonnet 12 picks, all fitting, 5 s, ~$0.36. The
+  finder runs often mid-work, so it gets the cheap model; brainstorming picks once
+  for every later session of a project, so it gets the better one.
+
+### D17 — A list file, refreshed by a fingerprint on every search
+
+- **Decided (owner):** `skill_index.py` keeps `~/.claude/skills-archive/INDEX.txt`.
+  Each search runs it; it rebuilds only when a hash of every skill's folder name,
+  `SKILL.md` size and change time differs from the one stored.
+- **Alternatives:** a background watcher; a rebuild by hand; a "newest change date"
+  check; a hash of all file contents.
+- **Why:** the owner changes the library over time. The check takes ~14 ms for 929
+  skills, a rebuild ~1 s. Nothing runs in the background or must be remembered. A
+  newest-date check misses a folder copied in with its old dates; a content hash
+  reads every file on every search and catches nothing more.
+
+The owner confirmed the whole design on 2026-10-02.
+
+### D18 — `find-skill`'s description starts with "MUST be used first"
+
+- **Decided (owner, 2026-10-03):** the frontmatter description in
+  `skill-finder.md` is replaced by the "MUST be used first…" wording (v3). It
+  supersedes only the description wording of that design; D15–D17 stand.
+- **Alternatives:** keep the first wording; v2, "Use BEFORE you write, review or debug
+  code…"; a trigger line in the global `CLAUDE.md` (ruled out by D15).
+- **Why:** measured 2026-10-03: the agent started the skill alone on a Godot task in
+  0 of 10 runs with the first wording, 10 of 10 with v2 and v3. On a Telegram bot task
+  v2 got 2 of 5, v3 5 of 5. Neither started it on "explain git rebase" (0 of 5).
+  Missing a needed skill is the risk this skill exists to remove. Cost: more
+  searches on small coding tasks, about 50 s and $0.35 each, and ~12 tokens per
+  session.
+
+## 2026-10-03 — The `find-skill` search by keywords
+
+**Understanding summary**
+
+- `INDEX.txt` holds, per skill, its name, its description and 20 or more generated
+  keywords. Only the script reads it; no model does.
+- The agent understands the task and calls the script with keywords. The script
+  prints the best matches: name and description.
+- For a description longer than normal the script prints only the name.
+- The agent picks from that result and reads the chosen skill, as before.
+- It exists because the first build spent 400,000–900,000 tokens per search.
+- Non-goal: a model that judges the whole library on each search.
+
+**Assumptions, confirmed by the owner**
+
+- No helper for the search; the main agent calls the script. (D22 added a Sonnet
+  helper; D23 withdrew it.)
+- "Longer than normal" is over 300 characters (104 of 929 skills).
+- At most 8 results per search; a match in the name counts most.
+- Sonnet writes the keywords, about 100 skills per call.
+- A rebuild keeps the keywords of unchanged skills.
+- Missing keywords are filled only on `/find-skill --keywords`.
+- Brainstorming's "Choosing project skills" uses the same script, with no helper.
+- The D18 wording returns once the new search is built and its cost measured.
+
+### D19 — A script matches skills by keywords; no model reads the list
+
+- **Decided (owner):** `skill_index.py search <word>...` matches the agent's words
+  against each skill's name, description and generated keywords, and prints at most 8
+  skills. A description over 300 characters is left out; only the name is printed.
+  The main agent calls it, also from brainstorming. Supersedes D16.
+- **Alternatives:** keep the helper and let it read all parts of the list in one
+  step; a shorter list with cut descriptions; keep the first build as it is.
+- **Why:** measured 2026-10-03: one search read 407,000–897,000 helper tokens,
+  because the 77,000-token list is read in 5 parts and re-sent on every step. The
+  test runs alone reached the account's session limit. A script search costs a few
+  hundred tokens.
+
+### D20 — A model writes 20 or more synonym keywords per skill, once
+
+- **Decided (owner):** each line of `INDEX.txt` is
+  `skill name: description (generated keywords)`. The keywords are synonyms and
+  related terms, at least 20, not words the description already has. Sonnet writes
+  them in batches; the script keeps them across rebuilds. Missing ones are filled
+  only when `/find-skill --keywords` is run.
+- **Alternatives:** the script takes keywords from the name and description; both
+  together; filling missing keywords during a search; Haiku.
+- **Why:** words from the description would repeat what the script matches anyway.
+  The agent may name a need with other words than the skill does, so broad synonyms
+  matter most. The file is no longer read by a model, so its size costs nothing. A
+  normal search must never spend model tokens on its own.
+
+### D21 — The auto-start wording is paused until the search is cheap
+
+- **Decided (owner, 2026-10-03):** the live description is the first wording again,
+  which did not start the skill alone in 10 runs. The D18 wording goes live after
+  the new search passes its cost check.
+- **Alternatives:** keep D18 live while the cost is fixed; keep everything as is.
+- **Why:** D18 starts a search on every coding task in every project, and each
+  search cost 400,000–900,000 tokens.
+
+The owner confirmed this design on 2026-10-03.
+
+### D22 — A Sonnet helper picks from the script's results
+
+**Superseded by D23 on 2026-10-03:** the helper adds tokens and saves none.
+
+- **Decided (owner, 2026-10-03):** the main agent runs the searches, then gives the
+  result lines of all topics to one Sonnet subagent, which returns at most 3 skills
+  per topic. The helper uses no tools and never sees the list.
+- **Alternatives:** the main agent picks itself (the D19 design as first written);
+  the helper also runs the script.
+- **Why:** the owner wants a model to judge which of the 8 matches suits the need
+  best. With the lines in its prompt, the helper needs one step, so it cannot
+  repeat the cost of the first build.
+
+### D23 — No helper: the main agent picks from the script's results
+
+- **Decided (owner, 2026-10-03):** the main agent chooses from the script's result
+  lines itself, also in brainstorming. Supersedes D22. The project's own
+  `.claude/CLAUDE.md` now tells the agent to refuse a skill design that raises token
+  use, and always to explain why.
+- **Alternatives:** the Sonnet helper of D22.
+- **Why:** the owner's goal is the lowest token use. The result lines are already in
+  the main agent's context, about 500–1,000 tokens. A helper adds its own start-up
+  text, an estimated 15,000–30,000 tokens, plus the prompt the main agent must write
+  for it. A helper only pays off when it keeps a large text out of the main session,
+  and the script already does that.
+
+### D24 — The keyword check uses a one-topic query; the search stays as it is
+
+- **Decided (owner, 2026-10-03):** the real-library check
+  `search chatbot messenger database` is replaced by a one-topic query. The ranking
+  and the limit of 8 results stay. The agent measured the queries and took
+  `search messaging chatbot commands`: `telegram-bot-builder` is at place 7 with
+  keywords, and has no match without them.
+- **Alternatives:** change the ranking, so a name match no longer beats a keyword
+  match; print more than 8 results.
+- **Why:** the old query named two topics, a bot and a database, and the skill tells
+  the agent to search one topic at a time. With it the skill was at place 70 of 77.
+  More results cost tokens on every search and would not reach place 70. Numbers:
+  `skill-finder.md`, "Measured 2026-10-03 — the keywords".

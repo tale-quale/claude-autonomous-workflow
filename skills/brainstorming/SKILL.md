@@ -284,6 +284,18 @@ Because this skill asks a question almost every turn, almost every turn ends wit
 
 Do not ask whether to set up implementation, do not create an implementation plan, do not isolate work, do not write code. State that the item is ready for `/goal`, then stop. Execution belongs to `autonomous-development`.
 
+### Choosing project skills
+
+Run this when the session opens a new project or a new phase, after its core design is written to `docs/epics/`. Skip it for a single `## Discovered` entry, and when I decline.
+
+1. The skill library is `~/.claude/skills-archive/`, one folder per skill, which I change over time. Claude Code does not list it. Split the design into topics — language, engine, framework, domain, UI, kind of testing — and run the `find-skill` search for each topic. Never read the library or its list file yourself.
+2. Leave out skills the project's `.claude/skills/` already has.
+3. Propose a short list, about eight at most. Give each one a plain-language reason tied to the design. Each chosen skill adds a line to every session of the project. I choose; never pick for me.
+4. Persist my choice:
+   - the project's `docs/epics/decision-log.md` — the chosen skills and why, and the ones offered but not chosen;
+   - a `TODO.md ## Now` item for `/goal`: copy each chosen folder whole from `~/.claude/skills-archive/<name>/` to the project's `.claude/skills/<name>/`. Done when a new session in the project lists them;
+   - the project's `CLAUDE.md` — a line only for a skill whose trigger its own description does not state, e.g. "Run `godot-gdscript-patterns` before reviewing any `.gd` file." No line for a skill whose description already says when to use it.
+
 ### Additional exit criteria
 
 Everything under Persistence is written, and the originating `## Discovered` entry is deleted if there was one.

@@ -1,6 +1,6 @@
 <#
 Points Claude Code's config folder at this repo: one import line in CLAUDE.md,
-and folder links (junctions) for the two workflow skills.
+and folder links (junctions) for the workflow skills.
 
 Run it after you move or rename this folder, and once on a new PC after cloning:
 
@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 $repo = $PSScriptRoot
 $config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
 $config = [IO.Path]::GetFullPath($config)
-$skills = @('autonomous-development', 'brainstorming')
+$skills = @('autonomous-development', 'brainstorming', 'find-skill')
 $skillsDir = Join-Path $config 'skills'
 $rulesPath = Join-Path $config 'CLAUDE.md'
 $importLine = '@' + ((Join-Path $repo 'CLAUDE.md') -replace '\\', '/')

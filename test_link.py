@@ -15,11 +15,11 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SKILLS = ("autonomous-development", "brainstorming")
+SKILLS = ("autonomous-development", "brainstorming", "find-skill")
 
 
 def make_repo(path):
-    """A minimal repo: link.ps1, a CLAUDE.md and both SKILL.md files."""
+    """A minimal repo: link.ps1, a CLAUDE.md and every SKILL.md file."""
     (path / "skills").mkdir(parents=True)
     shutil.copy(HERE / "link.ps1", path / "link.ps1")
     (path / "CLAUDE.md").write_bytes(b"# Rules\n")
@@ -77,7 +77,7 @@ class LinkTest(unittest.TestCase):
         code, out = self.run_link(repo)
         self.assertEqual(code, 0, out)
         self.assertPointsAt(repo)
-        self.assertEqual(out.count("created"), 3, out)
+        self.assertEqual(out.count("created"), 1 + len(SKILLS), out)
 
     def test_2_second_run_changes_nothing(self):
         repo = make_repo(self.root / "repo")
@@ -85,7 +85,7 @@ class LinkTest(unittest.TestCase):
         before = self.snapshot()
         code, out = self.run_link(repo)
         self.assertEqual(code, 0, out)
-        self.assertEqual(out.count("unchanged"), 3, out)
+        self.assertEqual(out.count("unchanged"), 1 + len(SKILLS), out)
         self.assertEqual(self.snapshot(), before)
 
     def test_3_moved_repo_moves_all_pointers(self):
@@ -96,7 +96,7 @@ class LinkTest(unittest.TestCase):
         shutil.copytree(old, new)
         code, out = self.run_link(new)
         self.assertEqual(code, 0, out)
-        self.assertEqual(out.count("updated"), 3, out)
+        self.assertEqual(out.count("updated"), 1 + len(SKILLS), out)
         self.assertPointsAt(new)
         self.assertEqual(files(old), old_files)
 
@@ -107,7 +107,7 @@ class LinkTest(unittest.TestCase):
         self.assertFalse((self.config / "skills" / "brainstorming" / "SKILL.md").exists())
         code, out = self.run_link(new)
         self.assertEqual(code, 0, out)
-        self.assertEqual(out.count("updated"), 3, out)
+        self.assertEqual(out.count("updated"), 1 + len(SKILLS), out)
         self.assertPointsAt(new)
 
     def test_5_real_rules_text_is_refused(self):

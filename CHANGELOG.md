@@ -1,5 +1,74 @@
 # Changelog
 
+## 2026-10-03 — `find-skill` searches the skill library with a script
+
+A new global skill, `find-skill`, searches `~/.claude/skills-archive/` for a topic,
+uses the match at once, and offers to copy it into the project. Design and all
+numbers: `docs/epics/skill-finder.md`; decisions D15–D24 in
+`docs/epics/decision-log.md`.
+
+- `/find-skill <topic>` works. A script matches the agent's words against each
+  skill's name, description and keywords and prints at most 8 skills. No model reads
+  the list, and no helper starts. One search read 133,490 input tokens, $0.28.
+- The first build, of 2026-10-02, let a Haiku helper read the whole list. One search
+  then cost 400,000–900,000 helper tokens. It is gone.
+- Each of the 929 skills has 20 or more keywords, written once by Sonnet. That cost
+  about $3.33 and 472,000 tokens. `/find-skill --keywords` fills new skills; a search
+  says how many wait.
+- The list lives in `~/.claude/skills-archive/INDEX.txt`. `skill_index.py` rebuilds
+  it only when a skill was added, removed or changed, and keeps the keywords.
+- The agent starts the skill on its own: in 10 of 10 test runs on a Godot task, in 0
+  of 5 on "explain git rebase".
+- Every session lists the skill. That costs about 147 input tokens: a "Reply OK"
+  session takes 29,141 instead of 28,994.
+- `brainstorming`'s "Choosing project skills" runs this search for each topic, with
+  no helper.
+- `link.ps1` links `find-skill` like the two workflow skills.
+- The owner's manual check in interactive mode passed.
+
+## 2026-10-01 — The skill pack leaves the global skill list
+
+The 934 skills of the pack installed on 2026-02-25, and its 4 loose files, moved from
+`~/.claude/skills/` to `~/.claude/skills-archive/`. Claude Code does not scan that
+folder. Nothing was deleted. Design: `docs/epics/skill-archive.md`; decisions D10–D14
+in `docs/epics/decision-log.md`.
+
+- A "Reply OK" session in an empty folder now takes 27,607 input tokens instead of
+  35,739: about 8,100 fewer in every session, in every project.
+- The global personal skills are `autonomous-development`, `brainstorming` and
+  `clean-code`. Claude Code's own `synced` folder, with the claude.ai account skills,
+  stays (D14); those skills were listed before the move too.
+- An archived skill, e.g. `algolia-search`, is now "Unknown skill". `move_done.py`
+  still runs through its link.
+- `brainstorming` gained "Choosing project skills": when a new project or phase is
+  designed, it proposes skills from the archive, the owner picks, and a `/goal` item
+  copies them into the project's `.claude/skills/`.
+- `multi-agent-brainstorming` is archived too, so the brainstorming skill's "not
+  installed here" line is true again.
+
+## 2026-10-01 — The workflow moves into its own git repo
+
+The global rules, the two workflow skills and the workflow's own planning files now
+live in a private GitHub repo, `tale-quale/claude-autonomous-workflow`, at
+`C:\Users\taleq\Develop\Claude-plugins\claude-autonomous-workflow`. `~/.claude` only
+points at it. Design: `docs/epics/workflow-repo.md`; decisions D5–D9 in
+`docs/epics/decision-log.md`.
+
+- `~/.claude/CLAUDE.md` is one import line, and `~/.claude/skills/autonomous-development`
+  and `~/.claude/skills/brainstorming` are junctions into `skills/`. A fresh session
+  started in an empty folder quoted the rules and listed both skills, and
+  `move_done.py` runs through its link.
+- `link.ps1` remakes the three pointers after a move or rename, without admin rights,
+  and refuses to replace real files. `test_link.py` covers the design's six cases.
+- The history starts with the two hand-made backups, as commits dated 2026-09-04 and
+  2026-09-29, then this setup. `.gitattributes` turns off line-ending conversion, so
+  git never changes the bytes Claude Code reads.
+- The repo uses Windows' own `ssh` (`core.sshCommand`), as craftland does.
+- `~/.claude` no longer holds `PLAN.md`, `TODO.md`, `TODO_DONE.md`, `CHANGELOG.md`,
+  `docs/`, `CLAUDE_backup.md` or `workflow-backups/`. Each was byte-identical in the
+  pushed history before it was deleted. Work on the workflow now runs from this folder.
+- After the setup commits and the first push, only the owner commits and pushes.
+
 ## 2026-09-29 — Closed items leave `TODO.md` for `TODO_DONE.md`
 
 `TODO.md` now holds open work only. A ticked item is closed, and a script moves it to
