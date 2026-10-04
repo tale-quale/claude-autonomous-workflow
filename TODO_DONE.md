@@ -290,3 +290,17 @@ Search it by keyword and read only the matching item. Never read it whole.
   exists in `docs/epics/`, and a `cut_log.py` run after the commit leaves the four
   lines in place.
 
+- [x] [phase 1] The library skill `imagen` gets a description — D43 in
+  `docs/epics/decision-log.md`. The file is outside this repo, so no commit holds it.
+  1. In `~/.claude/skills-archive/imagen/SKILL.md`, replace line 3, `description: |`,
+     with this one line, and change nothing else:
+     `description: "Generate images from a text prompt with Google Gemini's image model. Use when the user asks to generate or create an image, picture, icon, logo, illustration or UI asset."`
+  2. Run one `skill_index.py` search for `image generation`, so the list file
+     refreshes itself.
+  **Done when:** the `imagen:` line of `~/.claude/skills-archive/INDEX.txt` holds the
+  new description and still holds its keywords, and the search returns `imagen`.
+  **Result (2026-10-03):** the refresh dropped the 22 keywords, because
+  `skill_index.py` keeps keywords only while the description is unchanged
+  (`skill-finder.md`). The owner chose to put the old 22 keywords back by hand in
+  `INDEX.txt`. The search for `image generation` returns `imagen` again.
+
