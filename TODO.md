@@ -4,12 +4,8 @@
 
 ## Discovered
 
-- [phase 1] `skills/brainstorming/SKILL.md` is 9.4 KB and loads whole on every
-  `/brainstorming`. Its "Project Integration" section (line 235 on) overrides parts of
-  the generic text above it: the non-functional questions of step 3, the incremental
-  presentation of step 6, the implementation handoff, the multi-agent handoff.
 - [phase 1] `docs/epics/decision-log.md` only grows, by rule
-  (`skills/brainstorming/SKILL.md:277` never deletes a superseded decision): 80 KB in
+  (`skills/brainstorming/SKILL.md:70` never deletes a superseded decision): 80 KB in
   MeshBowl, 116 KB in craftland. In MeshBowl sessions it took ~28% of the tokens agents
   pulled from workflow files (~44K of ~160K).
 - [phase 1] Closed items often carry a long result report that repeats their
@@ -28,3 +24,8 @@
 - [phase 1] The library skill `imagen` has an empty `description:` (`~/.claude/skills-archive/imagen/SKILL.md:3`,
   a `|` with no text under it). Its `INDEX.txt` line is `imagen: `, so no search can match it.
   Seen in the first `skill_index.py` run, 2026-10-02.
+- [phase 1] `skills/brainstorming/SKILL.md` tells the agent two things about measured
+  choices. "What to ask, and what to assume": decide yourself anything "a measurement
+  already settle[s]". "Measurement is not implementation": "Never select an option
+  yourself, however strong the evidence." Raised by the Skeptic in the 2026-10-03
+  review (`docs/epics/decision-log.md`, D27, objection 7).

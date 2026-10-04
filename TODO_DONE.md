@@ -147,3 +147,21 @@ Search it by keyword and read only the matching item. Never read it whole.
     subsection; `git diff` shows only that change in the skill file;
     `python test_link.py` still passes. No headless test runs.
 
+- [x] [phase 1] One merged text for the brainstorming skill —
+  `docs/epics/brainstorming-skill-merge.md`, D27.
+  - Replace `skills/brainstorming/SKILL.md` whole with the text in the fenced block
+    under "The text" in the epic. Extract it with a script; do not retype it.
+  - Run the six checks of the epic's "Checks" section. Checks 1, 2, 3 and 6 run as
+    script commands in the session; leave no script in the repo. For check 4, read
+    the rule map against the new file.
+  - In `TODO.md ## Discovered`, the decision-log entry points at
+    `skills/brainstorming/SKILL.md:277`. Change the number to the new line of "never
+    delete them" (check 5). Change nothing else in that entry.
+  - Do not edit older epics, `CLAUDE.md` or the other skills.
+  - In the epic, set the status line to done, and replace the estimate in "Cost"
+    with the measured size of the file on disk.
+  - Add a `CHANGELOG.md` entry.
+  - Done when: all six checks pass; `git diff --stat` shows the skill file,
+    `TODO.md`, the epic and `CHANGELOG.md` only, plus the move to `TODO_DONE.md`;
+    `python test_link.py` still passes. No headless test runs.
+

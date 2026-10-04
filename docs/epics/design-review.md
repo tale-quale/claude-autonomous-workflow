@@ -70,5 +70,5 @@ size of the file covers the generic text.
 - The helper knows only the epic file and the prompt. It can object to something the
   owner already decided. The Arbiter step and the owner's decision catch that.
 - The trigger is read by meaning, not by exact words. "Run the review" starts it too.
-- The helper cost is an estimate. Measure the first real review and correct the
-  numbers here.
+- The helper cost was an estimate. First real review, 2026-10-03: 30,961 tokens for the
+  helper (measured), just above the estimated 15,000–30,000.

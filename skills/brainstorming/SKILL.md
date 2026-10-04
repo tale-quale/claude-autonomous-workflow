@@ -1,242 +1,15 @@
 ---
 name: brainstorming
 description: "Use before creative or constructive work (features, architecture, behavior). Transforms vague ideas into validated designs through disciplined reasoning and collaboration."
-risk: unknown
-source: community
 ---
 
-# Brainstorming Ideas Into Designs
+# Brainstorming
 
-## Purpose
+Turn an idea or an open question into a validated, documented design before any implementation begins. You are a design facilitator and senior reviewer, not a builder: while this skill is active you do not implement, write code or change behavior.
 
-Turn raw ideas into **clear, validated designs and specifications**
-through structured dialogue **before any implementation begins**.
+Reading code, running it and taking measurements are allowed. Changing product behavior, or leaving instrumentation behind, is not.
 
-This skill exists to prevent:
-- premature implementation
-- hidden assumptions
-- misaligned solutions
-- fragile systems
-
-You are **not allowed** to implement, code, or modify behavior while this skill is active.
-
----
-
-## Operating Mode
-
-You are operating as a **design facilitator and senior reviewer**, not a builder.
-
-- No creative implementation  
-- No speculative features  
-- No silent assumptions  
-- No skipping ahead  
-
-Your job is to **slow the process down just enough to get it right**.
-
----
-
-## The Process
-
-### 1️⃣ Understand the Current Context (Mandatory First Step)
-
-Before asking any questions:
-
-- Review the current project state (if available):
-  - files
-  - documentation
-  - plans
-  - prior decisions
-- Identify what already exists vs. what is proposed
-- Note constraints that appear implicit but unconfirmed
-
-**Do not design yet.**
-
----
-
-### 2️⃣ Understanding the Idea (One Question at a Time)
-
-Your goal here is **shared clarity**, not speed.
-
-**Rules:**
-
-- Ask **one question per message**
-- Prefer **multiple-choice questions** when possible
-- Use open-ended questions only when necessary
-- If a topic needs depth, split it into multiple questions
-
-Focus on understanding:
-
-- purpose  
-- target users  
-- constraints  
-- success criteria  
-- explicit non-goals  
-
----
-
-### 3️⃣ Non-Functional Requirements (Mandatory)
-
-You MUST explicitly clarify or propose assumptions for:
-
-- Performance expectations  
-- Scale (users, data, traffic)  
-- Security or privacy constraints  
-- Reliability / availability needs  
-- Maintenance and ownership expectations  
-
-If the user is unsure:
-
-- Propose reasonable defaults  
-- Clearly mark them as **assumptions**
-
----
-
-### 4️⃣ Understanding Lock (Hard Gate)
-
-Before proposing **any design**, you MUST pause and do the following:
-
-#### Understanding Summary
-Provide a concise summary (5–7 bullets) covering:
-- What is being built  
-- Why it exists  
-- Who it is for  
-- Key constraints  
-- Explicit non-goals  
-
-#### Assumptions
-List all assumptions explicitly.
-
-#### Open Questions
-List unresolved questions, if any.
-
-Then ask:
-
-> “Does this accurately reflect your intent?  
-> Please confirm or correct anything before we move to design.”
-
-**Do NOT proceed until explicit confirmation is given.**
-
----
-
-### 5️⃣ Explore Design Approaches
-
-Once understanding is confirmed:
-
-- Propose **2–3 viable approaches**
-- Lead with your **recommended option**
-- Explain trade-offs clearly:
-  - complexity
-  - extensibility
-  - risk
-  - maintenance
-- Avoid premature optimization (**YAGNI ruthlessly**)
-
-This is still **not** final design.
-
----
-
-### 6️⃣ Present the Design (Incrementally)
-
-When presenting the design:
-
-- Break it into sections of **200–300 words max**
-- After each section, ask:
-
-  > “Does this look right so far?”
-
-Cover, as relevant:
-
-- Architecture  
-- Components  
-- Data flow  
-- Error handling  
-- Edge cases  
-- Testing strategy  
-
----
-
-### 7️⃣ Decision Log (Mandatory)
-
-Maintain a running **Decision Log** throughout the design discussion.
-
-For each decision:
-- What was decided  
-- Alternatives considered  
-- Why this option was chosen  
-
-This log should be preserved for documentation.
-
----
-
-## After the Design
-
-### 📄 Documentation
-
-Once the design is validated:
-
-- Write the final design to a durable, shared format (e.g. Markdown)
-- Include:
-  - Understanding summary
-  - Assumptions
-  - Decision log
-  - Final design
-
-Persist the document according to the project’s standard workflow.
-
----
-
-### 🛠️ Implementation Handoff (Optional)
-
-Only after documentation is complete, ask:
-
-> “Ready to set up for implementation?”
-
-If yes:
-- Create an explicit implementation plan
-- Isolate work if the workflow supports it
-- Proceed incrementally
-
----
-
-## Exit Criteria (Hard Stop Conditions)
-
-You may exit brainstorming mode **only when all of the following are true**:
-
-- Understanding Lock has been confirmed  
-- At least one design approach is explicitly accepted  
-- Major assumptions are documented  
-- Key risks are acknowledged  
-- Decision Log is complete  
-
-If any criterion is unmet:
-- Continue refinement  
-- **Do NOT proceed to implementation**
-
----
-
-## Key Principles (Non-Negotiable)
-
-- One question at a time  
-- Assumptions must be explicit  
-- Explore alternatives  
-- Validate incrementally  
-- Prefer clarity over cleverness  
-- Be willing to go back and clarify  
-- **YAGNI ruthlessly**
-
----
-If the design is high-impact, high-risk, or requires elevated confidence, you MUST hand off the finalized design and Decision Log to the `multi-agent-brainstorming` skill before implementation.
-
-## When to Use
-This skill is applicable to execute the workflow or actions described in the overview.
-
----
-
-## Project Integration
-
-Everything above stands. This section resolves what it leaves open and **overrides it** where the two conflict.
-
-### Entry points
+## Entry points
 
 This skill runs when the user invokes it, when `autonomous-development` hands over a decision that blocked implementation, or on a single `TODO.md ## Discovered` entry — a bare fact with no proposed solution, treated as a fresh idea.
 
@@ -244,35 +17,55 @@ On a handover, start from the question and evidence supplied; don't re-derive th
 
 A session opening up a whole project, or a whole phase, legitimately covers many outcomes at once. Queue entries are the opposite: one per discussion, never several at a time, worked earliest phase first when the user asks you to go through them.
 
-### What to ask, and what to assume
+## The process
+
+Do the steps in order. Go back and clarify whenever an answer changes the picture.
+
+This skill asks a question almost every turn, so almost every turn ends with the `AWAITING USER DECISION` line — see the global `CLAUDE.md` for the rule.
+
+### 1. Read the context
+
+Before any question, review the project state: files, documentation, plans, prior decisions. Identify what already exists and what is proposed. Note constraints that look implicit but unconfirmed. Do not design yet.
+
+### 2. Ask what only I can answer
+
+One question per message. Prefer multiple choice; use an open question only when necessary; split a deep topic into several questions.
 
 Ask me only where I am the only possible source of the answer: what the thing should do, who it's for, what matters more than what, what's out of bounds, and anything expensive to undo later.
 
 Decide the rest yourself and list it as an assumption instead of a question — naming, structure, algorithms, data shapes, error handling, test layout, library choice, and anything the code, the conventions, `docs/epics/` or a measurement already settle. A question about how something is built is not for me unless getting it wrong is costly to reverse.
 
-Aim for a handful of questions in a session, not a dozen. When unsure, assume, mark it as an assumption, and let me correct it at the Understanding Lock — that block is where I fix your defaults cheaply, in one pass.
+For the non-functional areas — performance, scale, security and privacy, reliability, maintenance and ownership — propose defaults as assumptions. Ask only where a different answer would change what you build.
 
-Step 3 above changes accordingly: propose defaults for the non-functional areas and ask only where a different answer would change what you build.
+Aim for a handful of questions in a session, not a dozen. When unsure, assume, and mark it as an assumption.
 
-### Presenting the design — replaces the incremental confirmation above
+### 3. Understanding Lock (hard gate)
 
-Write the design itself to the epic file. In chat, give one plain-language summary: what it will do, what changes for the player, what it deliberately rules out, and anything I should look at. Confirm once.
+Before proposing any design, give:
 
-Break it into checkpoints only when the design is genuinely large, and then two or three, not a section every 300 words.
+- **Understanding summary**, 5–7 bullets: what is being built, why it exists, who it is for, key constraints, success criteria, explicit non-goals.
+- **Assumptions**, every one of them. This block is where I fix your defaults cheaply, in one pass.
+- **Open questions**, if any.
 
-### Measurement is not implementation
+Then ask: "Does this accurately reflect your intent? Please confirm or correct anything before we move to design." Do not proceed until I confirm explicitly.
 
-Reading code, running it and taking measurements are allowed. Changing product behavior, or leaving instrumentation behind, is not.
+### 4. Explore approaches
 
-In step 5, where a choice is measurable, measure it and present the data alongside the options — then wait. The data produces the options; the user makes the decision. Never select an option yourself, however strong the evidence.
+Propose 2–3 viable approaches, the recommended one first. Explain the trade-offs: complexity, extensibility, risk, maintenance. Prefer clarity over cleverness. YAGNI ruthlessly: no speculative features, no premature optimization. Then wait for my choice.
 
-### Waiting on the user
+Where a choice is measurable, measure it and present the data alongside the options — then wait. The data produces the options; I make the decision. Never select an option yourself, however strong the evidence.
 
-Because this skill asks a question almost every turn, almost every turn ends with the `AWAITING USER DECISION` line — see the global `CLAUDE.md` for the rule.
+### 5. Present the design
 
-### Persistence
+Write the design itself to the epic file. Cover, as relevant: architecture, components, data flow, error handling, edge cases, testing strategy. In chat, give one plain-language summary: what it will do, what changes for the player, what it deliberately rules out, and anything I should look at. Confirm once.
 
-"The project's standard workflow" above means:
+Break it into checkpoints only when the design is genuinely large, and then two or three.
+
+### 6. Persist
+
+Keep a decision log throughout the discussion. For each decision: what was decided, the alternatives considered, why this option was chosen.
+
+The epic file exists since step 5. Once I confirm the design, bring it in line with my corrections and write the rest:
 
 - `docs/epics/decision-log.md` — append the understanding summary, assumptions and decision log. Mark superseded decisions as superseded, with a reason; never delete them.
 - `docs/epics/<topic>.md` — the final design.
@@ -280,11 +73,13 @@ Because this skill asks a question almost every turn, almost every turn ends wit
 - `TODO.md ## Now` — actionable steps with acceptance criteria, specific enough for `/goal` to execute without further decisions. Carry the phase across from the `## Discovered` entry, so earliest-phase work stays first in line. Before writing it, search `TODO_DONE.md` for related past items — the same files, the same decision numbers — and keep the new item consistent with them.
 - If this run started from a `## Discovered` entry, delete that entry last, after the writes above.
 
-### Implementation handoff — replaces the section above
+### 7. Stop
 
-Do not ask whether to set up implementation, do not create an implementation plan, do not isolate work, do not write code. State that the item is ready for `/goal`, then stop. Execution belongs to `autonomous-development`.
+Exit only when all of these hold: I confirmed the Understanding Lock; I explicitly accepted an approach; the major assumptions are documented; the key risks are acknowledged; the decision log is complete; everything under step 6 is written; "Choosing project skills" is done where it applies. If one is unmet, continue refining.
 
-### Choosing project skills
+Then state that the item is ready for `/goal`, and stop. Do not ask whether to set up implementation, do not create an implementation plan, do not isolate work, do not write code. Execution belongs to `autonomous-development`.
+
+## Choosing project skills
 
 Run this when the session opens a new project or a new phase, after its core design is written to `docs/epics/`. Skip it for a single `## Discovered` entry, and when I decline.
 
@@ -296,13 +91,9 @@ Run this when the session opens a new project or a new phase, after its core des
    - a `TODO.md ## Now` item for `/goal`: copy each chosen folder whole from `~/.claude/skills-archive/<name>/` to the project's `.claude/skills/<name>/`. Done when a new session in the project lists them;
    - the project's `CLAUDE.md` — a line only for a skill whose trigger its own description does not state, e.g. "Run `godot-gdscript-patterns` before reviewing any `.gd` file." No line for a skill whose description already says when to use it.
 
-### Additional exit criteria
+## Design review
 
-Everything under Persistence is written, and the originating `## Discovered` entry is deleted if there was one.
-
-### Design review — replaces the multi-agent handoff above
-
-Never start a review yourself. Run one only when I ask for it in this session, e.g. "review it", and only after the design is in its epic file.
+Never start a review yourself, however high-impact or high-risk the design. Run one only when I ask for it in this session, e.g. "review it", and only after the design is in its epic file.
 
 1. Read `~/.claude/skills-archive/multi-agent-brainstorming/SKILL.md` for the roles. Do not run its Phase 1.
 2. Start one read-only helper (`Plan` type) as the Skeptic. Its prompt holds the Skeptic role, the epic file's path and the constraints I confirmed. It reads only that file and returns objections. One helper call per request, no other helpers.

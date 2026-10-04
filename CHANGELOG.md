@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-10-03 — One merged text for the `brainstorming` skill
+
+`skills/brainstorming/SKILL.md` is now one text, in the order the work runs. Before,
+a generic half came first and `## Project Integration` overrode parts of it. Each step
+now holds its final rule. Brainstorming keeps its behavior; where the halves
+disagreed, the `## Project Integration` rule stays. Design, rule map and checks:
+`docs/epics/brainstorming-skill-merge.md`; decision D27 in
+`docs/epics/decision-log.md`.
+
+- The file went from 11,753 to 8,146 bytes (measured), about 900 tokens less per
+  `/brainstorming` load (estimate). The `description:` line is unchanged, so a session
+  costs the same.
+- The text came out of the epic by script and equals it byte for byte. The 23 lines
+  the owner wrote survive character for character.
+- The file now has LF line endings; the old one had CRLF.
+- `TODO.md ## Discovered`: the decision-log entry points at line 70, the new place of
+  "never delete them".
+
 ## 2026-10-03 — Design review on request in `brainstorming`
 
 `skills/brainstorming/SKILL.md` gets a new last subsection, "Design review". A review
