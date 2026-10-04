@@ -122,3 +122,15 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Status 2026-10-03:** steps 1–7 done, all checks pass (the owner changed one
   real-library check, D24). The owner's manual check passed.
 
+- [x] **[phase 1]** `autonomous-development` stops reading the project `CLAUDE.md`
+  (D25, `docs/epics/decision-log.md`).
+  - In `skills/autonomous-development/SKILL.md`, "Start" step: remove
+    "project `CLAUDE.md`" from the list of files to read. Right after that sentence
+    add: "The project `CLAUDE.md` is already in your context; do not read it."
+  - Change nothing else in the file. The "(global `CLAUDE.md`, Files)" pointer and
+    the "Decisions" section stay as they are.
+  - Add a `CHANGELOG.md` entry.
+  - Done when: the "Start" paragraph has no instruction to read the project
+    `CLAUDE.md` and holds the note; `git diff` shows only that paragraph changed in
+    the skill file; `python test_link.py` still passes.
+

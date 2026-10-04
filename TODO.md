@@ -4,9 +4,6 @@
 
 ## Discovered
 
-- [phase 1] `skills/autonomous-development/SKILL.md:29` tells agents to read the project
-  `CLAUDE.md`, which Claude Code already loads at session start. Transcripts show 22
-  such reads in MeshBowl and 28 in craftland.
 - [phase 1] `skills/brainstorming/SKILL.md` is 9.4 KB and loads whole on every
   `/brainstorming`. Its "Project Integration" section (line 235 on) overrides parts of
   the generic text above it: the non-functional questions of step 3, the incremental

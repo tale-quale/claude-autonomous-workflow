@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-03 — `autonomous-development` no longer reads the project `CLAUDE.md`
+
+The "Start" step of `skills/autonomous-development/SKILL.md` drops the project
+`CLAUDE.md` from its list of files to read. A note says the file is already in the
+agent's context and must not be read. Decision and numbers: D25 in
+`docs/epics/decision-log.md`.
+
 ## 2026-10-03 — `find-skill` searches the skill library with a script
 
 A new global skill, `find-skill`, searches `~/.claude/skills-archive/` for a topic,

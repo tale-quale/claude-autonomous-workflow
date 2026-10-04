@@ -26,7 +26,7 @@ Draining the `## Discovered` queue needs no goal of its own — that is design d
 
 ## Start
 
-Read `PLAN.md`, project `CLAUDE.md`, `TODO.md` (both sections), and only the relevant `docs/epics/`. Search `TODO_DONE.md` only when you need to know how past work was done (global `CLAUDE.md`, Files). Inspect the implementation before changing it.
+Read `PLAN.md`, `TODO.md` (both sections), and only the relevant `docs/epics/`. The project `CLAUDE.md` is already in your context; do not read it. Search `TODO_DONE.md` only when you need to know how past work was done (global `CLAUDE.md`, Files). Inspect the implementation before changing it.
 
 If the outcome has no concrete acceptance criteria, don't invent them: that is an ambiguity, so hand it to `brainstorming`, the only skill that writes `## Now`.
 

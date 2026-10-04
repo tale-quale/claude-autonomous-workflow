@@ -470,3 +470,36 @@ The owner confirmed this design on 2026-10-03.
   the agent to search one topic at a time. With it the skill was at place 70 of 77.
   More results cost tokens on every search and would not reach place 70. Numbers:
   `skill-finder.md`, "Measured 2026-10-03 — the keywords".
+
+## 2026-10-03 — `autonomous-development` stops reading the project `CLAUDE.md`
+
+**Understanding summary**
+
+- One line changes: the "Start" step of `skills/autonomous-development/SKILL.md`.
+- Agents stop reading the project `CLAUDE.md`, which Claude Code already loads at
+  session start, after `/clear` and after a context summary.
+- It is for every project that runs `/goal`.
+- The "Decisions" section still names the project `CLAUDE.md` as a source of rules;
+  that line asks for no read and stays.
+- Non-goal: how agents read `PLAN.md`, `TODO.md` or the epics.
+- Non-goal: the "(global `CLAUDE.md`, …)" pointers in the skill. They ask for no read.
+
+**Assumptions, confirmed by the owner**
+
+- A `CLAUDE.md` in a subfolder loads by itself when the agent works there.
+- The fix gets this entry and a `## Now` item; no `PLAN.md` line, no epic file.
+- The check is a text check on the skill file; no headless test runs.
+
+### D25 — The "Start" step drops the project `CLAUDE.md` and says it is already loaded
+
+- **Decided (owner, 2026-10-03):** the "Start" line no longer lists the project
+  `CLAUDE.md` among the files to read. A short note follows the list: the project
+  `CLAUDE.md` is already in the agent's context and must not be read.
+- **Alternatives:** only drop the file from the list, with no note; remove the
+  "(global `CLAUDE.md`, Files)" pointer from the same line (the owner's question).
+- **Why:** the note costs about 15 tokens per skill load (estimate) and also stops
+  reads from habit. The pointer is not the cause: it names where a rule lives and
+  asks for no read. Transcripts showed 22 reads in MeshBowl and 28 in craftland;
+  MeshBowl's file is 763 bytes, about 200 tokens per read (estimate). The transcripts
+  still on disk on 2026-10-03 show 4 tool calls on craftland's project `CLAUDE.md`
+  and none on the global one.
