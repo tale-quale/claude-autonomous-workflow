@@ -1,5 +1,8 @@
 # One merged text for the brainstorming skill
 
+Steps 3–5 of this text were replaced on 2026-10-03:
+[brainstorming-one-gate](brainstorming-one-gate.md), D36.
+
 Status: done 2026-10-03. Confirmed by the owner after a design review. Decisions:
 [decision-log.md](decision-log.md), D27. Steps: `TODO.md ## Now`.
 

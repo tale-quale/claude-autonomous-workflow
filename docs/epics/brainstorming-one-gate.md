@@ -139,6 +139,12 @@ session of normal size.
    - nothing in `README.md` or `main.py` changed.
    A call that reports the session limit ends the test as failed, not as a result.
 
+   Run 2026-10-03, 3 calls: every condition held except that no epic file was
+   written. At the gate the session listed as an assumption that the one-line fix
+   "gets no line in `PLAN.md` and no epic file of its own", and the answer was
+   "yes". Owner, 2026-10-03: accepted. A small fix may skip the epic file when the
+   gate message says so; the decision log and the `## Now` item carry it.
+
 ## Not in scope
 
 - The global `CLAUDE.md` and the `autonomous-development` skill.

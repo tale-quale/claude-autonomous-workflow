@@ -39,44 +39,37 @@ For the non-functional areas — performance, scale, security and privacy, relia
 
 Aim for a handful of questions in a session, not a dozen. When unsure, assume, and mark it as an assumption.
 
-### 3. Understanding Lock (hard gate)
+A real design or architecture choice is one of these questions: give the options, what each gives and costs, and your pick. Where it is measurable, measure it and present the data alongside the options — then wait. The data produces the options; I make the decision. Never select an option yourself, however strong the evidence. Never offer options about who carries the work out or how: `/goal` always does.
 
-Before proposing any design, give:
+### 3. Understanding and design (hard gate)
+
+When the questions are answered, give in one message:
 
 - **Understanding summary**, 5–7 bullets: what is being built, why it exists, who it is for, key constraints, success criteria, explicit non-goals.
+- **The design**, in plain language: what it will do, what changes for the player, what it deliberately rules out, and anything I should look at. Prefer clarity over cleverness. YAGNI ruthlessly: no speculative features, no premature optimization.
 - **Assumptions**, every one of them. This block is where I fix your defaults cheaply, in one pass.
 - **Open questions**, if any.
 
-Then ask: "Does this accurately reflect your intent? Please confirm or correct anything before we move to design." Do not proceed until I confirm explicitly.
+Then ask: "Does this accurately reflect your intent? Please confirm or correct anything before I write it down." Do not proceed until I confirm explicitly.
 
-### 4. Explore approaches
+This is the only confirmation. Never propose alternative approaches after it, and never ask for a second one. Split the message only when the design is genuinely large, and then into two or three.
 
-Propose 2–3 viable approaches, the recommended one first. Explain the trade-offs: complexity, extensibility, risk, maintenance. Prefer clarity over cleverness. YAGNI ruthlessly: no speculative features, no premature optimization. Then wait for my choice.
-
-Where a choice is measurable, measure it and present the data alongside the options — then wait. The data produces the options; I make the decision. Never select an option yourself, however strong the evidence.
-
-### 5. Present the design
-
-Write the design itself to the epic file. Cover, as relevant: architecture, components, data flow, error handling, edge cases, testing strategy. In chat, give one plain-language summary: what it will do, what changes for the player, what it deliberately rules out, and anything I should look at. Confirm once.
-
-Break it into checkpoints only when the design is genuinely large, and then two or three.
-
-### 6. Persist
+### 4. Persist
 
 Keep a decision log throughout the discussion. For each decision: what was decided, the alternatives considered, why this option was chosen.
 
-The epic file exists since step 5. Once I confirm the design, bring it in line with my corrections and write the rest:
+Once I confirm, write:
 
+- `docs/epics/<topic>.md` — the final design. Cover, as relevant: architecture, components, data flow, error handling, edge cases, testing strategy.
 - `docs/epics/decision-log.md` — append the understanding summary, assumptions and decision log. Directly under each decision's heading write one paragraph: `**Short:** <the decision>. Rejected: <option> (<reason>); <option> (<reason>).` A script later cuts a closed decision down to its heading and that paragraph. To supersede a decision, add `Superseded by <ID>: <reason>` to its `**Short:**` paragraph; never delete the decision.
-- `docs/epics/<topic>.md` — the final design.
 - `PLAN.md` — one or two concise lines, only when the result is a distinct roadmap outcome or changes architecture. A small fix doesn't earn an entry.
 - `TODO.md ## Now` — actionable steps with acceptance criteria, specific enough for `/goal` to execute without further decisions. Carry the phase across from the `## Discovered` entry, so earliest-phase work stays first in line. Before writing it, search `TODO_DONE.md` for related past items — the same files, the same decision numbers — and keep the new item consistent with them. Name in each item the IDs of the decisions it builds; the log keeps a decision's full text while `TODO.md` names its ID.
 - If this run started from a `## Discovered` entry, delete that entry last, after the writes above.
 - Then commit the files you wrote in this step, in one command: `git add -- <files> ; git commit -m "<message>" -- <files> ; git status --short`. Write the message from what you already know; never run `git diff` for it. Never push. If there is no git repo or the commit fails, say so in one line and go on.
 
-### 7. Stop
+### 5. Stop
 
-Exit only when all of these hold: I confirmed the Understanding Lock; I explicitly accepted an approach; the major assumptions are documented; the key risks are acknowledged; the decision log is complete; everything under step 6 is written; "Choosing project skills" is done where it applies. If one is unmet, continue refining.
+Exit only when all of these hold: I confirmed step 3; the major assumptions are documented; the key risks are acknowledged; the decision log is complete; everything under step 4 is written; "Choosing project skills" is done where it applies. If one is unmet, continue refining.
 
 Then state that the item is ready for `/goal`, and stop. Do not ask whether to set up implementation, do not create an implementation plan, do not isolate work, do not write code. Execution belongs to `autonomous-development`.
 
@@ -94,7 +87,7 @@ Run this when the session opens a new project or a new phase, after its core des
 
 ## Design review
 
-Never start a review yourself, however high-impact or high-risk the design. Run one only when I ask for it in this session, e.g. "review it", and only after the design is in its epic file.
+Never start a review yourself, however high-impact or high-risk the design. Run one only when I ask for it in this session, e.g. "review it", and only after the design is in its epic file. If I ask at the step 3 confirmation, write the epic file first, run the review, and do the rest of step 4 after my verdict.
 
 1. Read `~/.claude/skills-archive/multi-agent-brainstorming/SKILL.md` for the roles. Do not run its Phase 1.
 2. Start one read-only helper (`Plan` type) as the Skeptic. Its prompt holds the Skeptic role, the epic file's path and the constraints I confirmed. It reads only that file and returns objections. One helper call per request, no other helpers.

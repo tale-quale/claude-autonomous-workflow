@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-10-03 — `brainstorming` stops the owner once
+
+`skills/brainstorming/SKILL.md` has five steps and one confirmation. Before, it
+stopped three times per topic: the Understanding Lock, the choice between 2–3
+approaches, and the confirmation of the design. Decision D36; design:
+`docs/epics/brainstorming-one-gate.md`.
+
+- Step 3 gives the understanding, the design, the assumptions and the open questions
+  in one message, and asks once. The old steps "Explore approaches" and "Present the
+  design" are gone.
+- A real design or architecture choice is a step 2 question, with the options and a
+  pick. The skill never offers options about who does the work or how.
+- The epic file is written after the confirmation, in step 4, not before it.
+- Tested in one headless session of 3 calls: one confirmation, no such options, the
+  decision log and the `## Now` item written and committed, the code untouched. It
+  wrote no epic file for a one-line fix; the owner accepted that.
+- craftland's `TODO.md` got the two standard sections the same day (D33, D34):
+  8 items in `## Now`, 8 entries in `## Discovered`.
+
 ## 2026-10-03 — The three old decision logs are shrunk
 
 Every old decision in this repo, MeshBowl and craftland got a `**Short:**` paragraph,

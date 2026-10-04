@@ -213,3 +213,15 @@ Search it by keyword and read only the matching item. Never read it whole.
   4. Commit in craftland: `TODO.md` only. No push.
   **Done when:** all five checks pass and the commit exists in craftland.
 
+- [x] [phase 1] The brainstorming skill stops the owner once — D36 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/brainstorming-one-gate.md`.
+  1. Change `skills/brainstorming/SKILL.md` as "The text" in the design says. Copy
+     the blocks word for word; touch nothing else in the file.
+  2. Add the one line under the title of `docs/epics/brainstorming-skill-merge.md`,
+     as "The older epic" in the design says.
+  3. Run checks 1–3 of the design.
+  4. Run check 4, the headless test session: at most 4 calls. Stop it at once if a
+     call reports the session limit, and count it as failed.
+  5. Write the `CHANGELOG.md` entry.
+  **Done when:** checks 1–4 of the design pass.
+
