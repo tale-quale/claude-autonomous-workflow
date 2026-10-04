@@ -11,8 +11,9 @@
      Godot server as "The Godot server" says, steps 1–3. Then stop as "The check"
      says. This waits for the owner to start a new session and run `/goal` again.
      Status 2026-10-03: the three keys are in. The auto mode check refused the
-     `claude mcp` commands, so the owner runs the Godot move himself; it waits for
-     that.
+     `claude mcp` commands, so the owner ran the Godot move himself. He reports:
+     `claude mcp get godot` finds no server in this repo and connects in the other
+     folders. Step 1 is done; it waits for the second run.
   2. Second run: run the check script of the design and apply the rule of its
      condition 4. Write the measured numbers under "The check" in the design. Add
      the one line to `README.md`. Write the `CHANGELOG.md` entry.
