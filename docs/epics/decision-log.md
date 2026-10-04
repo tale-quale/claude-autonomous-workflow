@@ -237,3 +237,110 @@ and a build detail that is cheap to undo; it never settles a design or architect
 choice. Rejected: a measurement settles nothing (every measured build detail
 becomes a question for the owner); leaving the text (the two lines still read as a
 conflict, D27 objection 7).
+
+## 2026-10-03 — Cheaper sessions: start-up text, triage, calls, stops, dead text
+
+Epic: [cheaper-sessions](cheaper-sessions.md)
+
+### D38 — Five unused features leave the start-up text of every session
+
+**Short:** User settings switch off the Artifact tool and the claude.ai connectors
+and make 27 skills slash-only (9 office, 17 built-in, `clean-code`); the Godot
+server moves from the user scope to the three Godot folders. A changed tool list
+loses the shared cache, so the Artifact switch comes out again if it saves under
+2,000 tokens; count that cost before any later change of the tool list. Rejected:
+leaving the start-up text (about 14,000 unused tokens in every call);
+`disableBundledSkills` (takes `/init` from the owner); bare names for the office
+skills (would hide a project's own copy of `pdf` or `docx`); leaving the Artifact
+tool on (gives up about 800 units per call to avoid about 44,000 at a start after
+an idle hour).
+
+### D39 — `/brainstorming triage` sorts up to 10 queue entries in one session
+
+**Short:** On request only, one session routes up to 10 `## Discovered` entries to
+fix, drop or design, after it read what each names and the decisions that touch it;
+the owner confirms the list once; a fix gets a `## Now` item and a drop a short
+decision, with no epic file; a design entry stays, marked `[design]`, and later
+triages skip it. Rejected: one entry per session for everything (two sessions for a
+one-line fix; D32 and D35 took a session each to change nothing); a triage every
+time the queue is opened (longer sessions when the owner wants one entry); `/goal`
+fixing small findings without brainstorming (only brainstorming writes `## Now`);
+routing from the entry's one line without reading (a fix that an old decision
+rejected would cost a `/goal` run).
+
+### D40 — Reads go out together, and closing an item is one command
+
+**Short:** Brainstorming step 1 says to send the reads together, not one by one;
+`autonomous-development` reads `PLAN.md` and `TODO.md` in one turn and closes an
+item with one command that runs `move_done.py` and the commit; the brainstorming
+skill now says that a small fix may skip the epic file. Rejected: telling the agent
+to read less for a queue entry (the one known design mistake came from missed
+cases); a script that prints the start files (code and tests for what one command
+does); a list of all decision titles at every start (more text per session, no
+measured gain); `move_done.py --tick --commit` (a `/goal` run to build, one call
+saved per item).
+
+### D41 — A stop ends with its question and says what the owner needs
+
+**Short:** At a `/goal` stop the new queue entries come in full and the older ones
+as a count per phase, the question stands directly above the `AWAITING USER
+DECISION` line, and each commit is named by its short hash; brainstorming explains
+every term a choice depends on, adds a "Risks" part to its one confirmation
+message, and ends by naming the files, the commit and what is ready for `/goal`, or
+that nothing is. Rejected: the full queue at every stop (150–500 output tokens each
+time, and it hid the question); a "question last" line in the global `CLAUDE.md`
+(every session loads it); leaving the "Risks" part out (step 5 demands acknowledged
+risks that no step showed).
+
+### D42 — Dead text leaves the two skills
+
+**Short:** `autonomous-development` loses step 9, "Re-read `PLAN.md`", and its two
+side files; their few useful lines move into the skill; in brainstorming "the
+player" becomes "the user". Rejected: keeping `verification.md` and `recovery.md`
+(read 7 times in 28 runs for nothing they add); trimming the global `CLAUDE.md`
+(1,400 tokens, under 1% to gain); keeping step 9 (no agent followed it in 14 runs).
+
+Understanding: five changes to the workflow, found by a review of the skills and
+`CLAUDE.md` against 47 measured sessions; they exist because every call sends the
+whole context again, so the start-up text, the calls and the sessions carry the
+cost; they are for the owner, in every project; no helper agents, no new text in the
+global `CLAUDE.md`, the owner still decides design; done when a new session starts
+at least 6,000 tokens smaller, a batch of small findings takes two sessions, and a
+`/goal` stop ends with its question; the global `CLAUDE.md` text, model and effort,
+`find-skill` and a measuring tool are not in scope.
+
+Assumptions: the settings go into `~/.claude/settings.json` and the repo keeps no
+copy; slash-only covers every built-in skill and `clean-code`; the Godot folders are
+craftland, hyper-casual-game and `Documents/test`; a triaged fix gets no epic file;
+a dropped entry leaves the queue; the owner no longer sees the full queue at a
+`/goal` stop; the `/goal` text the owner pastes stays; no measuring tool; a new
+Phase 2 in `PLAN.md`, Phase 1 unchanged; one fact about `find-skill` goes to
+`## Discovered`; `/goal` builds two items.
+
+Review, 2026-10-03, on the owner's request: one Skeptic helper read the epic (about
+130,000 tokens); the main agent played the Constraint Guardian and the User
+Advocate; three headless calls tested the cache (about 90,000 tokens). Verdict:
+REVISE. The owner accepted every verdict.
+
+1. One word confirms ten routes, a question has no rule, a wrong drop is lost —
+   accepted in part: the agent answers and asks again, terms are explained; a drop
+   stays the owner's decision.
+2. The triage routes without reading — accepted: it reads what each entry names and
+   searches the log first.
+3. Design entries come back and block later ones — accepted: the `[design]` mark.
+4. Step 1 said to read less — accepted: that clause is gone.
+5. Ten fixes make one long `/goal` run — accepted in part: the cost text says the
+   saving is on the brainstorming side.
+6. The start-up check counts tokens, not cost — accepted: the cache test and the
+   rule for the Artifact switch.
+7. The test was too easy and its first entry had two fixes — accepted in part: a
+   new test folder; no further test sessions.
+8. The settings item cannot close in its own run — accepted: two steps, the first
+   run ends by asking for a new session, one spelling only.
+9. The Godot move could break the server unnoticed — accepted: a script copies and
+   compares; the epic holds the definition.
+10. "Ready for `/goal`" when nothing is — accepted.
+11. Guardian: the check could match a skill name in other text — accepted.
+12. Guardian: a bare office name could hide a project's own skill — accepted.
+13. Advocate: the owner no longer sees old entries at a `/goal` stop — rejected: a
+    triage shows them.

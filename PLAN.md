@@ -27,3 +27,17 @@ Agents read only what the current step needs.
 **Done when:** `TODO.md` in every project holds no closed items, and still holds
 none after each `/goal` run; every session loads the global rules and both skills
 from the workflow repo.
+
+## Phase 2 — Cheaper sessions · planned
+
+Every call sends the whole context again, so the start-up text, the calls and the
+sessions get smaller.
+
+- Five unused features leave the start-up text of every session —
+  [cheaper-sessions](docs/epics/cheaper-sessions.md), Part 1
+- A triage sorts small queue entries in one session; both skills use fewer calls and
+  stop with a clear question — [cheaper-sessions](docs/epics/cheaper-sessions.md),
+  Parts 2–5
+
+**Done when:** a new `/goal` session starts at least 6,000 tokens smaller, and
+`/brainstorming triage` passes its test session.
