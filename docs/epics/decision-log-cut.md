@@ -1,0 +1,242 @@
+# The decision log shrinks; agents commit
+
+Status: confirmed by the owner 2026-10-03, after a review. Decisions:
+[decision-log.md](decision-log.md), D28–D31. Steps: `TODO.md ## Now`.
+
+## Problem
+
+`docs/epics/decision-log.md` only grows. `skills/brainstorming/SKILL.md` step 6 says
+"never delete" a decision. No rule says when to read the log, so agents read it whole.
+
+Measured 2026-10-03, bytes / 4 as the token estimate:
+
+| Project | Size | One whole read | Decisions | Layout |
+|---|---|---|---|---|
+| MeshBowl | 115,111 bytes | ~29,000 tokens | 74 | `### ADR-001 — …` under topic `##` headings |
+| craftland | 116,354 bytes | ~29,000 tokens | 57+ | `## D57 — …` with `###` parts inside |
+| this repo | 32,748 bytes | ~8,000 tokens | 27 | `### D27 — …` under dated `##` headings |
+
+The weight is the reasoning text, not old decisions: MeshBowl has 6 lines with
+"superseded". The epics already hold the final design.
+
+## What changes
+
+1. A decision shrinks to its heading and one `**Short:**` paragraph when its work is
+   closed. The paragraph names the decision and the rejected options, so an agent
+   does not propose them again.
+2. Brainstorming writes the full decision as today, plus the `**Short:**` paragraph.
+   A script does the cut later. No model writes anything at cut time.
+3. The full text stays in git history. It is for the owner. Agents do not look there.
+4. Agents commit by themselves. Brainstorming commits once, at its end. `/goal`
+   commits once per closed item, after the cut. Nobody pushes.
+
+No rule about reading the log is added. After the cut it is small enough to read
+whole.
+
+## The log format
+
+A decision block is a heading of any level whose text starts with an ID. An ID is
+`D<number>` or `ADR-<number>`. Whatever follows the ID — a long dash, a hyphen, a
+colon — the heading counts. The block ends at the next heading of the same or a
+higher level. All three layouts in the table fit this rule.
+
+Directly under the heading, brainstorming writes one paragraph:
+
+```markdown
+### D19 — A script matches skills by keywords; no model reads the list
+
+**Short:** A script matches skills by keywords. Rejected: a model reads the list
+(400,000–900,000 tokens per search); a helper picks from the results (start-up cost).
+
+- **Decided …** (the long text, as today)
+```
+
+After the cut, the block is the heading, the `**Short:**` paragraph and any line that
+starts with `Superseded by`. Nothing else.
+
+To supersede a decision, brainstorming adds `Superseded by D31: <reason>` to its
+`**Short:**` paragraph. The decision is never deleted.
+
+## The script: `skills/autonomous-development/cut_log.py`
+
+`move_done.py` calls it after the move, so `/goal` still runs one command. It also
+runs alone, from the project root:
+`python cut_log.py [--dir PROJECT] [--dry-run] [--add-shorts FILE]`.
+
+It cuts a decision block only when all four hold:
+
+1. The block has a `**Short:**` paragraph. No paragraph, no cut.
+2. `TODO.md` does not name the block's ID anywhere. It matches whole IDs, so `D1`
+   does not match `D10`. It reads a range as all its numbers: `D28–D31` and
+   `D28-D31` name D28, D29, D30 and D31. Closed items have already left `TODO.md`.
+3. The block is in the last commit (`git show HEAD:docs/epics/decision-log.md`),
+   word for word. The script reads both texts as bytes and compares them without
+   line endings, so CRLF against LF is not a difference. An uncommitted block is
+   skipped.
+4. The block is longer than what the cut would leave. So a second run changes
+   nothing.
+
+Session text — the understanding summary and the assumptions between a parent
+heading and its first decision — goes when every decision under that heading is
+cut, and only if that text is in the last commit too. The parent heading stays, and
+a line that starts with `Epic:` stays. Text above the first heading of the file is
+never deleted. A heading that is not a decision, and its text, is never deleted.
+
+Other rules:
+
+- No `docs/epics/decision-log.md`, no git repo, or the log is not tracked: it cuts
+  nothing and exits 0.
+- It keeps the file's own line endings. It writes through a temp file and a rename,
+  as `move_done.py` does.
+- It prints one line with counts by reason, e.g.
+  `decision log: cut 3; kept 2 named in TODO.md, 1 not committed, 4 without Short`.
+  The agent reads only that line.
+- Exit codes: 0 cut or nothing to cut; 1 the file could not be written safely,
+  nothing written.
+
+`--add-shorts FILE` is for the one-time shrink. The file has one line per decision:
+`<ID><tab><the Short text>`. The script puts each line under its heading as a
+`**Short:**` paragraph. It cuts nothing in that mode. It writes nothing and exits 1
+when a line has no tab or no text, an ID is unknown, or an ID comes twice. It lists
+the decisions that got no line.
+
+## The skill texts
+
+Both files have CRLF line endings; keep them.
+
+`skills/brainstorming/SKILL.md`, step 6. The `decision-log.md` bullet becomes:
+
+```markdown
+- `docs/epics/decision-log.md` — append the understanding summary, assumptions and decision log. Directly under each decision's heading write one paragraph: `**Short:** <the decision>. Rejected: <option> (<reason>); <option> (<reason>).` A script later cuts a closed decision down to its heading and that paragraph. To supersede a decision, add `Superseded by <ID>: <reason>` to its `**Short:**` paragraph; never delete the decision.
+```
+
+The `TODO.md ## Now` bullet gets one more sentence at its end:
+
+```markdown
+Name in each item the IDs of the decisions it builds; the log keeps a decision's full text while `TODO.md` names its ID.
+```
+
+A new last bullet, after the `## Discovered` one:
+
+```markdown
+- Then commit the files you wrote in this step, in one command: `git add -- <files> ; git commit -m "<message>" -- <files> ; git status --short`. Write the message from what you already know; never run `git diff` for it. Never push. If there is no git repo or the commit fails, say so in one line and go on.
+```
+
+`skills/autonomous-development/SKILL.md`, iteration step 8. Its last two sentences
+become:
+
+```markdown
+When a `## Now` item is closed (global `CLAUDE.md`, Files), tick it and run `python "${CLAUDE_SKILL_DIR}/move_done.py"` from the project root; it moves the item and cuts closed decisions in the decision log. Never do either by hand; if the script reports an error, repeat its line to me and continue. Then commit the files this item changed, plus `TODO.md`, `TODO_DONE.md` and `docs/epics/decision-log.md` where they exist, in one command: `git add -- <files> ; git commit -m "<message>" -- <files> ; git status --short`. Write the message from what you already know; never run `git diff` for it. If the status still lists a file of this item, commit it the same way. Never push. If there is no git repo or the commit fails, say so in one line and continue.
+```
+
+Naming the files in `git commit` makes it take only those files. Files the owner
+staged stay out. `;` works in PowerShell and in bash; `&&` does not work in
+PowerShell 5.1.
+
+`skills/find-skill/SKILL.md` keeps its "Don't commit". The global `CLAUDE.md` does
+not change.
+
+## The one-time shrink
+
+Old decisions have no `**Short:**` paragraph, so a model must write them once. Per
+project, in one session:
+
+1. Read the log whole, once.
+2. Write one file with all the lines (`<ID><tab><text>`), in one `Write` call.
+3. Stop. The owner reads that file and corrects it.
+4. Run `cut_log.py --add-shorts <file>`. Commit.
+5. Run `cut_log.py`. Commit again.
+
+The model never edits the log decision by decision. 74 edits would send the session
+74 times.
+
+Order: this repo first, then MeshBowl, then craftland. After step 5 in this repo,
+measure the log: bytes, and tokens per decision. Write the numbers under a
+"Measured" heading here. The other two projects run only after the owner sees them.
+
+Old `TODO.md` items in MeshBowl and craftland may name no IDs. Then step 5 cuts
+every decision there, also those with open work. The owner knows this.
+
+## Cost (estimates from bytes, not measured)
+
+- Per session: 0 tokens. Nothing new loads at session start.
+- Per `/brainstorming` load: about +170 tokens of skill text. Per `/goal` load:
+  about +110.
+- Per decision written: about 40–60 output tokens for the `**Short:**` paragraph.
+- Per cut: 0 model tokens for the work; one printed line.
+- Per commit: 400–600 new tokens with the status lines, plus one more turn read
+  from cache. The commits save no tokens; the owner wants them so that he does not
+  commit by hand.
+- One-time shrink: MeshBowl and craftland about 29,000 tokens read and 4,000 written
+  each; this repo about 8,000 read and 1,500 written.
+- Gain: a whole read of the MeshBowl log drops from ~29,000 to 4,000–5,000 tokens
+  (74 decisions × about 60 tokens). The 60 is a guess until the measurement above.
+
+## Testing
+
+`skills/autonomous-development/test_cut_log.py`, one test per case, in temp git
+repos:
+
+- A closed, committed decision with a `**Short:**` paragraph is cut to two parts.
+- A decision named in `TODO.md` stays whole. `D1` in `TODO.md` does not protect `D10`.
+- A range in `TODO.md`, with a long dash and with a hyphen, protects every number in
+  it.
+- A decision without `**Short:**` stays whole.
+- An uncommitted or changed decision stays whole.
+- A CRLF working file against an LF commit is still cut, and stays CRLF.
+- A second run changes nothing.
+- A `Superseded by` line after a blank line stays.
+- The session text goes only when every decision under the heading is cut and the
+  text is committed; the `Epic:` line stays.
+- A heading `### D12 - …` with a hyphen is a decision and is not deleted as session
+  text. Text at the top of the file stays.
+- All three layouts: `### D27` under `## <date>`, `### ADR-001` under `## <topic>`,
+  `## D57` with `###` parts inside.
+- No log, no git repo, untracked log: nothing written, exit 0.
+- `--add-shorts`: lines land under the right headings; a line without a tab, an
+  unknown ID and a double ID each write nothing and exit 1; a decision without a
+  line is listed.
+- `--dry-run` writes nothing.
+- `move_done.py` runs the cut and prints its line.
+
+The skill texts are checked by eye against this file.
+
+## Ruled out
+
+- An archive file for the long text (`decision-log-done.md`): a second file to keep,
+  and git already holds the text.
+- The log as a search-only archive: agents would lose the rejected options.
+- Deleting old decisions whole: an agent may propose a rejected option again.
+- Writing only the short form from the start: the full reasoning would never reach
+  git.
+- A model that writes the short line at cut time: it must read the log to do it.
+- A cut on the owner's command only: the log grows until the owner remembers.
+- Push by the agent: hard to undo, and the cut needs only a local commit.
+- A commit hook: it fires on every stop and cannot write a message with meaning.
+- Two commits around the cut in `/goal`: the brainstorming commit already holds the
+  full text.
+
+## Risks
+
+- A `## Now` item that does not name its decision IDs, or loses them when it is
+  reworded: the full text is cut while the work is open. The epic still holds the
+  design.
+- A stray ID in `TODO.md` keeps a decision whole. That errs to the safe side.
+- Old projects have decisions that are accepted but not built, with no open item.
+  The one-time shrink cuts them too.
+- A wrong `**Short:**` paragraph hides a rejected option from agents. The full text
+  is in git, but only the owner looks there.
+- Assumptions of a session go with the cut. A lasting limit belongs in the epic.
+- A reopened item finds only the short form. `/goal` never changes a decision; a
+  changed one goes through brainstorming, which writes a new paragraph.
+- If the brainstorming commit fails, its decisions stay whole until the next `/goal`
+  commit, which always names the log.
+- `/goal` leaves an unfinished item uncommitted when the session ends. That is meant:
+  no half-done commits.
+- This replaces D9 ("only the owner commits") in every project that uses the skills.
+
+## Review, 2026-10-03
+
+One Skeptic helper, on the owner's request: 33,489 tokens (measured). Verdict:
+REVISE, then accepted by the owner. The objections and their outcome are in the
+decision log under D28–D31.

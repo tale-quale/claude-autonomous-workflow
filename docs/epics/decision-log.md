@@ -188,6 +188,10 @@ entry "`~/.claude` is not a git repository".
 
 ### D9 — `/goal` makes the setup commits; afterwards only the owner commits
 
+**Short:** `/goal` made the setup commits; afterwards only the owner committed.
+Rejected: agents commit their own changes; the owner makes the setup commits too.
+Superseded by D30: the owner no longer wants to commit by hand.
+
 - **Decided (owner, confirmed assumption).**
 - **Alternatives:** agents commit their own changes; the owner makes the setup
   commits too.
@@ -600,3 +604,130 @@ its overrides.
      sentences, and a fix would change a rule. Recorded in `TODO.md ## Discovered`.
   8. The `AWAITING USER DECISION` rule is only a pointer to the global `CLAUDE.md` —
      **rejected**: the old file is a pointer too, and every session loads that file.
+
+---
+
+## 2026-10-03 — The decision log shrinks; agents commit
+
+Epic: [decision-log-cut.md](decision-log-cut.md)
+
+From the `## Discovered` entry about the decision log that only grows.
+
+**Understanding summary (confirmed by the owner)**
+
+- The decision log stops growing without limit. Each decision shrinks to one short
+  paragraph when its work is closed.
+- The paragraph holds the decision and the rejected options by name, so agents still
+  see what was refused.
+- Brainstorming writes the full entry and the short form. A script cuts later; no
+  model writes at cut time.
+- The full text stays in git history. It is for the owner, not for agents.
+- Agents commit by themselves: brainstorming once at its end, `/goal` once per closed
+  item after the cut. No push.
+- Success: the MeshBowl log drops from about 29,000 tokens to 4,000–5,000 and stays
+  near that size.
+- Non-goals: push, a separate archive file, a change to how epics are written, a
+  change to `TODO_DONE.md`.
+
+**Assumptions, confirmed by the owner**
+
+- The cut also removes the understanding summary and the assumptions of a session.
+  The dated heading and the `Epic:` line stay.
+- A superseded decision keeps its short form with a "Superseded by" note. This
+  replaces "never delete them" as the only rule.
+- Each `## Now` item names its decision IDs. A decision is closed when `TODO.md` no
+  longer names it. A decision with no item shrinks at the next run after its commit.
+- The script skips any text that is not in the last commit.
+- The agent commits only files it changed and writes the message from memory.
+- No git repo: no commit, no cut.
+- It applies to all projects, because the skills are global.
+- No new rule about reading the log.
+- `PLAN.md` gets one line: the change touches both skills and every project.
+
+### D28 — A closed decision shrinks to its heading and one `**Short:**` paragraph
+
+**Short:** A closed decision keeps its heading and one paragraph: the decision and
+the rejected options by name; the full text lives in git history, for the owner.
+Rejected: the log as a search-only archive (agents lose the rejected options);
+deleting old decisions whole (an agent proposes a rejected option again); moving the
+rejected options into the epics (every cut must edit an epic); an archive file (git
+already holds the text).
+
+- **Decided (owner, 2026-10-03).** Design: [decision-log-cut.md](decision-log-cut.md).
+- **Why:** the weight of the log is reasoning text. Measured: MeshBowl 115,111 bytes,
+  craftland 116,354, this repo 32,748; a whole read of the first two costs about
+  29,000 tokens each. The epics hold the final design but not the rejected options,
+  so that is the one thing worth keeping for agents. The owner first chose to cut,
+  after confirming that git keeps every committed state.
+
+### D29 — A script cuts when `TODO.md` no longer names the decision
+
+**Short:** Brainstorming writes the full decision plus its `**Short:**` paragraph;
+`cut_log.py`, called by `move_done.py`, cuts a decision when `TODO.md` no longer
+names its ID and git holds its text. Rejected: only the short form from the start
+(the reasoning never reaches git); a cut on the owner's command (the log grows until
+he remembers); a model that writes the short form at cut time (it must read the log).
+
+- **Decided (owner, 2026-10-03).**
+- **Why:** the cut costs no model tokens, and the full text is in the repo before
+  it. One rule covers the three log layouts found: `### D27` under dates, `### ADR-001`
+  under topics, `## D57` with parts inside.
+
+### D30 — Agents commit their own work; nobody pushes
+
+**Short:** Brainstorming commits once at its end; `/goal` commits once per closed
+item, after the cut; the commit names its files; never push; never `git diff` for
+the message. Rejected: only the owner commits (D9; he no longer wants to); commit
+and push (hard to undo); a commit hook (fires on every stop, no message with
+meaning); two commits around the cut (the brainstorming commit already holds the
+full text).
+
+- **Decided (owner, 2026-10-03).** Supersedes D9.
+- **Why:** the owner does not want to commit by hand, and the cut needs the full
+  text in a commit. Cost, estimated: 400–600 new tokens per commit plus one cached
+  turn. A diff of a big session would cost 5,000–20,000 tokens, so the message
+  comes from what the agent knows. `git status --short` after the commit is allowed:
+  it shows a forgotten file for about 100 tokens.
+
+### D31 — The old logs shrink once, through a file of short lines the owner reads
+
+**Short:** Per project a model reads the log once and writes all short lines into
+one file; the owner reads it; the script puts the lines in and cuts. This repo
+first, with a measurement, then MeshBowl and craftland. Rejected: the model edits
+the log decision by decision (74 edits send the session 74 times); no owner check
+(150+ short forms nobody read).
+
+- **Decided (owner, 2026-10-03).**
+- **Why:** cost, estimated: about 29,000 tokens read and 4,000 written for each of
+  MeshBowl and craftland, 8,000 and 1,500 here. The "60 tokens per decision" behind
+  the gain is a guess; this repo's result is measured before the other two run.
+
+**Review (owner's request, 2026-10-03):** one Skeptic helper, 33,489 tokens
+(measured). Verdict: REVISE, then accepted by the owner. Objections:
+
+1. An ID range in `TODO.md` protects only its ends; a reworded item loses its IDs —
+   **accepted** for ranges: the script reads a range as all its numbers. The rest is
+   a recorded risk.
+2. CRLF against LF makes every block "not committed"; `&&` fails in PowerShell 5.1 —
+   **accepted**; the script compares without line endings, `move_done.py` calls the
+   cut, the commit command uses `;`.
+3. A plain commit takes the owner's staged files; the agent forgets files; the
+   script's files are left out — **accepted**; the commit names its files, always
+   with `TODO.md`, `TODO_DONE.md` and the log, and `git status --short` runs after it.
+4. A heading with a hyphen is deleted as session text; the top of a file is deleted —
+   **accepted**; any heading that starts with an ID is a decision, and text above the
+   first heading stays.
+5. Session text has no git check — **accepted**. Assumptions disappear — **rejected**:
+   the owner confirmed it; a lasting limit belongs in the epic.
+6. The one-time shrink is not reviewed; the lines file can break — **accepted**; the
+   owner reads the file in each project, and the script refuses a broken file and
+   lists decisions without a line.
+7. Failures are silent — **accepted**; the script prints counts by reason, and the
+   skill says what to do on an error.
+8. The short form can get old; an item can reopen — **rejected**: `/goal` never
+   changes a decision, and brainstorming writes a new paragraph when one changes.
+9. A "Superseded by" note after a blank line would be cut — **accepted**; the script
+   keeps such a line.
+10. No rule about reading the log — **rejected**: the owner confirmed none is needed.
+    The 60 tokens are a guess — **accepted**; a measurement step was added. The
+    commits save no tokens — true; the owner wants them for comfort.
