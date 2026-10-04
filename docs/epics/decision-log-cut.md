@@ -102,7 +102,7 @@ the decisions that got no line.
 
 ## The skill texts
 
-Both files have CRLF line endings; keep them.
+`skills/autonomous-development/SKILL.md` has CRLF line endings and `skills/brainstorming/SKILL.md` has LF; keep them.
 
 `skills/brainstorming/SKILL.md`, step 6. The `decision-log.md` bullet becomes:
 

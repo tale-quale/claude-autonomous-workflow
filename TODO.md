@@ -11,14 +11,11 @@
      refreshes itself.
   **Done when:** the `imagen:` line of `~/.claude/skills-archive/INDEX.txt` holds the
   new description and still holds its keywords, and the search returns `imagen`.
-
-- [ ] [phase 1] The cut design names the real line endings — D44 in
-  `docs/epics/decision-log.md`. In `docs/epics/decision-log-cut.md`, under "The skill
-  texts", replace `Both files have CRLF line endings; keep them.` with
-  `` `skills/autonomous-development/SKILL.md` has CRLF line endings and `skills/brainstorming/SKILL.md` has LF; keep them. ``
-  **Done when:** the file holds the new sentence, and `git ls-files --eol` still shows
-  CRLF for `skills/autonomous-development/SKILL.md` and LF for
-  `skills/brainstorming/SKILL.md`.
+  **Waits for the owner (2026-10-03):** step 1 is done and the list file holds the new
+  description. The refresh dropped the 22 keywords: `skill_index.py` keeps keywords
+  only while the description is unchanged (`skill-finder.md`, "A new skill, or one
+  whose description changed, gets ` ()`"). The search for `image generation` no longer
+  returns `imagen`. The owner chooses how the keywords come back.
 
 - [ ] [phase 1] The four lost design links come back — D45 in
   `docs/epics/decision-log.md`. In that file, add one line directly under each of

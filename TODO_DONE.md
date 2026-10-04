@@ -268,3 +268,11 @@ Search it by keyword and read only the matching item. Never read it whole.
      the one line to `README.md`. Write the `CHANGELOG.md` entry.
   **Done when:** conditions 1–4 of "The check" hold.
 
+- [x] [phase 1] The cut design names the real line endings — D44 in
+  `docs/epics/decision-log.md`. In `docs/epics/decision-log-cut.md`, under "The skill
+  texts", replace `Both files have CRLF line endings; keep them.` with
+  `` `skills/autonomous-development/SKILL.md` has CRLF line endings and `skills/brainstorming/SKILL.md` has LF; keep them. ``
+  **Done when:** the file holds the new sentence, and `git ls-files --eol` still shows
+  CRLF for `skills/autonomous-development/SKILL.md` and LF for
+  `skills/brainstorming/SKILL.md`.
+
