@@ -184,3 +184,21 @@ Search it by keyword and read only the matching item. Never read it whole.
   closing run printed the decision-log line and made one commit that holds only this
   item's files.
 
+- [x] [phase 1] One-time shrink of the three decision logs — D31 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/decision-log-cut.md`, "The
+  one-time shrink". Needs the item above closed.
+  1. This repo: steps 1–2 of the design. The lines file goes to
+     `docs/epics/decision-log-shorts.txt`. Then stop: this waits for the owner to
+     read that file.
+  2. This repo: steps 4–5. Delete the lines file. Measure the log: bytes, and tokens
+     per decision. Write the numbers under "Measured" in the design. Then stop: this
+     waits for the owner to see the numbers.
+  3. MeshBowl (`C:/Users/taleq/Develop/Python/MeshBowl`): steps 1–2, stop for the
+     owner, then steps 4–5 and delete the lines file.
+  4. craftland (`C:/Users/taleq/Documents/craftland`): the same as MeshBowl.
+  In each project, read the log whole once and write all lines in one `Write` call.
+  Never edit a log decision by decision.
+  **Done when:** in all three projects every decision has a `**Short:**` paragraph, a
+  second `cut_log.py` run cuts nothing, the two commits per project exist, and the
+  design holds the measured numbers for all three logs.
+

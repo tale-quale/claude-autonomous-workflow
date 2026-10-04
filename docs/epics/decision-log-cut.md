@@ -218,9 +218,11 @@ craftland, 2026-10-03, 67 decisions and `D24b`, shorter paragraphs:
 - The other 1,965 bytes are the file's intro and `D24b`. The script does not read
   `D24b` as an ID, so it stays whole.
 - With every decision cut, the log would be about 19,700 bytes, ~4,900 tokens.
-- The cut removed 57 of the 68 `<a id="d…"></a>` lines. 295 links in craftland's
-  tracked `.md` files now point at an anchor that is gone. The owner chose this on
-  2026-10-03 over a script change that keeps the anchor lines.
+- The cut removed 57 of the 68 `<a id="d…"></a>` lines. The owner chose this on
+  2026-10-03 over a script change that keeps them: the logs are not read by hand, so
+  anchor links are not used. The other 11 anchor lines were then deleted and 278 links
+  in craftland's `docs/epics/` lost their `#d…` part. The log is 47,287 bytes after
+  that. `PLAN.md`, `TODO.md` and `CHANGELOG.md` there still hold 73 such links.
 
 ## Cost (estimates from bytes, not measured)
 

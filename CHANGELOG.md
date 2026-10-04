@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-10-03 — The three old decision logs are shrunk
+
+Every old decision in this repo, MeshBowl and craftland got a `**Short:**` paragraph,
+and `cut_log.py` cut the closed ones. A model read each log once and wrote one file of
+lines; the owner read it; the script did the rest. Decision D31; numbers:
+`docs/epics/decision-log-cut.md`, "Measured".
+
+- This repo: 38,629 to 19,475 bytes, 29 of 31 decisions cut, about 91 tokens each.
+- MeshBowl: 117,094 to 54,264 bytes, 56 of 75 cut, about 66 tokens each. 19 stay whole
+  because its `TODO.md` names them.
+- craftland: 116,354 to 47,287 bytes, 57 of 67 cut, about 66 tokens each. 10 stay
+  whole for the same reason, and `D24b` because the script does not read it as an ID.
+- After this repo's numbers the owner chose shorter paragraphs for the other two.
+- craftland's links to the log no longer use `#d…` anchors (owner's choice).
+- A second `cut_log.py` run cuts nothing in all three projects.
+
 ## 2026-10-03 — The decision log shrinks by script; agents commit
 
 A closed decision in `docs/epics/decision-log.md` now shrinks to its heading and its
