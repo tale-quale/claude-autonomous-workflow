@@ -4,9 +4,6 @@
 
 ## Discovered
 
-- [phase 1] Closed items often carry a long result report that repeats their
-  `CHANGELOG.md` entry, e.g. craftland's move-speed cap item and its `CHANGELOG.md:954`
-  entry. Agents write that evidence twice, in output tokens.
 - [phase 1] craftland's `TODO.md` has 9 `##` sections where the global `CLAUDE.md`
   defines 2. All its open work sits outside `## Now` (Gear Store build order, Decisions
   needed, Small unblocked, Networking, Tests to keep green); after the split its

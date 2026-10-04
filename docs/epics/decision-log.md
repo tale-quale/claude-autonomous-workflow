@@ -223,3 +223,21 @@ one file; the owner reads it; the script puts the lines in and cuts. This repo
 first, with a measurement, then MeshBowl and craftland. Rejected: the model edits
 the log decision by decision (74 edits send the session 74 times); no owner check
 (150+ short forms nobody read).
+
+## 2026-10-03 — Result reports in closed items
+
+From a `## Discovered` entry: closed items often carry a long result report that
+repeats their `CHANGELOG.md` entry. Measured 2026-10-03: craftland 7 of 24 closed
+items, about 6,300 characters (about 1,600 tokens) in total, written on 2026-09-06,
+before the `TODO_DONE.md` split; MeshBowl 0 of 22; this repo 0 of 9. No rule asks
+for a report: the `autonomous-development` skill says only to tick the item and run
+the script.
+
+### D32 — No rule against result reports in closed items
+
+**Short:** Nothing changes: the current rules do not produce the reports, and the
+old ones stay in craftland's `TODO_DONE.md`. Assumption: the habit does not return;
+if it does, a report costs about 230 output tokens per item, and this decision is
+open again. Rejected: one sentence in the `autonomous-development` skill (about 15
+tokens in every `/goal` session, no measured gain); that sentence plus deleting the
+7 old reports (agents never read `TODO_DONE.md` whole, and it rewrites history).
