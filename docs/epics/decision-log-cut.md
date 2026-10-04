@@ -181,6 +181,29 @@ This repo, 2026-10-03, 31 decisions:
 - The cut removed the `Design: [...]` lines of four sessions. Only a line that starts
   with `Epic:` stays.
 
+The owner saw these numbers on 2026-10-03 and chose shorter paragraphs for MeshBowl
+and craftland: the decision in one sentence, each rejected option by name with a
+reason of a few words, or no reason. This repo's paragraphs stay as they are.
+
+MeshBowl, 2026-10-03, 75 decisions, shorter paragraphs:
+
+| State | Size | One whole read |
+|---|---|---|
+| Before the shrink, full text | 117,094 bytes | ~29,000 tokens by bytes / 4 |
+| With the 75 new `**Short:**` paragraphs, before the cut | 131,996 bytes | ~33,000 tokens |
+| After the cut | 54,264 bytes | ~13,600 tokens |
+
+- 56 decisions are cut. They hold 14,873 bytes: 266 bytes each on average, about 66
+  tokens. The shortest is 137 bytes, the longest 449.
+- 19 decisions stay whole, 38,932 bytes, because MeshBowl's `TODO.md` names them. That
+  is 72% of the log now.
+- With every decision cut, the log would be about 20,400 bytes, ~5,100 tokens.
+- Bytes / 4 is too low for this log. The read tool counted 42,530 tokens for the full
+  text of 116,450 bytes, 2.7 bytes per token: the log quotes Russian text. The
+  `**Short:**` paragraphs are English, so bytes / 4 fits the cut decisions better.
+- The owner committed the lines file in MeshBowl before the run, so its deletion is a
+  third commit there.
+
 ## Cost (estimates from bytes, not measured)
 
 - Per session: 0 tokens. Nothing new loads at session start.
