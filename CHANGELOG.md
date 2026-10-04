@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-10-03 — `brainstorming` says one thing about measured choices
+
+Step 2 of `skills/brainstorming/SKILL.md` no longer lets a measurement settle a
+design choice. Before, one paragraph let the agent decide anything "a measurement
+already settle[s]", and another said "Never select an option yourself, however strong
+the evidence." Decision D37; design: `docs/epics/brainstorming-one-gate.md`, "What a
+measurement settles (D37)".
+
+- A measurement settles a fact, and a build detail that is cheap to undo. It never
+  settles a design or architecture choice.
+- One paragraph changed; the rest of the file is the same. Cost, an estimate: about
+  20 more tokens per brainstorming run.
+- Checked with the four checks of the design. No headless test run.
+
 ## 2026-10-03 — `brainstorming` stops the owner once
 
 `skills/brainstorming/SKILL.md` has five steps and one confirmation. Before, it

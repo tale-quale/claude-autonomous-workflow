@@ -2,16 +2,6 @@
 
 ## Now
 
-- [ ] [phase 1] The brainstorming skill says one thing about measured choices — D37
-  in `docs/epics/decision-log.md`. Design: `docs/epics/brainstorming-one-gate.md`,
-  "What a measurement settles (D37)".
-  1. In `skills/brainstorming/SKILL.md`, step 2, replace the "Decide the rest
-     yourself" paragraph with the "New" block of the design. Copy it word for word;
-     touch nothing else in the file.
-  2. Run checks 1–4 of that section. No headless test run.
-  3. Write the `CHANGELOG.md` entry.
-  **Done when:** checks 1–4 of that section pass.
-
 ## Discovered
 
 - [phase 1] The library skill `imagen` has an empty `description:` (`~/.claude/skills-archive/imagen/SKILL.md:3`,

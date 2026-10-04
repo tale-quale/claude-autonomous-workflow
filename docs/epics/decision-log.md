@@ -126,65 +126,9 @@ Superseded by D30: the owner no longer wants to commit by hand.
 
 ## 2026-10-03 — One merged text for the brainstorming skill
 
-From the `## Discovered` entry about the size of `skills/brainstorming/SKILL.md` and
-its overrides.
-
-**Understanding summary (confirmed by the owner)**
-
-- `skills/brainstorming/SKILL.md` is rewritten as one text. No part overrides another.
-- The reasons: fewer tokens per `/brainstorming`, and no conflicting rules for the
-  agent to resolve.
-- It is for the owner and for any agent that runs `/brainstorming` in any project.
-- Brainstorming must behave as before. Only wording and structure change.
-- Where the two halves disagree, the `## Project Integration` rule stays.
-- Non-goals: `CLAUDE.md`, `autonomous-development`, `find-skill`, any new rule.
-
-**Assumptions, confirmed by the owner**
-
-- Generic rules with no override stay as rules.
-- Decoration goes: emoji, "Purpose", "When to Use", "Key Principles".
-- Text that repeats the global `CLAUDE.md` shrinks to a pointer.
-- The `description:` line stays word for word; `risk:` and `source:` go.
-- No hard size target.
-- The result is checked with a rule checklist and scripts, not with test runs.
-- The old file stays in git history only.
-- No `PLAN.md` line: a small fix.
-
 ### D27 — The skill becomes one text in the order the work runs
 
 **Short:** `skills/brainstorming/SKILL.md` is one text in the order the work runs; each step holds its final rule. Rejected: the same with two parts in their own files, read on demand (an agent can skip the read where it matters); keep the two halves and cut only the overridden text (the split stays).
-
-- **Decided (owner, 2026-10-03):** the community half is the owner's text now and may
-  be rewritten. Approach A: one file, each step holds its final rule. Design:
-  [brainstorming-skill-merge.md](brainstorming-skill-merge.md).
-- **Alternatives:** B — like A, with "Choosing project skills" and "Design review" in
-  their own files, read on demand; C — keep the two halves and cut only the
-  overridden text and the decoration.
-- **Why:** measured sizes: the file 11,753 bytes, the new text 8,146, about 900 tokens
-  less per load (estimate from bytes). B saves about 550 tokens more in a normal
-  session, but adds a read that an agent can skip in the sessions where it matters. C
-  saves about 650 tokens and keeps the split.
-- **Review (owner's request, 2026-10-03):** one Skeptic helper, 30,961 tokens
-  (measured). Verdict: REVISE, then accepted by the owner. Objections:
-  1. Step 5 writes the epic before confirmation, step 6 after it — **accepted**; step
-     6 now says the epic exists since step 5.
-  2. The checks cannot detect a lost rule — **accepted**; check 6 compares the owner's
-     own lines with the old file by script. The generic half is still checked by eye.
-  3. Check 3 bans "above", which the text uses — **accepted**; the check drops it.
-  4. "Success criteria" is in the rule map but not in the text — **accepted**; step 3
-     names it.
-  5. No wait after the approaches unless a choice is measured — **accepted**; step 4
-     says "Then wait for my choice".
-  6. "Choosing project skills" and the `AWAITING USER DECISION` sentence sit after
-     "Stop" — **accepted**; the sentence moved to the top of the process, step 7 names
-     the skill choice.
-  7. Step 2 lets the agent decide what a measurement settles, step 4 forbids selecting
-     a measured option — **rejected** for this change: the old file holds the same two
-     sentences, and a fix would change a rule. Recorded in `TODO.md ## Discovered`.
-  8. The `AWAITING USER DECISION` rule is only a pointer to the global `CLAUDE.md` —
-     **rejected**: the old file is a pointer too, and every session loads that file.
-
----
 
 ## 2026-10-03 — The decision log shrinks; agents commit
 
@@ -293,14 +237,3 @@ and a build detail that is cheap to undo; it never settles a design or architect
 choice. Rejected: a measurement settles nothing (every measured build detail
 becomes a question for the owner); leaving the text (the two lines still read as a
 conflict, D27 objection 7).
-
-Understanding: one wording fix in step 2; it exists because an agent with clear
-numbers could decide a design choice alone; it is for the owner and every agent
-that runs `/brainstorming`; cost is an estimated 20 more tokens per brainstorming
-run and nothing elsewhere; done when the skill says one thing; the global
-`CLAUDE.md`, the gate and `autonomous-development` do not change.
-
-Assumptions: `~/.claude` points at this repo, so one skill file changes; the design
-is a section of the existing epic, not a new file; `brainstorming-skill-merge.md`
-keeps its old copy as history; no `PLAN.md` line; no headless test run, a text
-search checks the result.

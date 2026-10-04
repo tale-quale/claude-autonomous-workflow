@@ -33,7 +33,7 @@ One question per message. Prefer multiple choice; use an open question only when
 
 Ask me only where I am the only possible source of the answer: what the thing should do, who it's for, what matters more than what, what's out of bounds, and anything expensive to undo later.
 
-Decide the rest yourself and list it as an assumption instead of a question — naming, structure, algorithms, data shapes, error handling, test layout, library choice, and anything the code, the conventions, `docs/epics/` or a measurement already settle. A question about how something is built is not for me unless getting it wrong is costly to reverse.
+Decide the rest yourself and list it as an assumption instead of a question — naming, structure, algorithms, data shapes, error handling, test layout, library choice, and anything the code, the conventions or `docs/epics/` already settle. A measurement settles a fact, and a build detail that is cheap to undo. It never settles a design or architecture choice. A question about how something is built is not for me unless getting it wrong is costly to reverse.
 
 For the non-functional areas — performance, scale, security and privacy, reliability, maintenance and ownership — propose defaults as assumptions. Ask only where a different answer would change what you build.
 
