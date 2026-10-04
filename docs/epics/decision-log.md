@@ -299,3 +299,34 @@ side files; their few useful lines move into the skill; in brainstorming "the
 player" becomes "the user". Rejected: keeping `verification.md` and `recovery.md`
 (read 7 times in 28 runs for nothing they add); trimming the global `CLAUDE.md`
 (1,400 tokens, under 1% to gain); keeping step 9 (no agent followed it in 14 runs).
+
+## 2026-10-03 — Queue triage: four phase 1 findings
+
+### D43 — The library skill `imagen` gets a one-line description
+
+**Short:** The empty `description:` of `~/.claude/skills-archive/imagen/SKILL.md`
+becomes one line taken from the skill's own "Overview" and "When to Use" text, and
+the list file is refreshed. Rejected: leaving it empty (the keywords make it
+findable since D20, but a project that copies it would list a skill with no text).
+
+### D44 — The cut design names the real line endings of the two skill files
+
+**Short:** The sentence under "The skill texts" in `decision-log-cut.md` now says
+that `autonomous-development/SKILL.md` has CRLF and `brainstorming/SKILL.md` has LF.
+Rejected: leaving the wrong sentence (a later item that quotes it would convert a
+file).
+
+### D45 — The four lost design links come back as `Epic:` lines
+
+**Short:** The sessions of D1–D4, D5–D9, D10–D14 and D15–D18 in this log get an
+`Epic:` line each, for `todo-done-split`, `workflow-repo`, `skill-archive` and
+`skill-finder`; `cut_log.py` stays as it is. Rejected: teaching the script to keep
+`Design:` lines (the one-time shrink of D31 is over, and new sessions write
+`Epic:`).
+
+### D46 — craftland's `D24b` heading stays; the script does not learn letters
+
+**Short:** Dropped by the owner: `cut_log.py` still reads an ID as `D<number>`, so
+craftland's `D24b` is never cut, at about 400 tokens (estimate) per whole read of
+that log. Rejected: renaming the heading in craftland (touches another project's
+IDs); letter suffixes in the script (code and tests for one heading).
