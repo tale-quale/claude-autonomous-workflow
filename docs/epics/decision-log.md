@@ -503,3 +503,40 @@ The owner confirmed this design on 2026-10-03.
   MeshBowl's file is 763 bytes, about 200 tokens per read (estimate). The transcripts
   still on disk on 2026-10-03 show 4 tool calls on craftland's project `CLAUDE.md`
   and none on the global one.
+
+## 2026-10-03 — A design review runs only when the owner asks
+
+**Understanding summary**
+
+- The last line of `skills/brainstorming/SKILL.md` goes. A short subsection replaces it.
+- A design review runs only when the owner asks inside a brainstorming session, e.g.
+  "review it".
+- One real, read-only helper plays the Skeptic and reads only the epic file. The main
+  agent plays the other roles.
+- The owner gets the objections and a verdict, and decides what to accept.
+- It is for the owner, in every project that runs `/brainstorming`.
+- Non-goal: the agent starting a review alone; a review command outside brainstorming.
+
+**Assumptions, confirmed by the owner**
+
+- `multi-agent-brainstorming` stays in the archive and is not edited. The new rules
+  live in `brainstorming` only.
+- The review result goes to the decision log with the design.
+- The `## Discovered` entry about the size of `brainstorming/SKILL.md` and its
+  overrides stays open. The generic line 228 stays for that entry.
+- No `PLAN.md` line: a small fix.
+
+### D26 — One Skeptic helper, on the owner's request only
+
+- **Decided (owner, 2026-10-03):** a review starts only on the owner's request. One
+  read-only helper plays the Skeptic; the main agent plays the Constraint Guardian,
+  the User Advocate and the Arbiter. Design: [design-review.md](design-review.md).
+- **Alternatives:** the owner's first wish — the skill in the global skill folder and
+  the "not installed" line deleted, so the agent starts reviews alone (the agent
+  refused it for token cost); all roles in the main agent, no helper; four real
+  helpers.
+- **Why:** the owner wants a real second opinion. A helper has no memory of the
+  discussion, so it does not share the designer's blind spots; the Skeptic is the role
+  where that helps most. Cost per review, estimated: 15,000–30,000 tokens with one
+  helper, 5,000–10,000 with none, 60,000–120,000 with four. The skill list line would
+  cost about 90 tokens in every session with no recorded run of the skill (D10).

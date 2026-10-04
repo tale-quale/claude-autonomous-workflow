@@ -25,10 +25,6 @@
   the 2026-09-29 rollout, craftland's open "Amplifier pickup shape" item now runs
   straight into `## Small, unblocked` (`TODO.md:131-132`). Markdown still renders the
   heading.
-- [phase 1] `skills/brainstorming/SKILL.md:291` says `multi-agent-brainstorming` is not
-  installed and turns the handoff at line 228 into a no-op. The skill is installed:
-  `~/.claude/skills/multi-agent-brainstorming/SKILL.md` (2026-02-25), and it appears in
-  every session's skill list. Seen during the 2026-10-01 workflow-repo setup.
 - [phase 1] The library skill `imagen` has an empty `description:` (`~/.claude/skills-archive/imagen/SKILL.md:3`,
   a `|` with no text under it). Its `INDEX.txt` line is `imagen: `, so no search can match it.
   Seen in the first `skill_index.py` run, 2026-10-02.

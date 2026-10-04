@@ -134,3 +134,16 @@ Search it by keyword and read only the matching item. Never read it whole.
     `CLAUDE.md` and holds the note; `git diff` shows only that paragraph changed in
     the skill file; `python test_link.py` still passes.
 
+- [x] [phase 1] Design review on request — `docs/epics/design-review.md`, D26.
+  - In `skills/brainstorming/SKILL.md`, delete the last line
+    ("`multi-agent-brainstorming` is not installed here…").
+  - In its place, at the end of `## Project Integration`, add the subsection
+    "Design review — replaces the multi-agent handoff above", word for word from
+    "The text" in the epic.
+  - Leave line 228 and the rest of the file as they are. Do not touch
+    `~/.claude/skills-archive/`.
+  - Add a `CHANGELOG.md` entry.
+  - Done when: the file has no "not installed here" text and ends with the new
+    subsection; `git diff` shows only that change in the skill file;
+    `python test_link.py` still passes. No headless test runs.
+

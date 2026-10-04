@@ -300,4 +300,11 @@ Run this when the session opens a new project or a new phase, after its core des
 
 Everything under Persistence is written, and the originating `## Discovered` entry is deleted if there was one.
 
-`multi-agent-brainstorming` is not installed here. Treat that instruction as a no-op until it exists.
+### Design review — replaces the multi-agent handoff above
+
+Never start a review yourself. Run one only when I ask for it in this session, e.g. "review it", and only after the design is in its epic file.
+
+1. Read `~/.claude/skills-archive/multi-agent-brainstorming/SKILL.md` for the roles. Do not run its Phase 1.
+2. Start one read-only helper (`Plan` type) as the Skeptic. Its prompt holds the Skeptic role, the epic file's path and the constraints I confirmed. It reads only that file and returns objections. One helper call per request, no other helpers.
+3. Play the Constraint Guardian and the User Advocate yourself. As Arbiter, propose a verdict for each objection — accept or reject, with a reason — and an overall APPROVED, REVISE or REJECT.
+4. I decide. Then update the epic file and record the objections and their outcome in the decision log.

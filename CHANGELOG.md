@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-03 — Design review on request in `brainstorming`
+
+`skills/brainstorming/SKILL.md` gets a new last subsection, "Design review". A review
+runs only when the owner asks for it in a `/brainstorming` session, after the design
+is in its epic file. One read-only helper plays the Skeptic; the main agent plays the
+other roles and proposes a verdict; the owner decides. The old last line, which
+switched the multi-agent handoff off, is gone. Design and cost estimates:
+`docs/epics/design-review.md`; decision D26 in `docs/epics/decision-log.md`.
+
 ## 2026-10-03 — `autonomous-development` no longer reads the project `CLAUDE.md`
 
 The "Start" step of `skills/autonomous-development/SKILL.md` drops the project
