@@ -2,22 +2,6 @@
 
 ## Now
 
-- [ ] [phase 2] A triage for the queue; both skills use fewer calls and stop with a
-  clear question — D39–D42 in `docs/epics/decision-log.md`. Design:
-  `docs/epics/cheaper-sessions.md`, Parts 2–5. Build exactly what it says; every
-  choice is made there.
-  1. Change `skills/brainstorming/SKILL.md` as Parts 2, 3, 4 and 5 say. Copy the
-     blocks word for word; touch nothing else in the file. Keep the LF line endings.
-  2. Change `skills/autonomous-development/SKILL.md` as Parts 3, 4 and 5 say, word
-     for word. Keep the CRLF line endings. Remove `verification.md` and
-     `recovery.md` in that folder with `git rm`.
-  3. Run text checks 1–7 under "Checks" in the design.
-  4. Run the triage test session under "Checks": at most 3 calls. Stop it at once if
-     a call reports the session limit, and count it as failed. If the test fails,
-     do not change the skill text: stop and report.
-  5. Write the `CHANGELOG.md` entry.
-  **Done when:** text checks 1–7 pass and the triage test passes.
-
 - [ ] [phase 2] Five unused features leave the start-up text — D38 in
   `docs/epics/decision-log.md`. Design: `docs/epics/cheaper-sessions.md`, Part 1.
   Build exactly what it says; every choice is made there. It takes two runs:

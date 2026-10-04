@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-10-03 — A triage for the queue; both skills use fewer calls and stop clearly
+
+`/brainstorming triage` sorts up to 10 `## Discovered` entries in one session, and
+the owner confirms once. Both skills ask for fewer calls and end with a clearer stop.
+Decisions D39–D42; design: `docs/epics/cheaper-sessions.md`, Parts 2–5.
+
+- `brainstorming`: a new section "Queue triage" with the routes fix, drop and design.
+  A design entry stays in the queue with a `[design]` mark.
+- `brainstorming`: reads go together; every term of a choice is explained; step 3
+  shows one to three risks; a small fix may skip the epic file; the stop names the
+  files, the commit and what is ready for `/goal`.
+- `autonomous-development`: moving a closed item and committing it is one command.
+  A stop names each commit, puts the question last, and gives old queue entries only
+  as a count per phase.
+- `autonomous-development`: step 9 is gone. `verification.md` and `recovery.md` are
+  deleted; what they said that the skill lacked is now in the skill.
+- Text checks 1–7 of the design pass. The triage test passed in 3 headless calls; the
+  result is under "Checks" in the design.
+
 ## 2026-10-03 — `brainstorming` says one thing about measured choices
 
 Step 2 of `skills/brainstorming/SKILL.md` no longer lets a measurement settle a

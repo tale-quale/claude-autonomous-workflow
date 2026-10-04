@@ -26,7 +26,7 @@ Draining the `## Discovered` queue needs no goal of its own — that is design d
 
 ## Start
 
-Read `PLAN.md`, `TODO.md` (both sections), and only the relevant `docs/epics/`. The project `CLAUDE.md` is already in your context; do not read it. Search `TODO_DONE.md` only when you need to know how past work was done (global `CLAUDE.md`, Files). Inspect the implementation before changing it.
+Read `PLAN.md` and `TODO.md` (both sections) in one turn, then only the relevant `docs/epics/`. The project `CLAUDE.md` is already in your context; do not read it. Search `TODO_DONE.md` only when you need to know how past work was done (global `CLAUDE.md`, Files). Inspect the implementation before changing it.
 
 If the outcome has no concrete acceptance criteria, don't invent them: that is an ambiguity, so hand it to `brainstorming`, the only skill that writes `## Now`.
 
@@ -39,8 +39,7 @@ If the outcome has no concrete acceptance criteria, don't invent them: that is a
 5. Verify actual behavior.
 6. On failure, fix the underlying cause before continuing.
 7. Never weaken tests, assertions, validation or quality gates to pass.
-8. Update `CHANGELOG.md` and `docs/epics/` only when actual state or durable knowledge changes. In `PLAN.md` record status only — never add or redefine an outcome. When a `## Now` item is closed (global `CLAUDE.md`, Files), tick it and run `python "${CLAUDE_SKILL_DIR}/move_done.py"` from the project root; it moves the item and cuts closed decisions in the decision log. Never do either by hand; if the script reports an error, repeat its line to me and continue. Then commit the files this item changed, plus `TODO.md`, `TODO_DONE.md` and `docs/epics/decision-log.md` where they exist, in one command: `git add -- <files> ; git commit -m "<message>" -- <files> ; git status --short`. Write the message from what you already know; never run `git diff` for it. If the status still lists a file of this item, commit it the same way. Never push. If there is no git repo or the commit fails, say so in one line and continue.
-9. Re-read `PLAN.md` before the next unit.
+8. Update `CHANGELOG.md` and `docs/epics/` only when actual state or durable knowledge changes. In `PLAN.md` record status only — never add or redefine an outcome. When a `## Now` item is closed (global `CLAUDE.md`, Files), tick it, then run one command from the project root: `python "${CLAUDE_SKILL_DIR}/move_done.py" ; git add -- <files> ; git commit -m "<message>" -- <files> ; git status --short`. The script moves the item and cuts closed decisions in the decision log; never do either by hand. `<files>` are the files this item changed, plus `TODO.md`, `TODO_DONE.md` and `docs/epics/decision-log.md` where they exist. If the script reports an error, repeat its line to me and continue. Write the message from what you already know; never run `git diff` for it. If the status still lists a file of this item, commit it the same way. Never push. If there is no git repo or the commit fails, say so in one line and continue.
 
 Prefer complete vertical slices. Don't expand scope for cleanup, refactoring, optimization, speculative features or polish. Implement dependencies early only when they genuinely unblock the outcome. Preserve architecture and invariants unless the outcome changes them.
 
@@ -58,23 +57,23 @@ To hand it over, invoke `brainstorming` with the blocking question and the evide
 
 ## Verification
 
-Strongest applicable evidence, in order: automated tests or smoke suites, deterministic runtime checks, runtime inspection, reproducible manual verification, static inspection. For bug fixes, reproduce the failure and verify it's gone. For measurable changes, record before and after. Compilation is not behavioral proof. Project procedures: `verification.md`.
+Use the project's existing tests and tools before inventing new ones. Strongest applicable evidence, in order: automated tests or smoke suites, deterministic runtime checks, runtime inspection, reproducible manual verification, static inspection. For bug fixes, reproduce the failure and verify it's gone. For measurable changes, record before and after. Compilation is not behavioral proof.
 
 ## Stop
 
 Stop when the outcome is complete; a decision is required; the environment can't establish correctness; continuing needs materially more scope; a regression can't be resolved confidently; an invariant would be violated with no rule resolving it; or the user interrupts.
 
-Repeated failure or architectural deadlock: `recovery.md`.
+On repeated failure, stop changing code blindly: inspect the evidence and decide whether the cause is local or architectural. Fix a clear cause; never redesign the architecture on a guess. A deadlock (global `CLAUDE.md`, Decisions) goes to me with the observed failure, the assumption behind it, a concrete example and the decision required.
 
-Report in plain language (global `CLAUDE.md`): what now works differently, what it cost, what's left. Keep the evidence to what backs those claims; the rest stays in the files unless I ask. Always state whether `TODO.md ## Discovered` is empty — a goal evaluator reads only what you surface in the transcript, never the files.
+Report in plain language (global `CLAUDE.md`): what now works differently, what it cost, what's left, and each commit by its short hash. Keep the evidence to what backs those claims; the rest stays in the files unless I ask. Always state whether `TODO.md ## Discovered` is empty — a goal evaluator reads only what you surface in the transcript, never the files.
 
-Every stop that waits on the user ends with the `AWAITING USER DECISION` line (global `CLAUDE.md`).
+Every stop that waits on the user ends with the `AWAITING USER DECISION` line (global `CLAUDE.md`). Put the question or the choice last, directly above that line.
 
 ## Discovered queue
 
 Don't drain the queue on your own initiative — the user decides when to spend time on it.
 
-When the run ends, list what `## Discovered` holds, grouped by phase, earliest first, so the user can see the tails. Then stop. Turning an entry into real work is design, and design runs under `brainstorming` when the user asks for it.
+At every stop, give the entries this run added in full, and the older ones only as a count per phase, earliest first, e.g. "older: phase 1 (4), phase 3 (12)". Turning an entry into real work is design, and design runs under `brainstorming` when the user asks for it.
 
 ## Completion
 

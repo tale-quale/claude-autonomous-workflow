@@ -513,6 +513,14 @@ First call: `claude -p "/brainstorming triage"`. Second call:
 
 A call that reports the session limit ends the test as failed, not as a result.
 
+Run 2026-10-03, 3 calls, about $0.29 in all: every condition held. The first reply
+gave the routes fix, drop, design and one confirmation. After "confirm" the session
+wrote D2 and D3, one `## Now` item naming D2, and the `[design]` mark. Its commit
+was refused in the second call: the test allowed only `git` in the Bash tool, and
+the session used the PowerShell tool. The third call allowed PowerShell and said
+"The commit is allowed now. Run it."; the session committed. A headless call needs
+`--permission-mode acceptEdits` and an allowed shell tool to write and commit.
+
 Not checked by a test: whether agents now send their reads together, put the
 question last and explain terms. More test sessions would use the owner's limit.
 The next real sessions show it; the numbers in "Why" are the baseline.

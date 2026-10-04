@@ -15,7 +15,7 @@ This skill runs when the user invokes it, when `autonomous-development` hands ov
 
 On a handover, start from the question and evidence supplied; don't re-derive them.
 
-A session opening up a whole project, or a whole phase, legitimately covers many outcomes at once. Queue entries are the opposite: one per discussion, never several at a time, worked earliest phase first when the user asks you to go through them.
+A session opening up a whole project, or a whole phase, legitimately covers many outcomes at once. Queue entries are the opposite: one per discussion, never several at a time, worked earliest phase first when the user asks you to go through them. A triage is the one exception: see "Queue triage".
 
 ## The process
 
@@ -25,7 +25,7 @@ This skill asks a question almost every turn, so almost every turn ends with the
 
 ### 1. Read the context
 
-Before any question, review the project state: files, documentation, plans, prior decisions. Identify what already exists and what is proposed. Note constraints that look implicit but unconfirmed. Do not design yet.
+Before any question, review the project state: files, documentation, plans, prior decisions. Send the reads together, not one by one. Identify what already exists and what is proposed. Note constraints that look implicit but unconfirmed. Do not design yet.
 
 ### 2. Ask what only I can answer
 
@@ -39,15 +39,16 @@ For the non-functional areas — performance, scale, security and privacy, relia
 
 Aim for a handful of questions in a session, not a dozen. When unsure, assume, and mark it as an assumption.
 
-A real design or architecture choice is one of these questions: give the options, what each gives and costs, and your pick. Where it is measurable, measure it and present the data alongside the options — then wait. The data produces the options; I make the decision. Never select an option yourself, however strong the evidence. Never offer options about who carries the work out or how: `/goal` always does.
+A real design or architecture choice is one of these questions: give the options, what each gives and costs, and your pick. Explain in a few plain words every term a choice depends on, project terms too. Where it is measurable, measure it and present the data alongside the options — then wait. The data produces the options; I make the decision. Never select an option yourself, however strong the evidence. Never offer options about who carries the work out or how: `/goal` always does.
 
 ### 3. Understanding and design (hard gate)
 
 When the questions are answered, give in one message:
 
 - **Understanding summary**, 5–7 bullets: what is being built, why it exists, who it is for, key constraints, success criteria, explicit non-goals.
-- **The design**, in plain language: what it will do, what changes for the player, what it deliberately rules out, and anything I should look at. Prefer clarity over cleverness. YAGNI ruthlessly: no speculative features, no premature optimization.
+- **The design**, in plain language: what it will do, what changes for the user, what it deliberately rules out, and anything I should look at. Prefer clarity over cleverness. YAGNI ruthlessly: no speculative features, no premature optimization.
 - **Assumptions**, every one of them. This block is where I fix your defaults cheaply, in one pass.
+- **Risks**, one to three: how the design can fail, and which real files or cases you checked it against.
 - **Open questions**, if any.
 
 Then ask: "Does this accurately reflect your intent? Please confirm or correct anything before I write it down." Do not proceed until I confirm explicitly.
@@ -60,7 +61,7 @@ Keep a decision log throughout the discussion. For each decision: what was decid
 
 Once I confirm, write:
 
-- `docs/epics/<topic>.md` — the final design. Cover, as relevant: architecture, components, data flow, error handling, edge cases, testing strategy.
+- `docs/epics/<topic>.md` — the final design. Cover, as relevant: architecture, components, data flow, error handling, edge cases, testing strategy. A small fix may skip this file when the step 3 message said so.
 - `docs/epics/decision-log.md` — append the understanding summary, assumptions and decision log. Directly under each decision's heading write one paragraph: `**Short:** <the decision>. Rejected: <option> (<reason>); <option> (<reason>).` A script later cuts a closed decision down to its heading and that paragraph. To supersede a decision, add `Superseded by <ID>: <reason>` to its `**Short:**` paragraph; never delete the decision.
 - `PLAN.md` — one or two concise lines, only when the result is a distinct roadmap outcome or changes architecture. A small fix doesn't earn an entry.
 - `TODO.md ## Now` — actionable steps with acceptance criteria, specific enough for `/goal` to execute without further decisions. Carry the phase across from the `## Discovered` entry, so earliest-phase work stays first in line. Before writing it, search `TODO_DONE.md` for related past items — the same files, the same decision numbers — and keep the new item consistent with them. Name in each item the IDs of the decisions it builds; the log keeps a decision's full text while `TODO.md` names its ID.
@@ -71,7 +72,19 @@ Once I confirm, write:
 
 Exit only when all of these hold: I confirmed step 3; the major assumptions are documented; the key risks are acknowledged; the decision log is complete; everything under step 4 is written; "Choosing project skills" is done where it applies. If one is unmet, continue refining.
 
-Then state that the item is ready for `/goal`, and stop. Do not ask whether to set up implementation, do not create an implementation plan, do not isolate work, do not write code. Execution belongs to `autonomous-development`.
+Then say, one line each: the files written; the commit, by its short hash, or why there is none; what is ready for `/goal` in a new session, or that nothing is. Then stop. Do not ask whether to set up implementation, do not create an implementation plan, do not isolate work, do not write code. Execution belongs to `autonomous-development`.
+
+## Queue triage
+
+Only when I ask for a triage, e.g. `/brainstorming triage`. It replaces steps 1–3.
+
+1. Read `TODO.md`. Take up to 10 `## Discovered` entries that carry no `[design]` mark, earliest phase first. In one turn, read what each entry names and search the decision log for decisions that touch it.
+2. Give one numbered list, one or two lines per entry: the fact in plain words, with every term I need explained, then a route.
+   - **fix** — exactly one sensible fix, no design or architecture choice, cheap to undo. Say the fix.
+   - **drop** — not worth doing, or no longer true. Say why.
+   - **design** — everything else, and every entry you are unsure about.
+3. Ask: "Confirm, or change a route." Answer a question from me, then ask again. This is the step 3 confirmation.
+4. Persist as in step 4, but: no epic file; in the decision log, one decision per fixed or dropped entry — its heading and one `**Short:**` paragraph, nothing else; a `## Now` item per fix; delete the fixed and dropped entries; a design entry stays and gets `[design]` after its phase mark.
 
 ## Choosing project skills
 
