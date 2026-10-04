@@ -50,3 +50,7 @@
   heading, and links like `[D50](#d50)` point at them. Each such line stands at the end
   of the block before it, so `cut_log.py` removes it when it cuts that block. Seen
   2026-10-03 at the top of `C:/Users/taleq/Documents/craftland/docs/epics/decision-log.md`.
+- [phase 1] Four older sessions in this repo's decision log named their design file
+  with a `Design: [...]` line, not `Epic:`. `cut_log.py` keeps only `Epic:` lines, so
+  the 2026-10-03 shrink removed those four links (todo-done-split, workflow-repo,
+  skill-archive, skill-finder). The files are still linked from `PLAN.md`.

@@ -157,6 +157,30 @@ measure the log: bytes, and tokens per decision. Write the numbers under a
 Old `TODO.md` items in MeshBowl and craftland may name no IDs. Then step 5 cuts
 every decision there, also those with open work. The owner knows this.
 
+## Measured
+
+Bytes are measured; tokens are bytes / 4, an estimate.
+
+This repo, 2026-10-03, 31 decisions:
+
+| State | Size | One whole read |
+|---|---|---|
+| Before the shrink, full text | 38,629 bytes | ~9,700 tokens |
+| With the 26 new `**Short:**` paragraphs, before the cut | 46,003 bytes | ~11,500 tokens |
+| After the cut | 19,475 bytes | ~4,900 tokens |
+
+- 29 decisions are cut. They hold 10,584 bytes: 365 bytes each on average, about 91
+  tokens. The shortest is 223 bytes, the longest 523. The guess was 60 tokens.
+- 2 decisions stay whole, 5,221 bytes: D31 (its item is open) and D27 (a
+  `## Discovered` entry names it).
+- The other 3,670 bytes are the file's intro, the session headings and the session
+  text of the two sessions whose decisions are not all cut.
+- With every decision cut, this log would be about 12,000 bytes, ~3,000 tokens.
+- At 91 tokens per decision, the MeshBowl log would be about 6,700 tokens for 74
+  decisions, not 4,000–5,000. That is still about 77% less than ~29,000.
+- The cut removed the `Design: [...]` lines of four sessions. Only a line that starts
+  with `Epic:` stays.
+
 ## Cost (estimates from bytes, not measured)
 
 - Per session: 0 tokens. Nothing new loads at session start.
