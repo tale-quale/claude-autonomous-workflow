@@ -281,3 +281,18 @@ design and a second read. Rejected: the edit in the brainstorming session that
 already held the file (about 1,000 output tokens; the owner kept the split between
 deciding and executing); the owner by hand (about 10 minutes of his time); one
 `Write` of the whole file (about 3,000 output tokens for text that does not change).
+
+## 2026-10-03 — A blank line moves away with the last item of a section
+
+From a `## Discovered` entry: `move_done.py` gives the blank lines after an item to
+that item, so when the last item of a section moves, an open item can run straight
+into the next `## ` heading. Seen once, in craftland's 2026-09-29 rollout; D33
+removes that spot. The script still reads such a file correctly, and Markdown still
+renders the heading.
+
+### D35 — The missing blank line before a heading stays as it is
+
+**Short:** Nothing changes in `move_done.py`: the defect is cosmetic and misleads
+no agent or script. Rejected: the script restores one blank line before each `## `
+heading after a move (no cost per session, but an estimated 15,000–20,000 tokens
+for one `/goal` run, spent on looks).

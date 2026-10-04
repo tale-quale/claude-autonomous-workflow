@@ -15,12 +15,13 @@
 
 ## Discovered
 
-- [phase 1] When the last item of a section moves and the item above it has no blank
-  line of its own, the blank line before the next heading moves with it:
-  `docs/epics/todo-done-split.md:77` gives blank lines after an item to that item. In
-  the 2026-09-29 rollout, craftland's open "Amplifier pickup shape" item now runs
-  straight into `## Small, unblocked` (`TODO.md:131-132`). Markdown still renders the
-  heading.
+- [phase 1] In the 2026-10-03 brainstorming session on craftland's `TODO.md` sections,
+  after the owner confirmed the Understanding Lock, the model offered three ways "how to
+  carry it out": do the edit in the brainstorming session itself, a `## Now` item for
+  `/goal`, the owner by hand. It came from step 4 of `skills/brainstorming/SKILL.md`,
+  "Propose 2–3 viable approaches". The owner then had to confirm a second time, at step 5.
+  Owner, 2026-10-03: "It shouldn't be like that. After a first design confirmation it
+  should be written to the design files and commit (unless I wanna review it)."
 - [phase 1] The library skill `imagen` has an empty `description:` (`~/.claude/skills-archive/imagen/SKILL.md:3`,
   a `|` with no text under it). Its `INDEX.txt` line is `imagen: `, so no search can match it.
   Seen in the first `skill_index.py` run, 2026-10-02.
