@@ -2,16 +2,21 @@
 
 ## Now
 
+- [ ] [phase 1] The brainstorming skill says one thing about measured choices — D37
+  in `docs/epics/decision-log.md`. Design: `docs/epics/brainstorming-one-gate.md`,
+  "What a measurement settles (D37)".
+  1. In `skills/brainstorming/SKILL.md`, step 2, replace the "Decide the rest
+     yourself" paragraph with the "New" block of the design. Copy it word for word;
+     touch nothing else in the file.
+  2. Run checks 1–4 of that section. No headless test run.
+  3. Write the `CHANGELOG.md` entry.
+  **Done when:** checks 1–4 of that section pass.
+
 ## Discovered
 
 - [phase 1] The library skill `imagen` has an empty `description:` (`~/.claude/skills-archive/imagen/SKILL.md:3`,
   a `|` with no text under it). Its `INDEX.txt` line is `imagen: `, so no search can match it.
   Seen in the first `skill_index.py` run, 2026-10-02.
-- [phase 1] `skills/brainstorming/SKILL.md` tells the agent two things about measured
-  choices. "What to ask, and what to assume": decide yourself anything "a measurement
-  already settle[s]". "Measurement is not implementation": "Never select an option
-  yourself, however strong the evidence." Raised by the Skeptic in the 2026-10-03
-  review (`docs/epics/decision-log.md`, D27, objection 7).
 - [phase 1] `docs/epics/decision-log-cut.md`, "The skill texts", says both skill files
   have CRLF line endings. `skills/brainstorming/SKILL.md` has LF (`git ls-files --eol`,
   2026-10-03); only `skills/autonomous-development/SKILL.md` has CRLF.

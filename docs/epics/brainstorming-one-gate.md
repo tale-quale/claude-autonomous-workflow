@@ -112,7 +112,8 @@ One line goes under its title: `Steps 3–5 of this text were replaced on 2026-1
 - A handover from `autonomous-development`: the blocking decision is the step 2
   question; the rest runs the same.
 - The other open finding, about what a measurement settles (D27, objection 7), is
-  not solved here. The moved sentence keeps its words.
+  not solved here. The moved sentence keeps its words. Solved later: see "What a
+  measurement settles (D37)" below.
 
 ## Cost
 
@@ -144,6 +145,49 @@ session of normal size.
    "gets no line in `PLAN.md` and no epic file of its own", and the answer was
    "yes". Owner, 2026-10-03: accepted. A small fix may skip the epic file when the
    gate message says so; the decision log and the `## Now` item carry it.
+
+## What a measurement settles (D37)
+
+Added 2026-10-03. Decision: [decision-log.md](decision-log.md), D37.
+
+Step 2 said two things about measured choices. Its "decide the rest yourself"
+paragraph let the agent decide anything "a measurement already settle[s]". Its last
+paragraph says "Never select an option yourself, however strong the evidence." An
+agent with clear numbers could follow the first line and decide a design choice
+alone.
+
+The rule now: a measurement settles a fact, and a build detail that is cheap to
+undo. It never settles a design or architecture choice. This matches the global
+`CLAUDE.md`: "Measurement produces the options, never the decision."
+
+In `skills/brainstorming/SKILL.md`, step 2, one paragraph changes. `/goal` copies
+the new paragraph word for word. Old:
+
+```markdown
+Decide the rest yourself and list it as an assumption instead of a question — naming, structure, algorithms, data shapes, error handling, test layout, library choice, and anything the code, the conventions, `docs/epics/` or a measurement already settle. A question about how something is built is not for me unless getting it wrong is costly to reverse.
+```
+
+New:
+
+```markdown
+Decide the rest yourself and list it as an assumption instead of a question — naming, structure, algorithms, data shapes, error handling, test layout, library choice, and anything the code, the conventions or `docs/epics/` already settle. A measurement settles a fact, and a build detail that is cheap to undo. It never settles a design or architecture choice. A question about how something is built is not for me unless getting it wrong is costly to reverse.
+```
+
+The last paragraph of step 2 keeps its words. Nothing else in the file changes.
+`docs/epics/brainstorming-skill-merge.md` keeps its old copy as history.
+
+Cost, an estimate: about 20 more tokens per brainstorming run. No other session
+loads this text.
+
+Checks:
+
+1. `grep -c "or a measurement already settle" skills/brainstorming/SKILL.md` prints 0.
+2. `grep -c "It never settles a design or architecture choice." skills/brainstorming/SKILL.md`
+   prints 1.
+3. `grep -c "however strong the evidence" skills/brainstorming/SKILL.md` prints 1.
+4. The file keeps LF line endings (`git ls-files --eol`).
+
+No headless test run.
 
 ## Not in scope
 

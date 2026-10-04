@@ -280,3 +280,27 @@ does the work or how are never offered. A review asked for at the gate runs on t
 epic file before the rest is written. Rejected: two stops, with the approach step
 only for real choices (one more turn per topic); three stops plus a ban on "who
 does it" options (the flow stays long).
+
+## 2026-10-03 — What a measurement settles in brainstorming
+
+Epic: [brainstorming-one-gate](brainstorming-one-gate.md)
+
+### D37 — A measurement settles facts and cheap build details, never a design choice
+
+**Short:** Step 2 of the brainstorming skill drops "or a measurement" from the list
+of things the agent decides alone and says instead: a measurement settles a fact,
+and a build detail that is cheap to undo; it never settles a design or architecture
+choice. Rejected: a measurement settles nothing (every measured build detail
+becomes a question for the owner); leaving the text (the two lines still read as a
+conflict, D27 objection 7).
+
+Understanding: one wording fix in step 2; it exists because an agent with clear
+numbers could decide a design choice alone; it is for the owner and every agent
+that runs `/brainstorming`; cost is an estimated 20 more tokens per brainstorming
+run and nothing elsewhere; done when the skill says one thing; the global
+`CLAUDE.md`, the gate and `autonomous-development` do not change.
+
+Assumptions: `~/.claude` points at this repo, so one skill file changes; the design
+is a section of the existing epic, not a new file; `brainstorming-skill-merge.md`
+keeps its old copy as history; no `PLAN.md` line; no headless test run, a text
+search checks the result.
