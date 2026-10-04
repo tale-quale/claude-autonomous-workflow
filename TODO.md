@@ -2,12 +2,19 @@
 
 ## Now
 
+- [ ] [phase 1] Reshape craftland's `TODO.md` to the two standard sections — D33,
+  D34 in `docs/epics/decision-log.md`. Design: `docs/epics/craftland-todo-sections.md`.
+  1. Read `C:/Users/taleq/Documents/craftland/TODO.md` once.
+  2. Make the file match "Result" in the design, by targeted `Edit` calls sent in
+     one turn. Never one `Write` of the whole file. The intro of `## Now` and the
+     six new `## Discovered` entries are copied word for word from the design; the
+     eight items are not touched.
+  3. Run the five checks under "Checks" in the design.
+  4. Commit in craftland: `TODO.md` only. No push.
+  **Done when:** all five checks pass and the commit exists in craftland.
+
 ## Discovered
 
-- [phase 1] craftland's `TODO.md` has 9 `##` sections where the global `CLAUDE.md`
-  defines 2. All its open work sits outside `## Now` (Gear Store build order, Decisions
-  needed, Small unblocked, Networking, Tests to keep green); after the split its
-  `## Now` will be empty.
 - [phase 1] When the last item of a section moves and the item above it has no blank
   line of its own, the blank line before the next heading moves with it:
   `docs/epics/todo-done-split.md:77` gives blank lines after an item to that item. In

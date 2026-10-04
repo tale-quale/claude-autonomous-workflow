@@ -241,3 +241,43 @@ if it does, a report costs about 230 output tokens per item, and this decision i
 open again. Rejected: one sentence in the `autonomous-development` skill (about 15
 tokens in every `/goal` session, no measured gain); that sentence plus deleting the
 7 old reports (agents never read `TODO_DONE.md` whole, and it rewrites history).
+
+## 2026-10-03 — craftland's `TODO.md` gets the two standard sections
+
+Epic: [craftland-todo-sections](craftland-todo-sections.md)
+
+From a `## Discovered` entry: craftland's `TODO.md` has an empty `## Now` and 16
+open items in 5 other sections.
+
+**Understanding.** A one-time reshape of craftland's `TODO.md` to `## Now` and
+`## Discovered` only, so `/goal` behaves there as in every other project. Items
+move word for word; nothing is deleted without a new home. No script, skill text
+or global rule changes. Done when every open item sits in one of the two sections
+and the move script still runs clean. Not a goal: improving the items, or deciding
+anything in craftland's game design.
+
+**Assumptions.** Gear Store stages 1–6 are ready, as the file itself says. The two
+networking items go last, by the owner's rule of 2026-09-06. The playtest item
+stays unticked and waits for the owner. Four items without build steps or pass
+criteria become `## Discovered` facts. "Tests to keep green" repeats craftland's
+`CLAUDE.md`, except one fact. The Gear Store epic already holds the "not in this
+build" list.
+
+### D33 — craftland's `TODO.md` is brought in line; the global rule stays
+
+**Short:** Once, craftland's ready items go under `## Now` (Gear Store stages 1–6,
+then networking), four unready items and two loose facts go to `## Discovered`, and
+the five extra headings and "Tests to keep green" leave the file. Rejected: a
+sentence in the global `CLAUDE.md` that allows extra sections (every session in
+every project loads it, and `## Now` stops meaning "specified"); leaving it
+(`/goal` in craftland finds nothing, or takes unchecked items).
+
+### D34 — `/goal` does the reshape, by targeted edits
+
+**Short:** A `## Now` item in this repo; `/goal` reads the file once and sends
+targeted `Edit` calls in one turn. The owner chose this knowing the cost: an
+estimated 10,000–15,000 extra tokens, once, for a new session's start-up text, the
+design and a second read. Rejected: the edit in the brainstorming session that
+already held the file (about 1,000 output tokens; the owner kept the split between
+deciding and executing); the owner by hand (about 10 minutes of his time); one
+`Write` of the whole file (about 3,000 output tokens for text that does not change).
