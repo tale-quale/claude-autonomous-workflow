@@ -7,7 +7,19 @@
   1. Read `C:/Users/taleq/Documents/craftland/TODO.md` once.
   2. Make the file match "Result" in the design, by targeted `Edit` calls sent in
      one turn. Never one `Write` of the whole file. The intro of `## Now` and the
-     six new `## Discovered` entries are copied word for word from the design; the
+     six new `- [ ] [phase 1] The brainstorming skill stops the owner once — D36 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/brainstorming-one-gate.md`.
+  1. Change `skills/brainstorming/SKILL.md` as "The text" in the design says. Copy
+     the blocks word for word; touch nothing else in the file.
+  2. Add the one line under the title of `docs/epics/brainstorming-skill-merge.md`,
+     as "The older epic" in the design says.
+  3. Run checks 1–3 of the design.
+  4. Run check 4, the headless test session: at most 4 calls. Stop it at once if a
+     call reports the session limit, and count it as failed.
+  5. Write the `CHANGELOG.md` entry.
+  **Done when:** checks 1–4 of the design pass.
+
+## Discovered` entries are copied word for word from the design; the
      eight items are not touched.
   3. Run the five checks under "Checks" in the design.
   4. Commit in craftland: `TODO.md` only. No push.
@@ -15,13 +27,6 @@
 
 ## Discovered
 
-- [phase 1] In the 2026-10-03 brainstorming session on craftland's `TODO.md` sections,
-  after the owner confirmed the Understanding Lock, the model offered three ways "how to
-  carry it out": do the edit in the brainstorming session itself, a `## Now` item for
-  `/goal`, the owner by hand. It came from step 4 of `skills/brainstorming/SKILL.md`,
-  "Propose 2–3 viable approaches". The owner then had to confirm a second time, at step 5.
-  Owner, 2026-10-03: "It shouldn't be like that. After a first design confirmation it
-  should be written to the design files and commit (unless I wanna review it)."
 - [phase 1] The library skill `imagen` has an empty `description:` (`~/.claude/skills-archive/imagen/SKILL.md:3`,
   a `|` with no text under it). Its `INDEX.txt` line is `imagen: `, so no search can match it.
   Seen in the first `skill_index.py` run, 2026-10-02.

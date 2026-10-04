@@ -296,3 +296,37 @@ renders the heading.
 no agent or script. Rejected: the script restores one blank line before each `## `
 heading after a move (no cost per session, but an estimated 15,000–20,000 tokens
 for one `/goal` run, spent on looks).
+
+## 2026-10-03 — Brainstorming stops the owner once
+
+Epic: [brainstorming-one-gate](brainstorming-one-gate.md)
+
+From a `## Discovered` entry written by the owner: after he confirmed the
+Understanding Lock, the model offered three ways "how to carry it out", one of them
+"do it in this session", and then asked for a second confirmation.
+
+**Understanding.** The `brainstorming` skill stops the owner once per topic, not
+three times. Real design and architecture choices stay his; they come as questions
+before the confirmation. The forced "2–3 approaches" step and the second
+confirmation go away. The skill never offers options about who does the work or
+how. Not a goal: changing what counts as the owner's decision, or changing `/goal`.
+
+**Assumptions.** Only `skills/brainstorming/SKILL.md` changes. "Keep it simple, no
+speculative features" moves into the gate. Rejected alternatives still go to this
+log. The older epic keeps its copy of the text as history. The open finding about
+what a measurement settles stays its own entry. Token effect, estimated: about 100
+tokens less skill text, two turns less per topic. Test: one headless session of at
+most 4 calls.
+
+**Risk.** The model may put a real choice among the assumptions. The owner reads
+that list before he confirms; the same risk exists in the old text.
+
+### D36 — One gate: understanding and design in one message, then write and commit
+
+**Short:** Steps 3–5 of the brainstorming skill become one step: understanding,
+design, assumptions and open questions in one message, one confirmation, then
+persist and commit. Real design choices are step 2 questions; options about who
+does the work or how are never offered. A review asked for at the gate runs on the
+epic file before the rest is written. Rejected: two stops, with the approach step
+only for real choices (one more turn per topic); three stops plus a ban on "who
+does it" options (the flow stays long).
