@@ -6,6 +6,8 @@ files of this folder. Superseded decisions are marked, never deleted.
 
 ## 2026-09-29 — Split closed items out of `TODO.md`
 
+Epic: [todo-done-split](todo-done-split.md)
+
 ### D1 — `TODO_DONE.md` is an archive that agents may search
 
 **Short:** Closed items move to `TODO_DONE.md`; agents search it by keyword and read only the matching item, never whole. It is history, not truth. Rejected: an archive only the owner reads (agents lose past specs); no archive, only `CHANGELOG.md` and git history (slow to search).
@@ -23,6 +25,8 @@ files of this folder. Superseded decisions are marked, never deleted.
 **Short:** No hook blocks a full read of `TODO_DONE.md`; the `CLAUDE.md` rule and the file's header are the only guard. Revisit if a full read shows up in a transcript. Rejected: a `PreToolUse` hook that refuses a whole read (one more script and settings entry to maintain).
 
 ## 2026-10-01 — The workflow moves into its own git repo
+
+Epic: [workflow-repo](workflow-repo.md)
 
 ### D5 — The repo holds the only copy of the workflow
 
@@ -48,6 +52,8 @@ Superseded by D30: the owner no longer wants to commit by hand.
 
 ## 2026-10-01 — Archive the skill pack; projects choose their skills
 
+Epic: [skill-archive](skill-archive.md)
+
 ### D10 — The skill pack moves to `~/.claude/skills-archive/`
 
 **Short:** The skill pack moved to `~/.claude/skills-archive/`, which Claude Code does not scan. Rejected: delete the pack (skills must stay easy to get back); keep it in the list (about 7,500 tokens per session, almost none of it runs).
@@ -69,6 +75,8 @@ Superseded by D30: the owner no longer wants to commit by hand.
 **Short:** `~/.claude/skills/synced` stays; it holds the 9 skills of the owner's claude.ai account, and the size check does not count it. Rejected: move it to the library too (Claude Code owns the folder and would create it again).
 
 ## 2026-10-02 — A finder for library skills
+
+Epic: [skill-finder](skill-finder.md)
 
 ### D15 — A global `find-skill` skill, started by the owner or the agent
 

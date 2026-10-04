@@ -276,3 +276,17 @@ Search it by keyword and read only the matching item. Never read it whole.
   CRLF for `skills/autonomous-development/SKILL.md` and LF for
   `skills/brainstorming/SKILL.md`.
 
+- [x] [phase 1] The four lost design links come back — D45 in
+  `docs/epics/decision-log.md`. In that file, add one line directly under each of
+  these session headings, with a blank line before and after it, in the form of the
+  existing `Epic: [cheaper-sessions](cheaper-sessions.md)` line:
+  - `## 2026-09-29 — Split closed items out of …` → `todo-done-split`
+  - `## 2026-10-01 — The workflow moves into its own git repo` → `workflow-repo`
+  - `## 2026-10-01 — Archive the skill pack; …` → `skill-archive`
+  - `## 2026-10-02 — A finder for library skills` → `skill-finder`
+
+  Do not change `cut_log.py`.
+  **Done when:** each of the four sessions has its `Epic:` line, each linked file
+  exists in `docs/epics/`, and a `cut_log.py` run after the commit leaves the four
+  lines in place.
+
