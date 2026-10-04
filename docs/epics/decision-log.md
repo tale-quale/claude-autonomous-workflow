@@ -51,6 +51,8 @@ Design: [todo-done-split.md](todo-done-split.md).
 
 ### D1 — `TODO_DONE.md` is an archive that agents may search
 
+**Short:** Closed items move to `TODO_DONE.md`; agents search it by keyword and read only the matching item, never whole. It is history, not truth. Rejected: an archive only the owner reads (agents lose past specs); no archive, only `CHANGELOG.md` and git history (slow to search).
+
 - **Decided (owner):** closed items move to `TODO_DONE.md`. Agents search it by
   keyword and read only the matching item — never whole, never at session start.
 - **Alternatives:** an archive only the owner reads; no archive at all (delete
@@ -61,6 +63,8 @@ Design: [todo-done-split.md](todo-done-split.md).
   history is slow and awkward. Limit: the archive is history, not truth.
 
 ### D2 — Projects use the global `autonomous-development`; local copies go
+
+**Short:** Every project uses the global `autonomous-development`; the project copies in MeshBowl and craftland are deleted. Cloud sessions and routines do not have the skill. Rejected: update the copies (they never run locally and go stale); leave them (they mislead).
 
 - **Decided (owner):** delete `.claude/skills/autonomous-development/` in
   MeshBowl and craftland, the only two projects that have one. No project keeps
@@ -75,6 +79,8 @@ Design: [todo-done-split.md](todo-done-split.md).
 
 ### D3 — A script moves closed items
 
+**Short:** `move_done.py` moves every ticked item from `TODO.md` to `TODO_DONE.md` and checks that nothing is lost before it writes. Rejected: the agent moves items by hand (700–1,000 output tokens per item); shell line ranges (nothing checks them).
+
 - **Decided (owner):** `move_done.py` in the global skill folder moves every
   ticked item from `TODO.md` to `TODO_DONE.md`, and checks that nothing is lost
   before it writes.
@@ -87,6 +93,8 @@ Design: [todo-done-split.md](todo-done-split.md).
   cheap but nothing checks them.
 
 ### D4 — No hook guards `TODO_DONE.md`; the rule alone holds
+
+**Short:** No hook blocks a full read of `TODO_DONE.md`; the `CLAUDE.md` rule and the file's header are the only guard. Revisit if a full read shows up in a transcript. Rejected: a `PreToolUse` hook that refuses a whole read (one more script and settings entry to maintain).
 
 - **Decided (owner, with the design):** no hook blocks a full read of
   `TODO_DONE.md`. The `CLAUDE.md` rule and the file's own header are the only
@@ -142,6 +150,8 @@ entry "`~/.claude` is not a git repository".
 
 ### D5 — The repo holds the only copy of the workflow
 
+**Short:** The workflow lives and is edited only in the repo; `~/.claude` points at it. A branch switch or an uncommitted edit is live in every project at once. Rejected: a mirror repo fed by a sync script (copies drift, a sync overwrites repo edits); a Claude Code plugin (prefixes skill names, no place for `CLAUDE.md`).
+
 - **Decided (owner):** the workflow lives and is edited in the repo. `~/.claude`
   only points at it.
 - **Alternatives:** a mirror repo fed by a sync script after each change; an
@@ -155,6 +165,8 @@ entry "`~/.claude` is not a git repository".
   project at once.
 
 ### D6 — An import line for `CLAUDE.md`, junctions for the skills, `link.ps1`
+
+**Short:** `~/.claude/CLAUDE.md` is one `@` import of the repo's file; the skill folders are junctions; `link.ps1` remakes them without admin rights. Rejected: a file symlink (needs Developer Mode or admin); a hard link (breaks when git rewrites the file); a copy script (a second copy, against D5).
 
 - **Decided (owner, with the design):** `~/.claude/CLAUDE.md` is one `@` import of
   the repo's `CLAUDE.md`, and the two skill folders are junctions. `link.ps1`
@@ -170,6 +182,8 @@ entry "`~/.claude` is not a git repository".
 
 ### D7 — The GitHub repo is private
 
+**Short:** The GitHub repo is private. Rejected: a public repo (license and credit work for the community `brainstorming` skill; the commit email and personal notes would be public).
+
 - **Decided (owner).**
 - **Alternatives:** a public repo.
 - **Why:** no license or credit work for the `brainstorming` skill, which started
@@ -177,6 +191,8 @@ entry "`~/.claude` is not a git repository".
   stay private.
 
 ### D8 — The backups become the first commits
+
+**Short:** The old backups became the first commits, each on its real date; then the backups left `~/.claude`. Rejected: start the history on the setup day and keep the backups as files (git replaces backup folders).
 
 - **Decided (owner, confirmed assumption):** commit 1 is `CLAUDE_backup.md`
   (2026-09-04), commit 2 the `workflow-backups/2026-09-29/` state, commit 3 the
@@ -220,12 +236,16 @@ entry "`~/.claude/skills/` holds 932 skills".
 
 ### D10 — The skill pack moves to `~/.claude/skills-archive/`
 
+**Short:** The skill pack moved to `~/.claude/skills-archive/`, which Claude Code does not scan. Rejected: delete the pack (skills must stay easy to get back); keep it in the list (about 7,500 tokens per session, almost none of it runs).
+
 - **Decided (owner).**
 - **Alternatives:** delete the pack; keep it and accept the cost.
 - **Why:** almost none of it runs, and the list costs ~7,500 tokens per session.
   Moving keeps every skill one folder move away.
 
 ### D11 — The initial brainstorming picks a project's skills; an on-demand finder later
+
+**Short:** A step in `brainstorming` proposes library skills after the core design of a new project or phase; the owner picks. Rejected: only a global finder skill (the owner does not know the skills, so the choice belongs with the design; the finder came later, D15); a hook that pastes a typed `/name` skill in (one more script, no help when the agent needs a skill).
 
 - **Decided (owner):** a new step in `brainstorming` runs after the core design of a
   new project or phase. It proposes skills from the archive; the owner picks. An
@@ -241,6 +261,8 @@ entry "`~/.claude/skills/` holds 932 skills".
 
 ### D12 — The project's `CLAUDE.md` gets a line only for a special trigger
 
+**Short:** Brainstorming adds a line to the project's `CLAUDE.md` only for a skill whose trigger its own description does not state. Rejected: a line for every chosen skill (repeats the skill list in every session and can drift); no line ever (a special trigger is a project rule).
+
 - **Decided (owner):** brainstorming adds a line to the project's `CLAUDE.md` only
   for a skill whose trigger its own description does not state. The choice and its
   reasons go to the project's decision log.
@@ -252,6 +274,8 @@ entry "`~/.claude/skills/` holds 932 skills".
 
 ### D13 — A project gets a copy of a skill, not a link
 
+**Short:** A project gets a copy of a library skill, not a link. Rejected: a junction to the library folder (not in the project's git, does not reach cloud sessions, git on Windows handles links badly).
+
 - **Decided (owner, confirmed assumption).**
 - **Alternatives:** a junction to the archive folder.
 - **Why:** a copy goes into the project's git and reaches cloud sessions. Git on
@@ -260,6 +284,8 @@ entry "`~/.claude/skills/` holds 932 skills".
 The owner confirmed the whole design on 2026-10-01.
 
 ### D14 — `~/.claude/skills/synced` stays; check 6 does not count it
+
+**Short:** `~/.claude/skills/synced` stays; it holds the 9 skills of the owner's claude.ai account, and the size check does not count it. Rejected: move it to the library too (Claude Code owns the folder and would create it again).
 
 - **Decided (owner), 2026-10-01**, during the `/goal` run.
 - **Facts:** 20 s after the archive move, Claude Code created
@@ -311,6 +337,8 @@ D11).
 
 ### D15 — A global `find-skill` skill, started by the owner or the agent
 
+**Short:** A global `find-skill` skill, started by the owner (`/find-skill <topic>`) or by the agent alone; it uses the skill now and offers once to copy it into the project. Rejected: only the owner or only the agent starts it; never copy; always copy without asking; a rule in the global `CLAUDE.md` instead of a skill (about 300 tokens in every session, no command).
+
 - **Decided (owner):** both the owner (`/find-skill <topic>`) and the agent can start
   it. It uses the skill now, then offers once to copy it into the project.
 - **Alternatives:** only the owner starts it; only the agent does. Use it now and
@@ -322,6 +350,8 @@ D11).
   list line) and gives no command.
 
 ### D16 — A model matches skills: Haiku for `find-skill`, Sonnet for brainstorming
+
+**Short:** A helper model read all library descriptions and picked: Haiku for `find-skill`, Sonnet for brainstorming. Rejected then: a keyword grep; a ranking script; one model everywhere. Superseded by D19: one search cost 400,000–900,000 tokens.
 
 **Superseded by D19 on 2026-10-03:** one search cost 400,000–900,000 tokens.
 
@@ -338,6 +368,8 @@ D11).
 
 ### D17 — A list file, refreshed by a fingerprint on every search
 
+**Short:** `skill_index.py` keeps `INDEX.txt` in the library and rebuilds it only when a fingerprint of every skill's folder name, `SKILL.md` size and change time differs. Rejected: a background watcher; a rebuild by hand; a newest-change-date check (misses a folder copied in with old dates); a hash of all file contents (reads every file on every search).
+
 - **Decided (owner):** `skill_index.py` keeps `~/.claude/skills-archive/INDEX.txt`.
   Each search runs it; it rebuilds only when a hash of every skill's folder name,
   `SKILL.md` size and change time differs from the one stored.
@@ -351,6 +383,8 @@ D11).
 The owner confirmed the whole design on 2026-10-02.
 
 ### D18 — `find-skill`'s description starts with "MUST be used first"
+
+**Short:** The `find-skill` description starts with "MUST be used first" (v3), so the agent starts the skill alone. Rejected: the first wording (started in 0 of 10 runs); v2 "Use BEFORE you write, review or debug code" (2 of 5 on a bot task); a trigger line in the global `CLAUDE.md` (ruled out by D15).
 
 - **Decided (owner, 2026-10-03):** the frontmatter description in
   `skill-finder.md` is replaced by the "MUST be used first…" wording (v3). It
@@ -391,6 +425,8 @@ The owner confirmed the whole design on 2026-10-02.
 
 ### D19 — A script matches skills by keywords; no model reads the list
 
+**Short:** `skill_index.py search <word>...` matches the agent's words against each skill's name, description and keywords and prints at most 8 skills; the main agent calls it, also from brainstorming. Rejected: a helper that reads the whole list (407,000–897,000 tokens per search); a shorter list with cut descriptions; keeping the first build.
+
 - **Decided (owner):** `skill_index.py search <word>...` matches the agent's words
   against each skill's name, description and generated keywords, and prints at most 8
   skills. A description over 300 characters is left out; only the name is printed.
@@ -403,6 +439,8 @@ The owner confirmed the whole design on 2026-10-02.
   hundred tokens.
 
 ### D20 — A model writes 20 or more synonym keywords per skill, once
+
+**Short:** Each `INDEX.txt` line holds 20 or more generated synonym keywords; Sonnet writes them in batches, once, and only on `/find-skill --keywords`. Rejected: keywords taken by script from the name and description (repeat what is matched anyway); filling missing keywords during a search (a normal search must spend no model tokens); Haiku.
 
 - **Decided (owner):** each line of `INDEX.txt` is
   `skill name: description (generated keywords)`. The keywords are synonyms and
@@ -418,6 +456,8 @@ The owner confirmed the whole design on 2026-10-02.
 
 ### D21 — The auto-start wording is paused until the search is cheap
 
+**Short:** The auto-start wording of D18 was paused until the search was cheap. Rejected: keep D18 live while the cost is fixed (a search on every coding task at 400,000–900,000 tokens); keep everything as is.
+
 - **Decided (owner, 2026-10-03):** the live description is the first wording again,
   which did not start the skill alone in 10 runs. The D18 wording goes live after
   the new search passes its cost check.
@@ -428,6 +468,8 @@ The owner confirmed the whole design on 2026-10-02.
 The owner confirmed this design on 2026-10-03.
 
 ### D22 — A Sonnet helper picks from the script's results
+
+**Short:** A Sonnet helper picked from the script's result lines, at most 3 skills per topic. Rejected then: the helper also runs the script. Superseded by D23: the helper adds tokens and saves none.
 
 **Superseded by D23 on 2026-10-03:** the helper adds tokens and saves none.
 
@@ -442,6 +484,8 @@ The owner confirmed this design on 2026-10-03.
 
 ### D23 — No helper: the main agent picks from the script's results
 
+**Short:** No helper: the main agent picks from the script's result lines, also in brainstorming. The project `.claude/CLAUDE.md` tells the agent to refuse a design that raises token use and to explain why. Rejected: a Sonnet helper for the pick (15,000–30,000 tokens of start-up text; the lines are already in the main agent's context).
+
 - **Decided (owner, 2026-10-03):** the main agent chooses from the script's result
   lines itself, also in brainstorming. Supersedes D22. The project's own
   `.claude/CLAUDE.md` now tells the agent to refuse a skill design that raises token
@@ -454,6 +498,8 @@ The owner confirmed this design on 2026-10-03.
   and the script already does that.
 
 ### D24 — The keyword check uses a one-topic query; the search stays as it is
+
+**Short:** The real-library keyword check uses a one-topic query, `search messaging chatbot commands`; the ranking and the limit of 8 results stay. Rejected: a ranking where a name match no longer beats a keyword match; more than 8 results (more tokens on every search).
 
 - **Decided (owner, 2026-10-03):** the real-library check
   `search chatbot messenger database` is replaced by a one-topic query. The ranking
@@ -487,6 +533,8 @@ The owner confirmed this design on 2026-10-03.
 - The check is a text check on the skill file; no headless test runs.
 
 ### D25 — The "Start" step drops the project `CLAUDE.md` and says it is already loaded
+
+**Short:** The "Start" step of `autonomous-development` no longer lists the project `CLAUDE.md`, and a note says it is already in context and must not be read. Rejected: drop the file with no note (agents read it from habit); remove the "(global `CLAUDE.md`, Files)" pointer (it asks for no read).
 
 - **Decided (owner, 2026-10-03):** the "Start" line no longer lists the project
   `CLAUDE.md` among the files to read. A short note follows the list: the project
@@ -523,6 +571,8 @@ The owner confirmed this design on 2026-10-03.
 - No `PLAN.md` line: a small fix.
 
 ### D26 — One Skeptic helper, on the owner's request only
+
+**Short:** A design review runs only on the owner's request: one read-only helper plays the Skeptic, the main agent plays the other roles. Rejected: the agent starts reviews alone (token cost in every session); all roles in the main agent (no real second opinion); four real helpers (60,000–120,000 tokens per review).
 
 - **Decided (owner, 2026-10-03):** a review starts only on the owner's request. One
   read-only helper plays the Skeptic; the main agent plays the Constraint Guardian,
@@ -566,6 +616,8 @@ its overrides.
 - No `PLAN.md` line: a small fix.
 
 ### D27 — The skill becomes one text in the order the work runs
+
+**Short:** `skills/brainstorming/SKILL.md` is one text in the order the work runs; each step holds its final rule. Rejected: the same with two parts in their own files, read on demand (an agent can skip the read where it matters); keep the two halves and cut only the overridden text (the split stays).
 
 - **Decided (owner, 2026-10-03):** the community half is the owner's text now and may
   be rewritten. Approach A: one file, each step holds its final rule. Design:
