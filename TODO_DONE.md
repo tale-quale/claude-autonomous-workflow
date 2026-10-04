@@ -165,3 +165,22 @@ Search it by keyword and read only the matching item. Never read it whole.
     `TODO.md`, the epic and `CHANGELOG.md` only, plus the move to `TODO_DONE.md`;
     `python test_link.py` still passes. No headless test runs.
 
+- [x] [phase 1] The decision log shrinks by script; agents commit — D28–D30 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/decision-log-cut.md`. Build
+  exactly what it says; every choice is made there.
+  1. `skills/autonomous-development/cut_log.py` and `test_cut_log.py`, as "The log
+     format", "The script" and "Testing" define them. Tests in temp git repos only,
+     never a real project.
+  2. `move_done.py` calls the cut after the move and prints its line. Add the test
+     for it. The existing `test_move_done.py` stays green.
+  3. `skills/brainstorming/SKILL.md` step 6 and `skills/autonomous-development/SKILL.md`
+     step 8: the texts of "The skill texts", word for word. Keep the CRLF line
+     endings. Nothing else in the two files changes.
+  4. A `CHANGELOG.md` entry. `PLAN.md`: status only.
+  5. Close the item and commit as the new step 8 says. This is the first real run of
+     the cut and of the commit.
+  **Done when:** `python skills/autonomous-development/test_cut_log.py` and
+  `test_move_done.py` pass; the two skill texts match the design word for word; the
+  closing run printed the decision-log line and made one commit that holds only this
+  item's files.
+

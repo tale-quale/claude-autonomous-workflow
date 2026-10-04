@@ -67,11 +67,12 @@ Keep a decision log throughout the discussion. For each decision: what was decid
 
 The epic file exists since step 5. Once I confirm the design, bring it in line with my corrections and write the rest:
 
-- `docs/epics/decision-log.md` — append the understanding summary, assumptions and decision log. Mark superseded decisions as superseded, with a reason; never delete them.
+- `docs/epics/decision-log.md` — append the understanding summary, assumptions and decision log. Directly under each decision's heading write one paragraph: `**Short:** <the decision>. Rejected: <option> (<reason>); <option> (<reason>).` A script later cuts a closed decision down to its heading and that paragraph. To supersede a decision, add `Superseded by <ID>: <reason>` to its `**Short:**` paragraph; never delete the decision.
 - `docs/epics/<topic>.md` — the final design.
 - `PLAN.md` — one or two concise lines, only when the result is a distinct roadmap outcome or changes architecture. A small fix doesn't earn an entry.
-- `TODO.md ## Now` — actionable steps with acceptance criteria, specific enough for `/goal` to execute without further decisions. Carry the phase across from the `## Discovered` entry, so earliest-phase work stays first in line. Before writing it, search `TODO_DONE.md` for related past items — the same files, the same decision numbers — and keep the new item consistent with them.
+- `TODO.md ## Now` — actionable steps with acceptance criteria, specific enough for `/goal` to execute without further decisions. Carry the phase across from the `## Discovered` entry, so earliest-phase work stays first in line. Before writing it, search `TODO_DONE.md` for related past items — the same files, the same decision numbers — and keep the new item consistent with them. Name in each item the IDs of the decisions it builds; the log keeps a decision's full text while `TODO.md` names its ID.
 - If this run started from a `## Discovered` entry, delete that entry last, after the writes above.
+- Then commit the files you wrote in this step, in one command: `git add -- <files> ; git commit -m "<message>" -- <files> ; git status --short`. Write the message from what you already know; never run `git diff` for it. Never push. If there is no git repo or the commit fails, say so in one line and go on.
 
 ### 7. Stop
 

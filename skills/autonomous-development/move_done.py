@@ -1,12 +1,13 @@
 """Move closed items from TODO.md to TODO_DONE.md, word for word.
 
 A closed item is a top-level item whose first line starts with "- [x]" or
-"- [X]". Run it from the project root:
+"- [X]". After a move it runs cut_log.py on the decision log and prints its
+line. Run it from the project root:
 
     python move_done.py [--dir PROJECT] [--dry-run]
 
-Exit codes: 0 moved or nothing to move; 1 safety check failed, nothing written;
-2 no TODO.md. Design: ~/.claude/docs/epics/todo-done-split.md.
+Exit codes: 0 moved or nothing to move; 1 safety check failed, nothing written,
+or the cut failed; 2 no TODO.md. Design: ~/.claude/docs/epics/todo-done-split.md.
 """
 
 import argparse
@@ -17,6 +18,9 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cut_log  # noqa: E402
 
 HEADER = """\
 # TODO_DONE
@@ -263,7 +267,12 @@ def main(argv: list[str] | None = None) -> int:
         replace_file(todo_path, new_todo, todo_path)
         report.append(f"moved {items}; TODO.md is now {len(new_todo):,} bytes")
     print("\n".join(report))
-    return 0
+    if args.dry_run or not (root / cut_log.LOG).is_file():
+        return 0
+    # The moved items no longer name their decisions, so those can be cut now.
+    code, line = cut_log.cut(root)
+    print(line, file=sys.stderr if code else sys.stdout)
+    return code
 
 
 if __name__ == "__main__":

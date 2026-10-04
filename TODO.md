@@ -2,25 +2,6 @@
 
 ## Now
 
-- [ ] [phase 1] The decision log shrinks by script; agents commit — D28–D30 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/decision-log-cut.md`. Build
-  exactly what it says; every choice is made there.
-  1. `skills/autonomous-development/cut_log.py` and `test_cut_log.py`, as "The log
-     format", "The script" and "Testing" define them. Tests in temp git repos only,
-     never a real project.
-  2. `move_done.py` calls the cut after the move and prints its line. Add the test
-     for it. The existing `test_move_done.py` stays green.
-  3. `skills/brainstorming/SKILL.md` step 6 and `skills/autonomous-development/SKILL.md`
-     step 8: the texts of "The skill texts", word for word. Keep the CRLF line
-     endings. Nothing else in the two files changes.
-  4. A `CHANGELOG.md` entry. `PLAN.md`: status only.
-  5. Close the item and commit as the new step 8 says. This is the first real run of
-     the cut and of the commit.
-  **Done when:** `python skills/autonomous-development/test_cut_log.py` and
-  `test_move_done.py` pass; the two skill texts match the design word for word; the
-  closing run printed the decision-log line and made one commit that holds only this
-  item's files.
-
 - [ ] [phase 1] One-time shrink of the three decision logs — D31 in
   `docs/epics/decision-log.md`. Design: `docs/epics/decision-log-cut.md`, "The
   one-time shrink". Needs the item above closed.
@@ -62,3 +43,10 @@
   already settle[s]". "Measurement is not implementation": "Never select an option
   yourself, however strong the evidence." Raised by the Skeptic in the 2026-10-03
   review (`docs/epics/decision-log.md`, D27, objection 7).
+- [phase 1] `docs/epics/decision-log-cut.md`, "The skill texts", says both skill files
+  have CRLF line endings. `skills/brainstorming/SKILL.md` has LF (`git ls-files --eol`,
+  2026-10-03); only `skills/autonomous-development/SKILL.md` has CRLF.
+- [phase 1] craftland's decision log has a line `<a id="d1"></a>` above each `## D…`
+  heading, and links like `[D50](#d50)` point at them. Each such line stands at the end
+  of the block before it, so `cut_log.py` removes it when it cuts that block. Seen
+  2026-10-03 at the top of `C:/Users/taleq/Documents/craftland/docs/epics/decision-log.md`.

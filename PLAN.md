@@ -22,7 +22,8 @@ Agents read only what the current step needs.
   [skill-finder](docs/epics/skill-finder.md) · done 2026-10-03
 - A closed decision shrinks to one short paragraph in the decision log, cut by a
   script; agents commit their own work, without push —
-  [decision-log-cut](docs/epics/decision-log-cut.md)
+  [decision-log-cut](docs/epics/decision-log-cut.md) · script and skill texts
+  built 2026-10-03; the one-time shrink of the old logs is open
 
 **Done when:** `TODO.md` in every project holds no closed items, and still holds
 none after each `/goal` run; every session loads the global rules and both skills

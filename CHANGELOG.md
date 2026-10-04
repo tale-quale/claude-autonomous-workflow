@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-03 — The decision log shrinks by script; agents commit
+
+A closed decision in `docs/epics/decision-log.md` now shrinks to its heading and its
+`**Short:**` paragraph. A script does the cut; no model writes at cut time. Agents
+commit their own work and never push. Design: `docs/epics/decision-log-cut.md`;
+decisions D28–D30 in `docs/epics/decision-log.md`.
+
+- `skills/autonomous-development/cut_log.py` cuts a decision when it has a
+  `**Short:**` paragraph, `TODO.md` no longer names its ID, and the last commit holds
+  its text. It prints one line with counts. `--add-shorts FILE` puts short paragraphs
+  in for the one-time shrink. `test_cut_log.py` covers the design's 15 cases in
+  temporary git repos.
+- `move_done.py` runs the cut after a move and prints its line. Without a decision
+  log it prints nothing more.
+- `brainstorming` step 6 writes the `**Short:**` paragraph, names decision IDs in each
+  `## Now` item, and commits once. `autonomous-development` step 8 commits once per
+  closed item, after the cut.
+- One reading the design left open: the text under the `#` title of a log is never
+  removed as session text. craftland keeps its decisions directly under the title, and
+  its intro stands there.
+- First real run, on this item: see the commit that closed it.
+
 ## 2026-10-03 — One merged text for the `brainstorming` skill
 
 `skills/brainstorming/SKILL.md` is now one text, in the order the work runs. Before,

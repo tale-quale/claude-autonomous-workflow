@@ -192,14 +192,6 @@ entry "`~/.claude` is not a git repository".
 Rejected: agents commit their own changes; the owner makes the setup commits too.
 Superseded by D30: the owner no longer wants to commit by hand.
 
-- **Decided (owner, confirmed assumption).**
-- **Alternatives:** agents commit their own changes; the owner makes the setup
-  commits too.
-- **Why:** building the history is part of the setup. After it, the repo follows
-  the rule of the other projects: the owner reviews, commits and pushes.
-
-The owner confirmed the whole design on 2026-10-01.
-
 ## 2026-10-01 — Archive the skill pack; projects choose their skills
 
 Design: [skill-archive.md](skill-archive.md). Started from the `## Discovered`
@@ -653,13 +645,6 @@ deleting old decisions whole (an agent proposes a rejected option again); moving
 rejected options into the epics (every cut must edit an epic); an archive file (git
 already holds the text).
 
-- **Decided (owner, 2026-10-03).** Design: [decision-log-cut.md](decision-log-cut.md).
-- **Why:** the weight of the log is reasoning text. Measured: MeshBowl 115,111 bytes,
-  craftland 116,354, this repo 32,748; a whole read of the first two costs about
-  29,000 tokens each. The epics hold the final design but not the rejected options,
-  so that is the one thing worth keeping for agents. The owner first chose to cut,
-  after confirming that git keeps every committed state.
-
 ### D29 — A script cuts when `TODO.md` no longer names the decision
 
 **Short:** Brainstorming writes the full decision plus its `**Short:**` paragraph;
@@ -667,11 +652,6 @@ already holds the text).
 names its ID and git holds its text. Rejected: only the short form from the start
 (the reasoning never reaches git); a cut on the owner's command (the log grows until
 he remembers); a model that writes the short form at cut time (it must read the log).
-
-- **Decided (owner, 2026-10-03).**
-- **Why:** the cut costs no model tokens, and the full text is in the repo before
-  it. One rule covers the three log layouts found: `### D27` under dates, `### ADR-001`
-  under topics, `## D57` with parts inside.
 
 ### D30 — Agents commit their own work; nobody pushes
 
@@ -681,13 +661,6 @@ the message. Rejected: only the owner commits (D9; he no longer wants to); commi
 and push (hard to undo); a commit hook (fires on every stop, no message with
 meaning); two commits around the cut (the brainstorming commit already holds the
 full text).
-
-- **Decided (owner, 2026-10-03).** Supersedes D9.
-- **Why:** the owner does not want to commit by hand, and the cut needs the full
-  text in a commit. Cost, estimated: 400–600 new tokens per commit plus one cached
-  turn. A diff of a big session would cost 5,000–20,000 tokens, so the message
-  comes from what the agent knows. `git status --short` after the commit is allowed:
-  it shows a forgotten file for about 100 tokens.
 
 ### D31 — The old logs shrink once, through a file of short lines the owner reads
 
