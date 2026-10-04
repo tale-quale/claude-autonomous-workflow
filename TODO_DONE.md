@@ -202,3 +202,14 @@ Search it by keyword and read only the matching item. Never read it whole.
   second `cut_log.py` run cuts nothing, the two commits per project exist, and the
   design holds the measured numbers for all three logs.
 
+- [x] [phase 1] Reshape craftland's `TODO.md` to the two standard sections — D33,
+  D34 in `docs/epics/decision-log.md`. Design: `docs/epics/craftland-todo-sections.md`.
+  1. Read `C:/Users/taleq/Documents/craftland/TODO.md` once.
+  2. Make the file match "Result" in the design, by targeted `Edit` calls sent in
+     one turn. Never one `Write` of the whole file. The intro of `## Now` and the
+     six new `## Discovered` entries are copied word for word from the design; the
+     eight items are not touched.
+  3. Run the five checks under "Checks" in the design.
+  4. Commit in craftland: `TODO.md` only. No push.
+  **Done when:** all five checks pass and the commit exists in craftland.
+

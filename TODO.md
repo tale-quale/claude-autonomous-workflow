@@ -2,17 +2,6 @@
 
 ## Now
 
-- [ ] [phase 1] Reshape craftland's `TODO.md` to the two standard sections — D33,
-  D34 in `docs/epics/decision-log.md`. Design: `docs/epics/craftland-todo-sections.md`.
-  1. Read `C:/Users/taleq/Documents/craftland/TODO.md` once.
-  2. Make the file match "Result" in the design, by targeted `Edit` calls sent in
-     one turn. Never one `Write` of the whole file. The intro of `## Now` and the
-     six new `## Discovered` entries are copied word for word from the design; the
-     eight items are not touched.
-  3. Run the five checks under "Checks" in the design.
-  4. Commit in craftland: `TODO.md` only. No push.
-  **Done when:** all five checks pass and the commit exists in craftland.
-
 - [ ] [phase 1] The brainstorming skill stops the owner once — D36 in
   `docs/epics/decision-log.md`. Design: `docs/epics/brainstorming-one-gate.md`.
   1. Change `skills/brainstorming/SKILL.md` as "The text" in the design says. Copy

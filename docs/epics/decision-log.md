@@ -226,13 +226,6 @@ the log decision by decision (74 edits send the session 74 times); no owner chec
 
 ## 2026-10-03 — Result reports in closed items
 
-From a `## Discovered` entry: closed items often carry a long result report that
-repeats their `CHANGELOG.md` entry. Measured 2026-10-03: craftland 7 of 24 closed
-items, about 6,300 characters (about 1,600 tokens) in total, written on 2026-09-06,
-before the `TODO_DONE.md` split; MeshBowl 0 of 22; this repo 0 of 9. No rule asks
-for a report: the `autonomous-development` skill says only to tick the item and run
-the script.
-
 ### D32 — No rule against result reports in closed items
 
 **Short:** Nothing changes: the current rules do not produce the reports, and the
@@ -245,23 +238,6 @@ tokens in every `/goal` session, no measured gain); that sentence plus deleting 
 ## 2026-10-03 — craftland's `TODO.md` gets the two standard sections
 
 Epic: [craftland-todo-sections](craftland-todo-sections.md)
-
-From a `## Discovered` entry: craftland's `TODO.md` has an empty `## Now` and 16
-open items in 5 other sections.
-
-**Understanding.** A one-time reshape of craftland's `TODO.md` to `## Now` and
-`## Discovered` only, so `/goal` behaves there as in every other project. Items
-move word for word; nothing is deleted without a new home. No script, skill text
-or global rule changes. Done when every open item sits in one of the two sections
-and the move script still runs clean. Not a goal: improving the items, or deciding
-anything in craftland's game design.
-
-**Assumptions.** Gear Store stages 1–6 are ready, as the file itself says. The two
-networking items go last, by the owner's rule of 2026-09-06. The playtest item
-stays unticked and waits for the owner. Four items without build steps or pass
-criteria become `## Discovered` facts. "Tests to keep green" repeats craftland's
-`CLAUDE.md`, except one fact. The Gear Store epic already holds the "not in this
-build" list.
 
 ### D33 — craftland's `TODO.md` is brought in line; the global rule stays
 
@@ -284,12 +260,6 @@ deciding and executing); the owner by hand (about 10 minutes of his time); one
 
 ## 2026-10-03 — A blank line moves away with the last item of a section
 
-From a `## Discovered` entry: `move_done.py` gives the blank lines after an item to
-that item, so when the last item of a section moves, an open item can run straight
-into the next `## ` heading. Seen once, in craftland's 2026-09-29 rollout; D33
-removes that spot. The script still reads such a file correctly, and Markdown still
-renders the heading.
-
 ### D35 — The missing blank line before a heading stays as it is
 
 **Short:** Nothing changes in `move_done.py`: the defect is cosmetic and misleads
@@ -300,26 +270,6 @@ for one `/goal` run, spent on looks).
 ## 2026-10-03 — Brainstorming stops the owner once
 
 Epic: [brainstorming-one-gate](brainstorming-one-gate.md)
-
-From a `## Discovered` entry written by the owner: after he confirmed the
-Understanding Lock, the model offered three ways "how to carry it out", one of them
-"do it in this session", and then asked for a second confirmation.
-
-**Understanding.** The `brainstorming` skill stops the owner once per topic, not
-three times. Real design and architecture choices stay his; they come as questions
-before the confirmation. The forced "2–3 approaches" step and the second
-confirmation go away. The skill never offers options about who does the work or
-how. Not a goal: changing what counts as the owner's decision, or changing `/goal`.
-
-**Assumptions.** Only `skills/brainstorming/SKILL.md` changes. "Keep it simple, no
-speculative features" moves into the gate. Rejected alternatives still go to this
-log. The older epic keeps its copy of the text as history. The open finding about
-what a measurement settles stays its own entry. Token effect, estimated: about 100
-tokens less skill text, two turns less per topic. Test: one headless session of at
-most 4 calls.
-
-**Risk.** The model may put a real choice among the assumptions. The owner reads
-that list before he confirms; the same risk exists in the old text.
 
 ### D36 — One gate: understanding and design in one message, then write and commit
 
