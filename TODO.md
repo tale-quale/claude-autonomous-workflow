@@ -50,7 +50,13 @@
   heading, and links like `[D50](#d50)` point at them. Each such line stands at the end
   of the block before it, so `cut_log.py` removes it when it cuts that block. Seen
   2026-10-03 at the top of `C:/Users/taleq/Documents/craftland/docs/epics/decision-log.md`.
+  Counted 2026-10-03: 68 anchor lines; 351 links in craftland's `.md` files point at
+  `decision-log.md#d…`, and 85 links inside the log use `#d…`.
 - [phase 1] Four older sessions in this repo's decision log named their design file
   with a `Design: [...]` line, not `Epic:`. `cut_log.py` keeps only `Epic:` lines, so
   the 2026-10-03 shrink removed those four links (todo-done-split, workflow-repo,
   skill-archive, skill-finder). The files are still linked from `PLAN.md`.
+- [phase 1] craftland's log has a heading `## D24b — Separation: grid, bounded contacts…`.
+  `cut_log.py` reads an ID as `D<number>` with no letter after it, so D24b is not a
+  decision for it: it is never cut, `--add-shorts` refuses a `D24b` line, and it ends
+  the block of D24.
