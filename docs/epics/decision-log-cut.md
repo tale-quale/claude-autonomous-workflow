@@ -204,6 +204,24 @@ MeshBowl, 2026-10-03, 75 decisions, shorter paragraphs:
 - The owner committed the lines file in MeshBowl before the run, so its deletion is a
   third commit there.
 
+craftland, 2026-10-03, 67 decisions and `D24b`, shorter paragraphs:
+
+| State | Size | One whole read |
+|---|---|---|
+| Before the shrink, full text | 116,354 bytes | ~29,000 tokens |
+| With the 67 new `**Short:**` paragraphs, before the cut | 130,012 bytes | ~32,500 tokens |
+| After the cut | 47,717 bytes | ~11,900 tokens |
+
+- 57 decisions are cut. They hold 15,025 bytes: 264 bytes each on average, about 66
+  tokens. The shortest is 126 bytes, the longest 375.
+- 10 decisions stay whole, 30,727 bytes, because craftland's `TODO.md` names them.
+- The other 1,965 bytes are the file's intro and `D24b`. The script does not read
+  `D24b` as an ID, so it stays whole.
+- With every decision cut, the log would be about 19,700 bytes, ~4,900 tokens.
+- The cut removed 57 of the 68 `<a id="d…"></a>` lines. 295 links in craftland's
+  tracked `.md` files now point at an anchor that is gone. The owner chose this on
+  2026-10-03 over a script change that keeps the anchor lines.
+
 ## Cost (estimates from bytes, not measured)
 
 - Per session: 0 tokens. Nothing new loads at session start.
