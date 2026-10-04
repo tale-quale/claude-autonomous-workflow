@@ -2,23 +2,6 @@
 
 ## Now
 
-- [ ] [phase 2] Five unused features leave the start-up text — D38 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/cheaper-sessions.md`, Part 1.
-  Build exactly what it says; every choice is made there. It takes two runs:
-  settings load only when a session starts.
-  1. First run, as the last actions of the run, after every other item: add the
-     three keys to `~/.claude/settings.json` as "The settings" says, and move the
-     Godot server as "The Godot server" says, steps 1–3. Then stop as "The check"
-     says. This waits for the owner to start a new session and run `/goal` again.
-     Status 2026-10-03: the three keys are in. The auto mode check refused the
-     `claude mcp` commands, so the owner ran the Godot move himself. He reports:
-     `claude mcp get godot` finds no server in this repo and connects in the other
-     folders. Step 1 is done; it waits for the second run.
-  2. Second run: run the check script of the design and apply the rule of its
-     condition 4. Write the measured numbers under "The check" in the design. Add
-     the one line to `README.md`. Write the `CHANGELOG.md` entry.
-  **Done when:** conditions 1–4 of "The check" hold.
-
 ## Discovered
 
 - [phase 1] The library skill `imagen` has an empty `description:` (`~/.claude/skills-archive/imagen/SKILL.md:3`,

@@ -272,6 +272,15 @@ To undo: delete the three keys, and add the server again with
 {"command": "node", "args": ["C:/Users/taleq/Develop/Godot/MCP/godot-mcp/build/index.js"], "env": {"GODOT_PATH": "C:/Users/taleq/Downloads/Godot_v4.6.1-stable/Godot_v4.6.1-stable_win64.exe", "DEBUG": "true"}}
 ```
 
+After, measured 2026-10-03 in the second run, a `/goal` session in this repo: first
+call 25,943 tokens (17,201 read from the cache, 8,740 written, 2 fresh); 0 Godot tool
+names; 0 connector tool names; 0 slash-only skills listed, so no office skill is
+left either. `claude mcp get godot` finds no server in this repo.
+
+All four conditions hold. The drop is 20,457 tokens, next to the estimate of 14,000.
+It is over 8,000, so `enableArtifact` stays. Nothing measured says where the extra
+6,500 tokens come from.
+
 `README.md` gets one line for a new PC: apply the settings of this part.
 
 ## Part 2 — A triage for the queue (D39)

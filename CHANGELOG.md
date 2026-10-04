@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-10-03 — Five unused features leave the start-up text
+
+Every session, in every project, starts smaller. Decision D38; design:
+`docs/epics/cheaper-sessions.md`, Part 1.
+
+- `~/.claude/settings.json` has three new keys: the Artifact tool is off, the
+  claude.ai connectors are not loaded, and 27 skills are slash-only.
+- The Godot server left the user scope. Only the three Godot project folders load it.
+- Measured: the first call of a `/goal` session is 25,943 tokens, down from about
+  46,400. The drop is 20,457 tokens; the estimate was 14,000.
+- The session lists 0 Godot tool names, 0 connector tool names and none of the 27
+  skills. Conditions 1–4 of "The check" hold; the Artifact switch stays.
+- `README.md` names the settings for a new PC.
+
 ## 2026-10-03 — A triage for the queue; both skills use fewer calls and stop clearly
 
 `/brainstorming triage` sorts up to 10 `## Discovered` entries in one session, and

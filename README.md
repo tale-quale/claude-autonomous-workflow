@@ -13,4 +13,7 @@ Run `.\link.ps1` after you move or rename this folder, and once on a new PC afte
 cloning. It needs no admin rights. Until it runs, sessions start without these rules
 and skills.
 
+On a new PC, also apply the settings of
+[docs/epics/cheaper-sessions.md](docs/epics/cheaper-sessions.md), Part 1.
+
 Design: [docs/epics/workflow-repo.md](docs/epics/workflow-repo.md).
