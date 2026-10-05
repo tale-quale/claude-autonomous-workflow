@@ -2,18 +2,6 @@
 
 ## Now
 
-- [ ] [phase 1] The design review's measured cost is in its design — D53 in
-  `docs/epics/decision-log.md`. In `docs/epics/design-review.md`, and nowhere else:
-  1. Under "Risks", in the last bullet, add after the first measurement: `Second real
-     review, 2026-10-05: 105,775 tokens by the harness's count, in 2 tool uses and 764
-     seconds, for an epic file of about 28,000 bytes.`
-  2. Under "Cost", at the end of the "Per review" line, add: `Measured so far: 30,961
-     and 105,775 tokens; see "Risks".`
-
-  The review itself does not change. Do not touch `skills/brainstorming/SKILL.md`.
-  **Done when:** both parts of the file hold `105,775`, and `git status --short` shows
-  no other changed file.
-
 - [ ] [phase 1] `find-skill` starts only on the owner's command — D56 in
   `docs/epics/decision-log.md`; it changes D15 and replaces D18. Design:
   `docs/epics/skill-finder.md`, "The skill's frontmatter".

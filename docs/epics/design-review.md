@@ -57,6 +57,7 @@ size of the file covers the generic text.
   for the deleted line.
 - Per review: about 1,450 tokens to read the archive skill (5,782 bytes), plus one
   helper at 15,000–30,000 tokens of start-up text, plus the epic file and the reply.
+  Measured so far: 30,961 and 105,775 tokens; see "Risks".
 
 ## Ruled out
 
@@ -71,4 +72,6 @@ size of the file covers the generic text.
   owner already decided. The Arbiter step and the owner's decision catch that.
 - The trigger is read by meaning, not by exact words. "Run the review" starts it too.
 - The helper cost was an estimate. First real review, 2026-10-03: 30,961 tokens for the
-  helper (measured), just above the estimated 15,000–30,000.
+  helper (measured), just above the estimated 15,000–30,000. Second real review,
+  2026-10-05: 105,775 tokens by the harness's count, in 2 tool uses and 764 seconds,
+  for an epic file of about 28,000 bytes.
