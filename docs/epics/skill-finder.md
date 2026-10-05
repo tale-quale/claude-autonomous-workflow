@@ -20,8 +20,8 @@ it.
 
 - A global skill, `find-skill`, in this repo at `skills/find-skill/`. `link.ps1`
   links it into `~/.claude/skills/` like the two workflow skills.
-- The owner starts it with `/find-skill <topic>`. The agent starts it alone when a
-  task needs know-how that no listed skill covers.
+- The owner starts it with `/find-skill <topic>`. The agent does not start it alone
+  (D56).
 - A script does the matching, by keywords (D19). No model reads the list. The main
   agent picks from the script's short result; no helper is used (D23).
 - Each skill has 20 or more generated keywords, written once by a model (D20).
@@ -89,9 +89,8 @@ The agent calls the script by the skill's full base path. No subagent is used
 
 ## After a match
 
-The agent reads the chosen skill's `SKILL.md` and follows it in this session. When
-the agent started the finder alone, it says in one line which skill it uses, then
-continues. Then, depending on the mode:
+The agent reads the chosen skill's `SKILL.md` and follows it in this session. Then,
+depending on the mode:
 
 - **A normal session:** it asks once: "Copy `<name>` into this project?" On yes, it
   copies the whole folder to the project's `.claude/skills/<name>/` and records the
@@ -355,8 +354,6 @@ type `/find-skill godot shaders`. Done when it shows matches and offers a copy.
 
 ## Risks
 
-- **The agent does not start it alone when it should.** Check 3 shows it; the
-  skill's description is the only lever.
 - **The agent's words match no skill.** The 20 keywords per skill are the lever; the
   "messaging chatbot commands" check shows whether they work.
 - **A broad word returns 8 weak matches.** The agent sees the descriptions and picks

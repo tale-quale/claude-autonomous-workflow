@@ -2,25 +2,6 @@
 
 ## Now
 
-- [ ] [phase 1] The skill finder's design no longer says the agent starts it alone —
-  D58 in `docs/epics/decision-log.md`; it builds on D56. In
-  `docs/epics/skill-finder.md`, and nowhere else:
-  1. Under "What changes", replace `The owner starts it with `/find-skill <topic>`.
-     The agent starts it alone when a task needs know-how that no listed skill covers.`
-     with `The owner starts it with `/find-skill <topic>`. The agent does not start it
-     alone (D56).`
-  2. Under "After a match", delete the sentence `When the agent started the finder
-     alone, it says in one line which skill it uses, then continues.` The paragraph
-     then reads: `The agent reads the chosen skill's `SKILL.md` and follows it in this
-     session. Then, depending on the mode:`
-  3. Under "Risks", delete the first bullet, "The agent does not start it alone when
-     it should."
-
-  Leave "The skill's frontmatter" and every measured part as they are.
-  **Done when:** a search for `The agent starts it alone`, for `started the finder
-  alone` and for `when it should` in the file finds nothing, and `git status --short`
-  shows no other changed file.
-
 - [ ] [phase 1] The cost heading of the design review's design names its measured
   reviews — D59 in `docs/epics/decision-log.md`; it builds on D53. In
   `docs/epics/design-review.md`, replace the heading `## Cost (estimates, not
