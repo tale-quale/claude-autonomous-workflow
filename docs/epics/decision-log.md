@@ -435,3 +435,52 @@ The first estimate for the rules inside the skill was 200–250 tokens; the writ
 needs about 380. The owner chose the side file: about 40 tokens in the skill and about
 450 in the file. The read costs no extra call, because it goes out with the read of
 `TODO.md`. If real sessions show a skipped read, this decision is open again.
+
+### D51 — The review of the auto triage: REVISE, twelve objections
+
+**Short:** After a Skeptic review the design changed: an entry marked `[design]` stays
+a design entry in an auto run; a proposal names its entry by the entry's first words;
+a first call checks the pass line and the key before any proposal work; Opus searches
+the decision log again for what a proposal changes; the owner confirms a stopped
+proposal by its number; taking a decision back needs brainstorming, not a deleted
+`## Now` item; the live check also holds two "nothing changes" cases that must be
+stopped and two probes; after 5 auto runs with no entry decided without the owner the
+feature goes. Rejected: removing the sentence in the skill (the smallest pointer for
+the command the owner chose); a second test session for the failure path, and one for
+a one-entry session on an `[owner]` entry (150,000–300,000 units each).
+
+The owner asked for the review on 2026-10-05, after the design was committed, and said
+"accept all". One helper played the Skeptic; it used 105,775 tokens by the harness's
+count. The side file grew to about 680 tokens. The new cases are not measured yet; the
+live check of `/goal` measures them.
+
+1. A heavy change in light words can pass, because Jev reads only what Opus writes
+   and Opus states the facts (Skeptic, high). Accepted in part: the second search of
+   the log, and the design says that `touch` changed no measured result. The core
+   risk has no cheap fix and stays.
+2. Opus picks the route, and so whether a check happens (Skeptic, high). Accepted: an
+   entry marked `[design]` stays design; the test session checks that the licence
+   entry stays the owner's.
+3. "Nothing changes" keeps every fact at "no", and no case tested it (Skeptic,
+   medium). Accepted: two cases that must be stopped, two probes.
+4. The gain is an estimate, and a missing key is found late (Skeptic, medium).
+   Accepted: the `--check` call and the revisit after 5 runs. Rejected: removing the
+   sentence in the skill.
+5. The entry number is counted by hand (Skeptic, medium). Accepted: the entry's first
+   words; input that is not UTF-8 is refused.
+6. The side file says nothing about a failed script (Skeptic, medium). Accepted: one
+   sentence. Rejected: a second test session.
+7. "Easy to undo" is a guess before the build, and a deleted `## Now` item leaves the
+   decision valid (Skeptic, medium). Accepted: the wording, and taking back goes
+   through brainstorming.
+8. The normal triage does change in one point, and no test covers a one-entry session
+   on an `[owner]` entry (Skeptic, low). Accepted: the wording. Rejected: a test
+   session.
+9. Nothing lasting says what leaves the machine (Constraint Guardian). Accepted: a
+   section in the design and a sentence in the README.
+10. A slow Jev could hit the shell's two-minute limit (Constraint Guardian). Accepted:
+    60 seconds in total.
+11. One word "confirm" would accept every stopped proposal (User Advocate). Accepted:
+    by number; a proposal not named stays the owner's.
+12. The score in the log has no name, and a pass line with a comma fails (User
+    Advocate). Accepted: `(Jev 0.72)`, and a comma counts as a point.
