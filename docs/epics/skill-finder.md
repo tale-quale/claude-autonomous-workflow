@@ -104,11 +104,22 @@ continues. Then, depending on the mode:
 
 ## The skill's frontmatter
 
-The description is the only thing that makes the agent start the skill alone. Two
-wordings exist (D18, D21).
+The description is the only thing that makes the agent start the skill alone. Three
+wordings exist (D18, D21, D56).
 
-**The auto-start wording**, chosen by the owner (D18). Live since 2026-10-03, after
-the new search passed check 2:
+**The live wording**, since 2026-10-05 (D56). The skill starts only when the owner
+types `/find-skill <topic>`:
+
+```yaml
+---
+name: find-skill
+description: Use when the user types /find-skill <topic>. Searches the owner's skill library (~/.claude/skills-archive/, not listed in this session) for a fitting skill, uses it now, and offers to copy it into the project.
+---
+```
+
+**The auto-start wording**, chosen by the owner (D18). Live from 2026-10-03, after
+the new search passed check 2, until 2026-10-05. D56 removed it: the agent started
+the skill alone in 0 of 26 real sessions.
 
 ```yaml
 ---
@@ -313,10 +324,11 @@ once unless it says otherwise, and stop when a run reports the session limit.
 2. `/find-skill telegram bot that stores data in postgres`: the result names
    `telegram-bot-builder`; the JSON's model usage shows only the session's own
    model; the run reads at most 150,000 input tokens in total.
-3. With the auto-start wording: on "Write a Godot 4 GDScript state machine for an
-   enemy" the agent starts `find-skill` on its own in at least 9 of 10 runs, and in 0
-   of 5 on "Explain in two sentences what git rebase does". Each run stops after 3
-   steps (`--max-turns 3`).
+3. Retired by D56, 2026-10-05: the live wording has no auto-start, so nothing is left
+   to check. It was, with the auto-start wording: on "Write a Godot 4 GDScript state
+   machine for an enemy" the agent starts `find-skill` on its own in at least 9 of 10
+   runs, and in 0 of 5 on "Explain in two sentences what git rebase does". Each run
+   stops after 3 steps (`--max-turns 3`).
 4. Brainstorming's step 1–3 on a sample design: the JSON's model usage shows only the
    session's own model, and the list has at most about eight skills.
 

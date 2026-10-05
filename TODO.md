@@ -2,26 +2,6 @@
 
 ## Now
 
-- [ ] [phase 1] `find-skill` starts only on the owner's command — D56 in
-  `docs/epics/decision-log.md`; it changes D15 and replaces D18. Design:
-  `docs/epics/skill-finder.md`, "The skill's frontmatter".
-  1. In `skills/find-skill/SKILL.md`, replace the `description:` line with this one
-     line, word for word, and keep the file's line endings:
-     `description: Use when the user types /find-skill <topic>. Searches the owner's skill library (~/.claude/skills-archive/, not listed in this session) for a fitting skill, uses it now, and offers to copy it into the project.`
-  2. In the body of the same file, delete the sentence `If you started this search on
-     your own, say in one line which skill you use, then continue.` Change nothing
-     else in the body.
-  3. In `docs/epics/skill-finder.md`, under "The skill's frontmatter": give the new
-     line as the live wording since the day of the change, and say that D56 removed
-     the auto-start wording after 0 starts in 26 real sessions. Under the headless
-     checks, mark check 3 as retired by D56. Leave every measured part as it is.
-
-  Run no headless test: `/find-skill` is a command and does not depend on the
-  description.
-  **Done when:** the frontmatter holds the new line; a search for `MUST be used first`
-  and for `on your own` in `skills/find-skill/SKILL.md` finds nothing; and
-  `python skills/find-skill/test_skill_index.py` passes.
-
 - [ ] [phase 3] `judge.py` names the HTTP status of a broken answer — D54 in
   `docs/epics/decision-log.md`; it builds on D47. Design: `docs/epics/auto-triage.md`,
   "Output" and "When something breaks".
@@ -46,3 +26,12 @@
   whether it concerns only the proposals whose entries stay in `## Discovered`. The
   report did not say what a confirmation does, or what happens to a proposal that is
   not confirmed.
+- [phase 1] `docs/epics/skill-finder.md` still says the agent starts `find-skill`
+  alone, after D56 removed that: "What changes" ("The agent starts it alone when a
+  task needs know-how…"), "After a match" ("If the agent started the finder alone, it
+  says in one line which skill it uses…", a sentence the skill body no longer has),
+  and the first bullet under "Risks". The D56 item named only "The skill's
+  frontmatter" and the headless checks. Seen 2026-10-05 while closing that item.
+- [phase 1] `docs/epics/design-review.md`: the heading "Cost (estimates, not
+  measured)" now stands over a line with two measured values, 30,961 and 105,775
+  tokens. The D53 item named only the two added sentences. Seen 2026-10-05.

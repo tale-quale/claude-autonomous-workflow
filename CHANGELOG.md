@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-10-05 — After the first auto triage: `find-skill` loses its auto-start
+
+The first real auto triage left three items in `## Now`. Decisions D53, D54 and D56.
+
+- `find-skill` starts only when the owner types `/find-skill <topic>` (D56). The
+  description lost its "MUST be used first" part, and the body lost the sentence about
+  a search the agent started alone. The agent had started the skill alone in 0 of 26
+  real sessions. `docs/epics/skill-finder.md` names the new wording and retires
+  headless check 3.
+- `docs/epics/design-review.md` names the second measured cost of a review: 105,775
+  tokens (D53).
+
 ## 2026-10-05 — `/brainstorming triage auto`: the model decides what is light
 
 An auto triage is the queue triage plus one layer. It writes fixes, drops and light

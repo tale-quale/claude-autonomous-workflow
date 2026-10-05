@@ -1,6 +1,6 @@
 ---
 name: find-skill
-description: MUST be used first, before any other step, whenever a task involves a specific language, engine, framework, service or kind of testing that no skill listed in this session covers, even a small task you could do alone. Also use when the user types /find-skill <topic>. Searches the owner's skill library (~/.claude/skills-archive/, not listed in this session) for a fitting skill, uses it now, and offers to copy it into the project.
+description: Use when the user types /find-skill <topic>. Searches the owner's skill library (~/.claude/skills-archive/, not listed in this session) for a fitting skill, uses it now, and offers to copy it into the project.
 ---
 
 # Find a library skill
@@ -25,7 +25,7 @@ A last line `<N> skills have no keywords yet: /find-skill --keywords` is for the
 
 ## After a match
 
-Read the chosen skill's `SKILL.md` in `~/.claude/skills-archive/<name>/` and follow it now. If you started this search on your own, say in one line which skill you use, then continue. Then:
+Read the chosen skill's `SKILL.md` in `~/.claude/skills-archive/<name>/` and follow it now. Then:
 
 - **Normal session:** ask once: "Copy `<name>` into this project?" On yes, copy the whole folder to `.claude/skills/<name>/` and record the choice in `docs/epics/decision-log.md` if the project has one. Don't commit.
 - **`/brainstorming`:** the copy becomes a `## Now` item, as in "Choosing project skills".

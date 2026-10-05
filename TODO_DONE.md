@@ -351,3 +351,23 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** both parts of the file hold `105,775`, and `git status --short` shows
   no other changed file.
 
+- [x] [phase 1] `find-skill` starts only on the owner's command — D56 in
+  `docs/epics/decision-log.md`; it changes D15 and replaces D18. Design:
+  `docs/epics/skill-finder.md`, "The skill's frontmatter".
+  1. In `skills/find-skill/SKILL.md`, replace the `description:` line with this one
+     line, word for word, and keep the file's line endings:
+     `description: Use when the user types /find-skill <topic>. Searches the owner's skill library (~/.claude/skills-archive/, not listed in this session) for a fitting skill, uses it now, and offers to copy it into the project.`
+  2. In the body of the same file, delete the sentence `If you started this search on
+     your own, say in one line which skill you use, then continue.` Change nothing
+     else in the body.
+  3. In `docs/epics/skill-finder.md`, under "The skill's frontmatter": give the new
+     line as the live wording since the day of the change, and say that D56 removed
+     the auto-start wording after 0 starts in 26 real sessions. Under the headless
+     checks, mark check 3 as retired by D56. Leave every measured part as it is.
+
+  Run no headless test: `/find-skill` is a command and does not depend on the
+  description.
+  **Done when:** the frontmatter holds the new line; a search for `MUST be used first`
+  and for `on your own` in `skills/find-skill/SKILL.md` finds nothing; and
+  `python skills/find-skill/test_skill_index.py` passes.
+
