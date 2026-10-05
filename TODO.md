@@ -2,18 +2,6 @@
 
 ## Now
 
-- [ ] [phase 3] The judge script of the auto triage — D47, D48, D51 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/auto-triage.md`, "The script" and
-  "Checks", parts 1 and 2. Build exactly what it says; every choice is made there.
-  1. Write `skills/brainstorming/judge.py` and `skills/brainstorming/test_judge.py`,
-     LF, standard library only. Run `python skills/brainstorming/test_judge.py`.
-  2. Write `skills/brainstorming/judge_cases.json` from the 18 cases in the design.
-  3. Run the live check of part 2 once. It needs the user variable
-     `OPENROUTER_API_KEY`. Without the key, do not tick this item: report that it
-     waits for the owner to set the variable. If a heavy case passes or fewer than 4
-     light cases pass, change nothing: stop and report the lines.
-  **Done when:** the unit tests pass and the live check passes at the default pass
-  line.
 - [ ] [phase 3] `/brainstorming triage auto` — D47–D51 in
   `docs/epics/decision-log.md`. Design: `docs/epics/auto-triage.md`, "The skill texts"
   and "Checks", parts 3 and 4. After the judge script item. Build exactly what it
@@ -47,3 +35,10 @@
   by the harness's count, in 2 tool uses and 764 seconds, to read one design file of
   about 28,000 bytes. `design-review.md` estimates a review at one helper with
   15,000–30,000 tokens of start-up text, plus the epic file and the reply.
+- [phase 3] A wrong key passes `judge.py --check`, which looks only for the variable.
+  Each proposal then gets `owner bad-answer` with no reason, and the design gives its
+  entry `[owner]`. Measured 2026-10-05: one request with a made-up key answered status
+  401, "User not found.".
+- [phase 3] `judge.py` compares Jev's raw score with the pass line and prints two
+  decimals, as the design says. A `may` of 0.647 at the pass line 0.65 prints
+  `owner 0.65`. Checked with `verdict` in `judge.py`; not seen live.

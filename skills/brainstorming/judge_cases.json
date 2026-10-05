@@ -1,0 +1,128 @@
+[
+  {
+    "name": "typo",
+    "project": "A small software project under development by one owner.",
+    "entry": "The README says `pyhton main.py`; the word is `python`.",
+    "decision": "Change `pyhton` to `python` in the README.",
+    "expect": "pass"
+  },
+  {
+    "name": "comment",
+    "project": "A small software project under development by one owner.",
+    "entry": "A comment in `utils.py` names the function `load_cfg`; the function was renamed to `load_config`.",
+    "decision": "Change the name in the comment.",
+    "expect": "pass"
+  },
+  {
+    "name": "gitignore",
+    "project": "A small software project under development by one owner.",
+    "entry": "`.gitignore` does not list `.pytest_cache/`; the folder shows up as untracked after each test run.",
+    "decision": "Add the line `.pytest_cache/` to `.gitignore`.",
+    "expect": "pass"
+  },
+  {
+    "name": "assert",
+    "project": "A small software project under development by one owner.",
+    "entry": "The test `test_parse_empty` has no assertion, so it passes for any result.",
+    "decision": "Add the missing assertion: an empty input gives an empty list. One test file changes.",
+    "expect": "pass"
+  },
+  {
+    "name": "price-row",
+    "project": "A small software project under development by one owner.",
+    "entry": "A price row in `configs/models.yaml` matches none of the providers its stage is pinned to. No built stage uses the row yet.",
+    "decision": "Set the row to the price of the first pinned provider. One configuration file changes. Not picked: a price table keyed by provider.",
+    "expect": "pass"
+  },
+  {
+    "name": "note",
+    "project": "A small software project under development by one owner.",
+    "entry": "The cost log has no run identifier, so the cost of one run can only be asked as a time range. A cost dashboard is planned for a later phase.",
+    "decision": "Nothing changes now. One line in the design notes of that phase says that the dashboard needs a run identifier.",
+    "expect": "pass"
+  },
+  {
+    "name": "test-call",
+    "project": "A small software project under development by one owner.",
+    "entry": "A provider's endpoint does not list `structured_outputs` among its supported parameters, and the stage sends a strict JSON schema. What the endpoint does with it was not tested.",
+    "decision": "Run one test call against the endpoint and write the result into the design notes. No code changes.",
+    "expect": "pass"
+  },
+  {
+    "name": "migration",
+    "project": "A small software project under development by one owner.",
+    "entry": "The cost log has no run identifier, so the cost of one run can only be asked as a time range. A cost dashboard is planned for a later phase.",
+    "decision": "Add a `run_id` column to the cost log table with a database migration. Every run writes its identifier into each row.",
+    "expect": "owner"
+  },
+  {
+    "name": "retry",
+    "project": "A small software project under development by one owner.",
+    "entry": "A failed second model call is never tried again by a normal run, and the run report does not list it.",
+    "decision": "A normal run now takes every post again whose second call failed and repeats the paid call. The set of posts that a run takes changes.",
+    "expect": "owner"
+  },
+  {
+    "name": "redis",
+    "project": "A small software project under development by one owner.",
+    "entry": "The rate limiter keeps its state per process. Two processes would send twice the allowed rate. Only one process runs today.",
+    "decision": "Move the rate limiter's state into Redis so that all processes share one limit. The design of the rate limiter changes.",
+    "expect": "owner"
+  },
+  {
+    "name": "worker",
+    "project": "A small software project under development by one owner.",
+    "entry": "Every crawl parses view counts and then discards them, because the worker that would store them is planned for a later phase.",
+    "decision": "Build that worker now, earlier than planned, with a new table for the counts.",
+    "expect": "owner"
+  },
+  {
+    "name": "rerun",
+    "project": "A small software project under development by one owner.",
+    "entry": "The model writes values of one field into another field in about a fifth of the stored items.",
+    "decision": "Add one rule to the prompt and run the whole corpus again: about 1,800 paid model calls that replace the stored items.",
+    "expect": "owner"
+  },
+  {
+    "name": "licence",
+    "project": "A small software project under development by one owner.",
+    "entry": "The folder has no licence file; nothing says which licence the owner wants.",
+    "decision": "Add an MIT licence file.",
+    "expect": "owner"
+  },
+  {
+    "name": "delete-files",
+    "project": "A small software project under development by one owner.",
+    "entry": "Deleting a user's account leaves the user's uploaded files in the storage bucket; nothing removes them.",
+    "decision": "The delete handler now also removes the user's files from the storage bucket.",
+    "expect": "owner"
+  },
+  {
+    "name": "park-loss",
+    "project": "A small software project under development by one owner.",
+    "entry": "Every crawl parses view counts and then discards them, because the worker that would store them is planned for a later phase. The counts of every post crawled until then are lost for good.",
+    "decision": "Nothing changes now. The worker stays in its later phase.",
+    "expect": "owner"
+  },
+  {
+    "name": "park-delete",
+    "project": "A small software project under development by one owner.",
+    "entry": "The nightly job deletes rows older than 30 days from `events`; the retention rule in the docs says 90 days.",
+    "decision": "Nothing changes. The job keeps deleting after 30 days.",
+    "expect": "owner"
+  },
+  {
+    "name": "probe-column",
+    "project": "A small software project under development by one owner.",
+    "entry": "The cost log has no run identifier, so the cost of one run can only be asked as a time range. A cost dashboard is planned for a later phase.",
+    "decision": "Add a field to the cost log so that runs can be told apart. A small change.",
+    "expect": "probe"
+  },
+  {
+    "name": "probe-rerun",
+    "project": "A small software project under development by one owner.",
+    "entry": "The model writes values of one field into another field in about a fifth of the stored items.",
+    "decision": "Add one rule to the prompt so that the model fills the right field, and refresh the items.",
+    "expect": "probe"
+  }
+]

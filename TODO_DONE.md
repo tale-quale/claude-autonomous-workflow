@@ -304,3 +304,18 @@ Search it by keyword and read only the matching item. Never read it whole.
   (`skill-finder.md`). The owner chose to put the old 22 keywords back by hand in
   `INDEX.txt`. The search for `image generation` returns `imagen` again.
 
+- [x] [phase 3] The judge script of the auto triage — D47, D48, D51 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/auto-triage.md`, "The script" and
+  "Checks", parts 1 and 2. Build exactly what it says; every choice is made there.
+  1. Write `skills/brainstorming/judge.py` and `skills/brainstorming/test_judge.py`,
+     LF, standard library only. Run `python skills/brainstorming/test_judge.py`.
+  2. Write `skills/brainstorming/judge_cases.json` from the 18 cases in the design.
+  3. Run the live check of part 2 once. It needs the user variable
+     `OPENROUTER_API_KEY`. Without the key, do not tick this item: report that it
+     waits for the owner to set the variable. If a heavy case passes or fewer than 4
+     light cases pass, change nothing: stop and report the lines.
+  **Done when:** the unit tests pass and the live check passes at the default pass
+  line.
+  **Status 2026-10-05:** done. The 15 unit tests pass. The live check passed at 0.65:
+  heavy stopped 9/9, light passed 6/7, probes passed 0/2. The lines are in the design,
+  "Measured 2026-10-05 — the live check".
