@@ -407,3 +407,10 @@ Search it by keyword and read only the matching item. Never read it whole.
   alone` and for `when it should` in the file finds nothing, and `git status --short`
   shows no other changed file.
 
+- [x] [phase 1] The cost heading of the design review's design names its measured
+  reviews — D59 in `docs/epics/decision-log.md`; it builds on D53. In
+  `docs/epics/design-review.md`, replace the heading `## Cost (estimates, not
+  measured)` with `## Cost (estimates, and two measured reviews)`. Change nothing else.
+  **Done when:** the file holds the new heading, a search for `not measured` in it
+  finds nothing, and `git status --short` shows no other changed file.
+

@@ -50,7 +50,7 @@ The generic line 228 ("you MUST hand off…") stays. The new heading overrides i
 the other headings of `## Project Integration` do. The `## Discovered` entry about the
 size of the file covers the generic text.
 
-## Cost (estimates, not measured)
+## Cost (estimates, and two measured reviews)
 
 - Per session: 0 tokens. The skill is not in the skill list.
 - Per `/brainstorming` load: about 170 tokens for the new subsection, minus about 25
