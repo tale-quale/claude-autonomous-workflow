@@ -80,7 +80,7 @@ Epic: [skill-finder](skill-finder.md)
 
 ### D15 — A global `find-skill` skill, started by the owner or the agent
 
-**Short:** A global `find-skill` skill, started by the owner (`/find-skill <topic>`) or by the agent alone; it uses the skill now and offers once to copy it into the project. Rejected: only the owner or only the agent starts it; never copy; always copy without asking; a rule in the global `CLAUDE.md` instead of a skill (about 300 tokens in every session, no command).
+**Short:** A global `find-skill` skill, started by the owner (`/find-skill <topic>`) or by the agent alone; it uses the skill now and offers once to copy it into the project. Rejected: only the owner or only the agent starts it; never copy; always copy without asking; a rule in the global `CLAUDE.md` instead of a skill (about 300 tokens in every session, no command). Superseded by D56 for the agent's own start: the agent started the skill alone in 0 of 26 real sessions.
 
 ### D16 — A model matches skills: Haiku for `find-skill`, Sonnet for brainstorming
 
@@ -92,7 +92,7 @@ Epic: [skill-finder](skill-finder.md)
 
 ### D18 — `find-skill`'s description starts with "MUST be used first"
 
-**Short:** The `find-skill` description starts with "MUST be used first" (v3), so the agent starts the skill alone. Rejected: the first wording (started in 0 of 10 runs); v2 "Use BEFORE you write, review or debug code" (2 of 5 on a bot task); a trigger line in the global `CLAUDE.md` (ruled out by D15).
+**Short:** The `find-skill` description starts with "MUST be used first" (v3), so the agent starts the skill alone. Rejected: the first wording (started in 0 of 10 runs); v2 "Use BEFORE you write, review or debug code" (2 of 5 on a bot task); a trigger line in the global `CLAUDE.md` (ruled out by D15). Superseded by D56: the wording started the skill in 0 of 26 real sessions.
 
 ## 2026-10-03 — The `find-skill` search by keywords
 
@@ -429,3 +429,18 @@ raw score and prints two decimals, so 0.647 at the pass line 0.65 prints `owner
 0.65`; the word `owner` on the line is right, the case needs a score less than 0.005
 under the pass line, and it was not seen live. Rejected: printing three decimals;
 comparing the rounded score.
+
+### D56 — `find-skill` starts only on the owner's command
+
+**Short:** The auto-start wording leaves the `find-skill` description, so the skill
+starts when the owner types `/find-skill <topic>`, and brainstorming still runs its
+search; the agent started the skill alone in 0 of 26 real sessions on 3–4 Oct, and
+the description cost about 110 tokens in each. This changes D15 and replaces D18.
+Rejected: a stronger wording with new test runs; leaving the description as it is.
+
+### D57 — The side file of the auto triage gets no permission rule
+
+**Short:** Nothing changes: the owner starts an auto triage in an interactive
+session, where the read of `auto-triage.md` worked on 2026-10-05, and a headless test
+run allows the read with a flag. Rejected: a permission rule in the user settings;
+moving the rules back into the skill text (against D50).

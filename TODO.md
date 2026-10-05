@@ -14,6 +14,26 @@
   **Done when:** both parts of the file hold `105,775`, and `git status --short` shows
   no other changed file.
 
+- [ ] [phase 1] `find-skill` starts only on the owner's command — D56 in
+  `docs/epics/decision-log.md`; it changes D15 and replaces D18. Design:
+  `docs/epics/skill-finder.md`, "The skill's frontmatter".
+  1. In `skills/find-skill/SKILL.md`, replace the `description:` line with this one
+     line, word for word, and keep the file's line endings:
+     `description: Use when the user types /find-skill <topic>. Searches the owner's skill library (~/.claude/skills-archive/, not listed in this session) for a fitting skill, uses it now, and offers to copy it into the project.`
+  2. In the body of the same file, delete the sentence `If you started this search on
+     your own, say in one line which skill you use, then continue.` Change nothing
+     else in the body.
+  3. In `docs/epics/skill-finder.md`, under "The skill's frontmatter": give the new
+     line as the live wording since the day of the change, and say that D56 removed
+     the auto-start wording after 0 starts in 26 real sessions. Under the headless
+     checks, mark check 3 as retired by D56. Leave every measured part as it is.
+
+  Run no headless test: `/find-skill` is a command and does not depend on the
+  description.
+  **Done when:** the frontmatter holds the new line; a search for `MUST be used first`
+  and for `on your own` in `skills/find-skill/SKILL.md` finds nothing; and
+  `python skills/find-skill/test_skill_index.py` passes.
+
 - [ ] [phase 3] `judge.py` names the HTTP status of a broken answer — D54 in
   `docs/epics/decision-log.md`; it builds on D47. Design: `docs/epics/auto-triage.md`,
   "Output" and "When something breaks".
@@ -33,15 +53,8 @@
 
 ## Discovered
 
-- [phase 1] [owner] `find-skill` did not start on its own in any of 26 real sessions on 3–4
-  Oct UTC (12 `/goal` runs, 14 brainstorming sessions; MeshBowl and this repo).
-  MeshBowl's work is Python, Postgres and LLM calls, which no listed skill covers.
-  The description costs about 110 tokens in every session. Measured from the
-  transcripts, 2026-10-03.
-- [phase 3] [owner] The first headless test call of 2026-10-05 could not read the side file:
-  "Claude requested permissions to read from
-  C:\Users\taleq\.claude\skills\brainstorming\auto-triage.md, but you haven't granted
-  it yet." The session ran a normal triage and asked for a confirmation. The file lies
-  outside the project folder, and `~/.claude/settings.json` holds no permission rules.
-  A second call with the read allowed passed. What an interactive session does was not
-  tested.
+- [phase 3] The owner found the closing question of the auto triage confusing,
+  2026-10-05: "Confirm a proposal by its number, or change a route." The owner asked
+  whether it concerns only the proposals whose entries stay in `## Discovered`. The
+  report did not say what a confirmation does, or what happens to a proposal that is
+  not confirmed.

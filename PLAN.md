@@ -18,7 +18,8 @@ Agents read only what the current step needs.
   [workflow-repo](docs/epics/workflow-repo.md) · done 2026-10-01
 - The skill pack leaves the global skill list; brainstorming picks each project's
   skills — [skill-archive](docs/epics/skill-archive.md) · done 2026-10-01
-- `/find-skill`, or the agent on its own, finds a library skill and uses it at once —
+- `/find-skill` finds a library skill and uses it at once; the agent's own start
+  goes (D56) —
   [skill-finder](docs/epics/skill-finder.md) · done 2026-10-03
 - A closed decision shrinks to one short paragraph in the decision log, cut by a
   script; agents commit their own work, without push —
