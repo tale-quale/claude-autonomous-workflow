@@ -78,7 +78,9 @@ Then say, one line each: the files written; the commit, by its short hash, or wh
 
 Only when I ask for a triage, e.g. `/brainstorming triage`. It replaces steps 1–3.
 
-1. Read `TODO.md`. Take up to 10 `## Discovered` entries that carry no `[design]` mark, earliest phase first. In one turn, read what each entry names and search the decision log for decisions that touch it.
+For an auto triage, e.g. `/brainstorming triage auto` or `/brainstorming triage auto 0.65`, read `${CLAUDE_SKILL_DIR}/auto-triage.md` in the same turn as `TODO.md`, and follow it.
+
+1. Read `TODO.md`. Take up to 10 `## Discovered` entries that carry no `[design]` or `[owner]` mark, earliest phase first. In one turn, read what each entry names and search the decision log for decisions that touch it.
 2. Give one numbered list, one or two lines per entry: the fact in plain words, with every term I need explained, then a route.
    - **fix** — exactly one sensible fix, no design or architecture choice, cheap to undo. Say the fix.
    - **drop** — not worth doing, or no longer true. Say why.

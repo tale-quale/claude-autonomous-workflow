@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-05 — `/brainstorming triage auto`: the model decides what is light
+
+An auto triage is the queue triage plus one layer. It writes fixes, drops and light
+design decisions without the owner, and a script asks Jev about each design proposal.
+What does not pass waits for the owner. Decisions D47–D51; design:
+`docs/epics/auto-triage.md`.
+
+- `skills/brainstorming/judge.py`: checks three facts, then asks Jev
+  (`typesafe/jev-1.13` on OpenRouter) about each proposal. Only `pass` lets the model
+  decide. A missing key, no answer or a broken answer sends the proposal to the owner.
+  15 unit tests in `test_judge.py`; the 18 cases of the live check in
+  `judge_cases.json`.
+- `brainstorming`: one sentence in "Queue triage" points to the new side file
+  `auto-triage.md`. The normal triage now skips `[owner]` entries too.
+- Measured: the live check passed at the pass line 0.65. All 9 heavy cases were
+  stopped, 6 of 7 light cases passed, and both probes were stopped.
+- Measured: the test session passed in its second call. It decided three of four
+  entries with no question, and the licence entry stayed the owner's. The first call
+  could not read the side file, which lies outside the project folder. 2 calls, about
+  $0.39 and 111,000 units.
+- `README.md` names the key variable and what an auto run sends to OpenRouter.
+
 ## 2026-10-03 — Five unused features leave the start-up text
 
 Every session, in every project, starts smaller. Decision D38; design:

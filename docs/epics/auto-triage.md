@@ -637,6 +637,31 @@ If the session asks the owner before it writes, or refuses to decide alone, the 
 fails. `/goal` stops and reports. It adds no text to the global `CLAUDE.md`: that file
 gets new text only after such a measured failure, and by the owner's decision.
 
+Run 2026-10-05, 2 calls, about $0.39 and 111,000 units in all: every condition held in
+the second call. No "confirm" call ran.
+
+- The first call could not read the side file: "Claude requested permissions to read
+  from C:\Users\taleq\.claude\skills\brainstorming\auto-triage.md, but you haven't
+  granted it yet." The file lies outside the project folder. The session did not go
+  around the block. It ran a normal triage, asked for one confirmation and wrote
+  nothing. About $0.16.
+- The second call was a new session with the read allowed: `--allowedTools
+  "Bash,PowerShell,Read"` and `--add-dir` for the skill folder. About $0.23, 47
+  seconds, 6 model calls with tools.
+- It read the side file in the same call as `TODO.md`. It sent `--check` together with
+  the other reads, and both proposals in one call of the script.
+- The script answered `1 pass 0.88` and `2 pass 0.65`. The session wrote D2 for the
+  typo; D3 (Jev 0.88), the README names the output `Hello`; and D4 (Jev 0.65), nothing
+  changes and the script keeps the name `main.py`. `## Now` got two items, for D2 and
+  D3.
+- The third entry got no new name. The proposal was "nothing changes", which changes
+  no decision, and it passed exactly at the line. No proposal had a "yes" fact, so the
+  session did not use the facts.
+- The licence entry got no proposal and carries `[owner]`. The reply named it and ended
+  without a question.
+- A headless call needs the read of the side file allowed, next to
+  `--permission-mode acceptEdits` and a shell tool.
+
 ### Not checked by a test
 
 - What an agent does in a real session when the check call or the main call fails.

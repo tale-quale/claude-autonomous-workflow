@@ -344,38 +344,6 @@ IDs); letter suffixes in the script (code and tests for one heading).
 
 Epic: [auto-triage](auto-triage.md)
 
-**Understanding summary**
-
-- What: `/brainstorming triage auto [pass line]` is the normal triage plus one layer.
-  Opus proposes a decision for each design entry; a script checks it and asks Jev;
-  what passes is written without the owner.
-- Why: small decisions that are easy to undo should not stop the owner.
-- Who: the owner, in every project that uses the workflow.
-- Limits: important or hard-to-undo decisions stay the owner's; lowest token cost;
-  the normal triage and one-entry sessions do not change.
-- Success: a light entry becomes a `## Now` item with no question; a heavy one always
-  reaches the owner; with no key or no network everything reaches him.
-- Not goals: no building, no start on its own, no change to `/goal` or to the global
-  `CLAUDE.md`.
-
-**Assumptions**
-
-- One list of what is the owner's serves all projects.
-- Jev also answers whether a proposal changes stored data, money spent or an external
-  service; at 0.5 or above the proposal goes to the owner.
-- Each auto run sends the project line, the entries' text and the proposals to
-  OpenRouter.
-- The key is the user variable `OPENROUTER_API_KEY`, set once by the owner. The script
-  reads no `.env` file.
-- The script is plain Python with no packages. It takes the entry text from `TODO.md`
-  and the project line from `PLAN.md`.
-- A run commits twice at most.
-- The test cases are new and general. No MeshBowl text is copied into this repo.
-- The global `CLAUDE.md` gets no new text. If the test session shows an agent that
-  refuses to decide alone, `/goal` stops and reports.
-- No library skills for phase 3: the owner let the skill search be skipped.
-- `/goal` runs one headless test session of at most 3 calls and about 15 Jev calls.
-
 ### D47 — Opus proposes a decision; a script checks three facts and asks Jev
 
 **Short:** In an auto triage Opus writes a short proposal for a design entry;
@@ -387,13 +355,6 @@ answer or a broken answer also sends it to the owner. Rejected: Jev on the bare 
 second opinion); a Claude helper as the judge (15,000–30,000 tokens of start-up text
 per call).
 
-Measured 2026-10-04 on the 16 open entries of MeshBowl and this repo. On the bare
-entry no real entry passed a safe line. On 11 proposals for 8 of these entries the 5
-heavy ones scored 0.06–0.12 and the 5 light ones 0.41–0.79. Jev cannot see the
-decision log: it gave 0.70 to a proposal that changes D18, so a recorded decision is a
-fact, not a question. The owner chose this knowing the cost: an estimated
-8,000–11,000 units per run and one `/goal` run to build.
-
 ### D48 — The owner starts an auto triage and sets the pass line; the run only decides
 
 **Short:** `/brainstorming triage auto [pass line]` runs only on the owner's command,
@@ -403,10 +364,6 @@ decides and builds (no token gain, and nothing stops a build the owner would dro
 start after every `/goal` run (refused on token cost: an estimated 80,000–150,000
 units per run, work started on its own); a pass line fixed in the script (the owner
 wants to move it per run).
-
-The run keeps the split of D34: brainstorming decides and `/goal` builds. The owner
-sees the `## Now` list before any build tokens are spent. At 0.65 the test passed 3 of
-5 light proposals and no heavy one.
 
 ### D49 — Jev sees only design entries; fix and drop are written at once
 
@@ -418,11 +375,6 @@ skip. Rejected: a Jev check of fix and drop too (the owner: they are simple and
 decided); fix and drop wait for the owner's one confirmation (a run with them would
 always stop); no new mark (later runs would propose for the same entries again).
 
-The owner's correction at the confirmation: the auto triage is the normal triage plus
-one layer, and Jev works only with design entries. He chose "written at once" knowing
-that neither he nor Jev checks a fix or a drop before it is written. He sees them in
-the report and can delete a `## Now` item before `/goal` builds it.
-
 ### D50 — The auto triage rules live in a side file
 
 **Short:** `skills/brainstorming/SKILL.md` gets one sentence, and the rules of the
@@ -430,11 +382,6 @@ auto triage live in `skills/brainstorming/auto-triage.md`, read in an auto run i
 same turn as `TODO.md`; this changes D27 for the auto triage only. Rejected: the rules
 inside the skill (about 380 tokens in every brainstorming session, about 0.5% of a
 median session, for a command used only sometimes).
-
-The first estimate for the rules inside the skill was 200–250 tokens; the written text
-needs about 380. The owner chose the side file: about 40 tokens in the skill and about
-450 in the file. The read costs no extra call, because it goes out with the read of
-`TODO.md`. If real sessions show a skipped read, this decision is open again.
 
 ### D51 — The review of the auto triage: REVISE, twelve objections
 
@@ -448,39 +395,3 @@ stopped and two probes; after 5 auto runs with no entry decided without the owne
 feature goes. Rejected: removing the sentence in the skill (the smallest pointer for
 the command the owner chose); a second test session for the failure path, and one for
 a one-entry session on an `[owner]` entry (150,000–300,000 units each).
-
-The owner asked for the review on 2026-10-05, after the design was committed, and said
-"accept all". One helper played the Skeptic; it used 105,775 tokens by the harness's
-count. The side file grew to about 680 tokens. The new cases are not measured yet; the
-live check of `/goal` measures them.
-
-1. A heavy change in light words can pass, because Jev reads only what Opus writes
-   and Opus states the facts (Skeptic, high). Accepted in part: the second search of
-   the log, and the design says that `touch` changed no measured result. The core
-   risk has no cheap fix and stays.
-2. Opus picks the route, and so whether a check happens (Skeptic, high). Accepted: an
-   entry marked `[design]` stays design; the test session checks that the licence
-   entry stays the owner's.
-3. "Nothing changes" keeps every fact at "no", and no case tested it (Skeptic,
-   medium). Accepted: two cases that must be stopped, two probes.
-4. The gain is an estimate, and a missing key is found late (Skeptic, medium).
-   Accepted: the `--check` call and the revisit after 5 runs. Rejected: removing the
-   sentence in the skill.
-5. The entry number is counted by hand (Skeptic, medium). Accepted: the entry's first
-   words; input that is not UTF-8 is refused.
-6. The side file says nothing about a failed script (Skeptic, medium). Accepted: one
-   sentence. Rejected: a second test session.
-7. "Easy to undo" is a guess before the build, and a deleted `## Now` item leaves the
-   decision valid (Skeptic, medium). Accepted: the wording, and taking back goes
-   through brainstorming.
-8. The normal triage does change in one point, and no test covers a one-entry session
-   on an `[owner]` entry (Skeptic, low). Accepted: the wording. Rejected: a test
-   session.
-9. Nothing lasting says what leaves the machine (Constraint Guardian). Accepted: a
-   section in the design and a sentence in the README.
-10. A slow Jev could hit the shell's two-minute limit (Constraint Guardian). Accepted:
-    60 seconds in total.
-11. One word "confirm" would accept every stopped proposal (User Advocate). Accepted:
-    by number; a proposal not named stays the owner's.
-12. The score in the log has no name, and a pass line with a comma fails (User
-    Advocate). Accepted: `(Jev 0.72)`, and a comma counts as a point.

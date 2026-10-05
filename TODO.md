@@ -2,23 +2,6 @@
 
 ## Now
 
-- [ ] [phase 3] `/brainstorming triage auto` — D47–D51 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/auto-triage.md`, "The skill texts"
-  and "Checks", parts 3 and 4. After the judge script item. Build exactly what it
-  says; every choice is made there.
-  1. Change `skills/brainstorming/SKILL.md` as the design says, word for word; touch
-     nothing else in the file. Keep the LF line endings.
-  2. Write `skills/brainstorming/auto-triage.md` word for word, LF.
-  3. Run the text checks of part 3.
-  4. Run the test session of part 4: at most 3 calls. Stop it at once if a call
-     reports the session limit, and count it as failed. If the test fails, do not
-     change the skill text, the side file or the global `CLAUDE.md`: stop and report.
-  5. `README.md`: two sentences — the auto triage needs the user variable
-     `OPENROUTER_API_KEY`, and it sends the project line, the entries' text and the
-     proposals to OpenRouter. Write the `CHANGELOG.md` entry. In `PLAN.md` mark the
-     phase 3 line done.
-  **Done when:** the text checks pass and the test session passes.
-
 ## Discovered
 
 - [phase 1] [design] `find-skill` did not start on its own in any of 26 real sessions on 3–4
@@ -42,3 +25,10 @@
 - [phase 3] `judge.py` compares Jev's raw score with the pass line and prints two
   decimals, as the design says. A `may` of 0.647 at the pass line 0.65 prints
   `owner 0.65`. Checked with `verdict` in `judge.py`; not seen live.
+- [phase 3] The first headless test call of 2026-10-05 could not read the side file:
+  "Claude requested permissions to read from
+  C:\Users\taleq\.claude\skills\brainstorming\auto-triage.md, but you haven't granted
+  it yet." The session ran a normal triage and asked for a confirmation. The file lies
+  outside the project folder, and `~/.claude/settings.json` holds no permission rules.
+  A second call with the read allowed passed. What an interactive session does was not
+  tested.

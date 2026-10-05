@@ -319,3 +319,23 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Status 2026-10-05:** done. The 15 unit tests pass. The live check passed at 0.65:
   heavy stopped 9/9, light passed 6/7, probes passed 0/2. The lines are in the design,
   "Measured 2026-10-05 — the live check".
+- [x] [phase 3] `/brainstorming triage auto` — D47–D51 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/auto-triage.md`, "The skill texts"
+  and "Checks", parts 3 and 4. After the judge script item. Build exactly what it
+  says; every choice is made there.
+  1. Change `skills/brainstorming/SKILL.md` as the design says, word for word; touch
+     nothing else in the file. Keep the LF line endings.
+  2. Write `skills/brainstorming/auto-triage.md` word for word, LF.
+  3. Run the text checks of part 3.
+  4. Run the test session of part 4: at most 3 calls. Stop it at once if a call
+     reports the session limit, and count it as failed. If the test fails, do not
+     change the skill text, the side file or the global `CLAUDE.md`: stop and report.
+  5. `README.md`: two sentences — the auto triage needs the user variable
+     `OPENROUTER_API_KEY`, and it sends the project line, the entries' text and the
+     proposals to OpenRouter. Write the `CHANGELOG.md` entry. In `PLAN.md` mark the
+     phase 3 line done.
+  **Done when:** the text checks pass and the test session passes.
+  **Status 2026-10-05:** done. The text checks pass. The test session passed in its
+  second call; the first call could not read the side file. The run is in the design,
+  "Checks", part 4.
+
