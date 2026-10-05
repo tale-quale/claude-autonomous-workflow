@@ -2,30 +2,43 @@
 
 ## Now
 
+- [ ] [phase 1] The design review's measured cost is in its design — D53 in
+  `docs/epics/decision-log.md`. In `docs/epics/design-review.md`, and nowhere else:
+  1. Under "Risks", in the last bullet, add after the first measurement: `Second real
+     review, 2026-10-05: 105,775 tokens by the harness's count, in 2 tool uses and 764
+     seconds, for an epic file of about 28,000 bytes.`
+  2. Under "Cost", at the end of the "Per review" line, add: `Measured so far: 30,961
+     and 105,775 tokens; see "Risks".`
+
+  The review itself does not change. Do not touch `skills/brainstorming/SKILL.md`.
+  **Done when:** both parts of the file hold `105,775`, and `git status --short` shows
+  no other changed file.
+
+- [ ] [phase 3] `judge.py` names the HTTP status of a broken answer — D54 in
+  `docs/epics/decision-log.md`; it builds on D47. Design: `docs/epics/auto-triage.md`,
+  "Output" and "When something breaks".
+  1. In `skills/brainstorming/judge.py`, every `bad-answer` carries the status of the
+     answer it came from: `owner bad-answer 401`, and `owner bad-answer 200` for a
+     broken body with status 200. The same in the `--cases` form. Nothing else changes:
+     the proposal still goes to the owner, no new call, no retry, the same exit codes,
+     and `--check` still uses no network.
+  2. In `skills/brainstorming/test_judge.py`, bring check 9 and the `--cases` test in
+     line, and add a case with status 401.
+  3. In `docs/epics/auto-triage.md`, bring the text in line: the example under
+     "Output", the "broken answer" bullet under "When something breaks", the `--cases`
+     line that names `owner bad-answer`, and check 9 under "Checks".
+
+  **Done when:** `python skills/brainstorming/test_judge.py` passes, and one of its
+  tests gets `1 owner bad-answer 401` for an answer with status 401.
+
 ## Discovered
 
-- [phase 1] [design] `find-skill` did not start on its own in any of 26 real sessions on 3–4
+- [phase 1] [owner] `find-skill` did not start on its own in any of 26 real sessions on 3–4
   Oct UTC (12 `/goal` runs, 14 brainstorming sessions; MeshBowl and this repo).
   MeshBowl's work is Python, Postgres and LLM calls, which no listed skill covers.
   The description costs about 110 tokens in every session. Measured from the
   transcripts, 2026-10-03.
-- [phase 1] The brainstorming session of commit 14b2384 wrote its decisions as a
-  heading and a `**Short:**` paragraph only, with no understanding summary and no
-  assumptions in the log (checked: the first and the fourth of its five decisions).
-  Step 4 of the brainstorming skill asks for the summary, the assumptions and the
-  full decision. Seen in `git show 14b2384:docs/epics/decision-log.md`, 2026-10-05.
-- [phase 1] The Skeptic helper of the design review on 2026-10-05 used 105,775 tokens
-  by the harness's count, in 2 tool uses and 764 seconds, to read one design file of
-  about 28,000 bytes. `design-review.md` estimates a review at one helper with
-  15,000–30,000 tokens of start-up text, plus the epic file and the reply.
-- [phase 3] A wrong key passes `judge.py --check`, which looks only for the variable.
-  Each proposal then gets `owner bad-answer` with no reason, and the design gives its
-  entry `[owner]`. Measured 2026-10-05: one request with a made-up key answered status
-  401, "User not found.".
-- [phase 3] `judge.py` compares Jev's raw score with the pass line and prints two
-  decimals, as the design says. A `may` of 0.647 at the pass line 0.65 prints
-  `owner 0.65`. Checked with `verdict` in `judge.py`; not seen live.
-- [phase 3] The first headless test call of 2026-10-05 could not read the side file:
+- [phase 3] [owner] The first headless test call of 2026-10-05 could not read the side file:
   "Claude requested permissions to read from
   C:\Users\taleq\.claude\skills\brainstorming\auto-triage.md, but you haven't granted
   it yet." The session ran a normal triage and asked for a confirmation. The file lies

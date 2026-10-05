@@ -395,3 +395,37 @@ stopped and two probes; after 5 auto runs with no entry decided without the owne
 feature goes. Rejected: removing the sentence in the skill (the smallest pointer for
 the command the owner chose); a second test session for the failure path, and one for
 a one-entry session on an `[owner]` entry (150,000–300,000 units each).
+
+## 2026-10-05 — Auto triage: six findings of phases 1 and 3
+
+### D52 — The missing session text of D38–D42 is not written afterwards
+
+**Short:** Decided by the model: dropped. The session of D38–D42 (commit 14b2384)
+wrote no understanding summary and no assumptions into this log; that text goes
+anyway once every decision of a session is cut (`decision-log-cut.md`), and D38–D42
+are closed; the next full session (D47–D50, commit 5fdab67) wrote both. Rejected:
+writing the text now (the cut would delete it); a new rule in the skill (step 4
+already asks for the text).
+
+### D53 — The design review's design names its second measured cost
+
+**Short:** Decided by the model (Jev 0.84): `docs/epics/design-review.md` gets the
+measured cost of the second review — 105,775 tokens by the harness's count, 2 tool
+uses, 764 seconds — in its cost and risk parts, next to the first measurement; the
+review itself stays as it is. Rejected: changing how the Skeptic helper gets the
+design text.
+
+### D54 — `judge.py` names the HTTP status of a broken answer
+
+**Short:** Decided by the model (Jev 0.77): `judge.py` adds the HTTP status to a
+broken answer, e.g. `owner bad-answer 401`, so the report shows the reason; the
+proposal still goes to the owner. Rejected: a network call inside `--check`; stopping
+the run with no marks written.
+
+### D55 — A score just under the pass line still prints as the pass line
+
+**Short:** Decided by the model (Jev 0.80): nothing changes. `judge.py` compares the
+raw score and prints two decimals, so 0.647 at the pass line 0.65 prints `owner
+0.65`; the word `owner` on the line is right, the case needs a score less than 0.005
+under the pass line, and it was not seen live. Rejected: printing three decimals;
+comparing the rounded score.
