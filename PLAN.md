@@ -41,3 +41,14 @@ sessions get smaller.
 
 **Done when:** a new `/goal` session starts at least 6,000 tokens smaller, and
 `/brainstorming triage` passes its test session.
+
+## Phase 3 — Fewer stops for the owner · planned
+
+The model decides what is small and easy to undo; the owner decides the rest.
+
+- `/brainstorming triage auto` writes fixes, drops and light design decisions without
+  the owner; a script asks Jev about each design proposal, and what does not pass
+  waits for him — [auto-triage](docs/epics/auto-triage.md)
+
+**Done when:** an auto triage decides a light entry with no question to the owner, a
+heavy one always reaches him, and with no key or no network everything reaches him.
