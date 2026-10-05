@@ -444,3 +444,30 @@ Rejected: a stronger wording with new test runs; leaving the description as it i
 session, where the read of `auto-triage.md` worked on 2026-10-05, and a headless test
 run allows the read with a flag. Rejected: a permission rule in the user settings;
 moving the rules back into the skill text (against D50).
+
+## 2026-10-05 — Auto triage: three findings of phases 1 and 3
+
+### D58 — The skill finder's design no longer says the agent starts it alone
+
+**Short:** Decided by the model: fixed. `docs/epics/skill-finder.md` still said in
+three places that the agent starts `find-skill` alone — "What changes", "After a
+match" and the first bullet under "Risks" — after D56 removed that; the three places
+are brought in line with D56, and the measured parts stay. Rejected: leaving the text
+(the design would contradict the live skill).
+
+### D59 — The cost heading of the design review's design names its measured reviews
+
+**Short:** Decided by the model: fixed. In `docs/epics/design-review.md` the heading
+"Cost (estimates, not measured)" stood over a line with two measured values since D53;
+it becomes "Cost (estimates, and two measured reviews)". Rejected: leaving the heading
+(it contradicts the line under it).
+
+### D60 — The auto triage report says what a confirmation does
+
+**Short:** Decided by the model (Jev 0.66): step 6 of the auto triage rules
+(`skills/brainstorming/auto-triage.md`, and its copy in `docs/epics/auto-triage.md`)
+gets one more report line before the closing question: a proposal the owner confirms
+by its number is written as the owner's decision and its entry leaves `## Discovered`;
+a proposal the owner does not name stays in `## Discovered` with `[owner]`. The
+question keeps its wording, and the side file grows by about 35 tokens, read only in
+an auto run. Rejected: rewording the question alone; leaving the text as it is.
