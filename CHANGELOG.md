@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-10-05 — After the next auto triage: three text changes
+
+The next auto triage left three items in `## Now`. Decisions D58, D59 and D60.
+
+- The auto triage report says what a confirmation does (D60). Before the question it
+  says: a confirmed proposal becomes the owner's decision and its entry leaves
+  `## Discovered`; a proposal he does not name stays there with `[owner]`. The side
+  file `skills/brainstorming/auto-triage.md` and its copy in
+  `docs/epics/auto-triage.md` hold the same step 6. No headless run; 15 tests pass.
+- `docs/epics/skill-finder.md` no longer says that the agent starts the finder alone
+  (D58, after D56).
+- The cost heading in `docs/epics/design-review.md` names its two measured reviews
+  (D59, after D53).
+
 ## 2026-10-05 — After the first auto triage: three small changes
 
 The first real auto triage left three items in `## Now`. Decisions D53, D54 and D56.

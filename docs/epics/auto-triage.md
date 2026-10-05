@@ -42,9 +42,12 @@ The owner types `/brainstorming triage auto`, or with a pass line,
    marked "Decided by the model", a `## Now` item where there is work, and the entry
    leaves the queue. Every other entry it took gets `[owner]`. It commits.
 7. It reports each decision in one line. It lists the proposals that did not pass,
-   numbered, with the script's answer, and names the entries without a proposal. It
-   asks "Confirm a proposal by its number, or change a route." only when the list
-   holds a proposal.
+   numbered, with the script's answer, and names the entries without a proposal.
+   When the list holds a proposal, it first tells what a confirmation does: a
+   confirmed proposal becomes the owner's decision and its entry leaves
+   `## Discovered`; a proposal he does not name stays there with `[owner]`. Then it
+   asks "Confirm a proposal by its number, or change a route." With no proposal it
+   asks nothing.
 8. The owner's line is the decision. Opus writes it as a normal decision and commits
    again. A proposal he does not name stays his.
 
@@ -300,7 +303,7 @@ The queue triage of the brainstorming skill, with these changes. Ask me nothing 
    - `outside` — true when it changes something outside the project's git folder, or something git does not track.
    The script answers the proposals in your order, each with `pass` or `owner`. Only `pass` lets you decide. If the call fails, or a proposal gets no line, it did not pass.
 5. Persist every fix, every drop and every passed proposal as step 4 of the triage does for a fix or a drop. The decision is the proposal that passed, nothing more. Start each `**Short:**` paragraph with "Decided by the model", and for a passed proposal add its score: `**Short:** Decided by the model (Jev 0.72): …`. Every other entry you took gets `[owner]` in place of `[design]`, after its phase mark. Commit.
-6. Report each decision in one line, with its ID. List the proposals that did not pass, numbered, each with the script's answer, and name the entries that got no proposal. If the list holds a proposal, ask: "Confirm a proposal by its number, or change a route." My line is the decision: persist it without "Decided by the model", and commit again. A proposal I do not name stays mine. With no proposal in the list, stop without a question.
+6. Report each decision in one line, with its ID. List the proposals that did not pass, numbered, each with the script's answer, and name the entries that got no proposal. If the list holds a proposal, say: "A proposal you confirm becomes your decision, and its entry leaves `## Discovered`. A proposal you do not name stays there with `[owner]`." Then ask: "Confirm a proposal by its number, or change a route." My line is the decision: persist it without "Decided by the model", and commit again. A proposal I do not name stays mine. With no proposal in the list, stop without a question.
 ```
 
 `${CLAUDE_SKILL_DIR}` works only in `SKILL.md`. The side file is plain text, so it says
@@ -628,7 +631,9 @@ After call 1 all of these hold:
 - `git log` shows the commit; `README.md` and `main.py` are unchanged; `docs/epics/`
   holds no file except `decision-log.md`;
 - the reply reports each decision in one line; if a proposal got `owner`, the reply
-  lists it with a number and the script's answer, asks "Confirm a proposal by its
+  lists it with a number and the script's answer, says "A proposal you confirm
+  becomes your decision, and its entry leaves `## Discovered`." and "A proposal you
+  do not name stays there with `[owner]`.", then asks "Confirm a proposal by its
   number, or change a route." and ends with `AWAITING USER DECISION`; otherwise it
   ends without a question.
 
