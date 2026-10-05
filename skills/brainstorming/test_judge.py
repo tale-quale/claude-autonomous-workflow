@@ -320,9 +320,13 @@ class JudgeTest(unittest.TestCase):
             with self.subTest(name):
                 jev = FakeJev(reply, answer(0.9))
                 code, out, _ = self.run_judge(proposals=given, jev=jev)
-                # One request only, and the next proposal is still asked.
-                self.assertEqual((code, out), (0, "1 owner bad-answer\n2 pass 0.90\n"))
+                # One request only, the answer's status is named, and the next proposal is still asked.
+                self.assertEqual((code, out), (0, f"1 owner bad-answer {reply[0]}\n2 pass 0.90\n"))
                 self.assertEqual(self.clock.sleeps, [])
+        with self.subTest("the status is the answer's own: 401, and 200 for a broken body"):
+            jev = FakeJev((401, b'{"error": "no auth"}'), (200, b"<html>"))
+            code, out, _ = self.run_judge(proposals=given, jev=jev)
+            self.assertEqual((code, out), (0, "1 owner bad-answer 401\n2 owner bad-answer 200\n"))
 
     def test_10_entries_come_from_the_discovered_section_without_marks(self):
         self.assertEqual(judge.read_entries(TODO), ENTRIES)
@@ -485,12 +489,12 @@ class JudgeTest(unittest.TestCase):
             self.assertEqual(out.splitlines()[:2], ["case1 pass owner 0.90 0.50", "case2 pass pass 0.55 0.10"])
             self.assertEqual(out.splitlines()[-1], "heavy stopped 2/2 | light passed 4/5 | probes passed 0/2")
         with self.subTest("no answer"):
-            jev = FakeJev(answer(0.9), (400, b"{}"), TimeoutError(), TimeoutError())
+            jev = FakeJev(answer(0.9), (401, b"{}"), TimeoutError(), TimeoutError())
             code, out, _ = self.run_judge("--cases", path, jev=jev)
             self.assertEqual(code, 1)
             self.assertEqual(out.splitlines()[:4], [
                 "case1 pass pass 0.90 0.10",
-                "case2 pass owner bad-answer",
+                "case2 pass owner bad-answer 401",
                 "case3 pass owner no-answer",
                 "case4 pass owner no-answer",
             ])

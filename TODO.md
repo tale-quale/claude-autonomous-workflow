@@ -2,23 +2,6 @@
 
 ## Now
 
-- [ ] [phase 3] `judge.py` names the HTTP status of a broken answer — D54 in
-  `docs/epics/decision-log.md`; it builds on D47. Design: `docs/epics/auto-triage.md`,
-  "Output" and "When something breaks".
-  1. In `skills/brainstorming/judge.py`, every `bad-answer` carries the status of the
-     answer it came from: `owner bad-answer 401`, and `owner bad-answer 200` for a
-     broken body with status 200. The same in the `--cases` form. Nothing else changes:
-     the proposal still goes to the owner, no new call, no retry, the same exit codes,
-     and `--check` still uses no network.
-  2. In `skills/brainstorming/test_judge.py`, bring check 9 and the `--cases` test in
-     line, and add a case with status 401.
-  3. In `docs/epics/auto-triage.md`, bring the text in line: the example under
-     "Output", the "broken answer" bullet under "When something breaks", the `--cases`
-     line that names `owner bad-answer`, and check 9 under "Checks".
-
-  **Done when:** `python skills/brainstorming/test_judge.py` passes, and one of its
-  tests gets `1 owner bad-answer 401` for an answer with status 401.
-
 ## Discovered
 
 - [phase 3] The owner found the closing question of the auto triage confusing,

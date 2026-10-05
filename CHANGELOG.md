@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-10-05 — After the first auto triage: `find-skill` loses its auto-start
+## 2026-10-05 — After the first auto triage: three small changes
 
 The first real auto triage left three items in `## Now`. Decisions D53, D54 and D56.
 
@@ -11,6 +11,9 @@ The first real auto triage left three items in `## Now`. Decisions D53, D54 and 
   headless check 3.
 - `docs/epics/design-review.md` names the second measured cost of a review: 105,775
   tokens (D53).
+- `judge.py` names the HTTP status of a broken answer: `owner bad-answer 401`, and
+  `owner bad-answer 200` for a broken body (D54). The proposal still goes to the
+  owner, with no new call. `test_judge.py` checks both; 15 tests pass.
 
 ## 2026-10-05 — `/brainstorming triage auto`: the model decides what is light
 

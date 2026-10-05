@@ -216,9 +216,11 @@ decimals. The number is the proposal's place in the input, counted from 1:
 4 owner fact:data,decisions
 5 owner no-key
 6 owner no-answer
-7 owner bad-answer
+7 owner bad-answer 401
 8 owner bad-entry
 ```
+
+A `bad-answer` line ends with the HTTP status of the answer it came from (D54).
 
 Exit code 0 whenever the lines were printed.
 
@@ -240,7 +242,9 @@ Nothing that breaks may turn into `pass`.
 - 60 seconds in total: every proposal not answered by then gets `owner no-answer`,
   with no more calls. The shell tool stops a command after 2 minutes.
 - A broken answer — another status, a body that is not JSON, a missing `may` or
-  `touch`, a number outside 0 to 1: `owner bad-answer` for that proposal.
+  `touch`, a number outside 0 to 1: `owner bad-answer <status>` for that proposal,
+  e.g. `owner bad-answer 401`, and `owner bad-answer 200` for a broken body with
+  status 200 (D54). No new call and no retry.
 - The key appears in no output.
 
 Measured 2026-10-04 over about 130 calls: median 0.39 seconds, one answer after 26.7
@@ -259,7 +263,7 @@ Each of these ends in `owner` or in exit code 2, never in `pass`.
 - An answer that arrives after the 60 seconds does not count. A request waits for the
   time that is left, at most 15 seconds.
 - `--cases` without a key prints the `no key` line and exits with code 2. A case with
-  no scores prints `<name> <expect> owner no-answer` or `owner bad-answer`.
+  no scores prints `<name> <expect> owner no-answer` or `owner bad-answer <status>`.
 - The `no key` line of the main form goes to standard error also when every proposal
   has a "yes" fact.
 
@@ -461,8 +465,9 @@ tests replace it. One test per line:
    no more calls. One failed try and then an answer: the answer counts.
 8. The 60 seconds, with a clock that the test controls: a proposal not answered by
    then gets `owner no-answer` and no call.
-9. Broken answers give `owner bad-answer`: status 400, a body that is not JSON, no
-   `may`, `may` at 1.7.
+9. Broken answers give `owner bad-answer <status>`: status 400, a body that is not
+   JSON, no `may`, `may` at 1.7. Status 401 gives `owner bad-answer 401`; a broken
+   body with status 200 gives `owner bad-answer 200`.
 10. Entries: the heading line `## Discovered` is found although a `## Now` item
     mentions `## Discovered` in its text; the marks leave the entry text; a
     continuation line joins its entry.

@@ -115,22 +115,23 @@ def call_jev(session: Session, body: bytes, timeout: float) -> tuple[int, bytes]
 
 
 def scores(status: int, raw: bytes) -> tuple[float, float] | str:
-    """`may` and `touch` from a good answer; "bad-answer" for anything else."""
+    """`may` and `touch` from a good answer; "bad-answer <status>" for anything else."""
+    bad = f"bad-answer {status}"
     if status != 200:
-        return "bad-answer"
+        return bad
     try:
         answers = json.loads(raw)["answers"]
         may, touch = (answers[name]["noul"] for name in ("may", "touch"))
     except (ValueError, KeyError, TypeError):
-        return "bad-answer"
+        return bad
     for score in (may, touch):
         if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 1:
-            return "bad-answer"
+            return bad
     return float(may), float(touch)
 
 
 def ask(session: Session, project: str, entry: str, decision: str) -> tuple[float, float] | str:
-    """Jev's scores (may, touch) for one proposal, or "no-answer" or "bad-answer"."""
+    """Jev's scores (may, touch) for one proposal, or "no-answer" or "bad-answer <status>"."""
     state = {"project": project, "about_entry": ABOUT, "policy": POLICY, "entry": entry, "decision": decision}
     body = json.dumps({"model": MODEL, "state": state, "questions": QUESTIONS}).encode("ascii")
     for attempt in range(TRIES):
