@@ -1,7 +1,8 @@
 # Design review on request
 
 Status: confirmed by the owner 2026-10-03. Decisions:
-[decision-log.md](decision-log.md), D26. Steps: `TODO.md ## Now`.
+[decision-log.md](decision-log.md), D26, and D61, which keeps the review as it is.
+Steps: `TODO.md ## Now`.
 
 ## Problem
 
@@ -50,14 +51,14 @@ The generic line 228 ("you MUST hand off…") stays. The new heading overrides i
 the other headings of `## Project Integration` do. The `## Discovered` entry about the
 size of the file covers the generic text.
 
-## Cost (estimates, and two measured reviews)
+## Cost (estimates, and three measured reviews)
 
 - Per session: 0 tokens. The skill is not in the skill list.
 - Per `/brainstorming` load: about 170 tokens for the new subsection, minus about 25
   for the deleted line.
 - Per review: about 1,450 tokens to read the archive skill (5,782 bytes), plus one
   helper at 15,000–30,000 tokens of start-up text, plus the epic file and the reply.
-  Measured so far: 30,961 and 105,775 tokens; see "Risks".
+  Measured so far: 30,961, 105,775 and 73,389 tokens; see "Risks".
 
 ## Ruled out
 
@@ -74,4 +75,20 @@ size of the file covers the generic text.
 - The helper cost was an estimate. First real review, 2026-10-03: 30,961 tokens for the
   helper (measured), just above the estimated 15,000–30,000. Second real review,
   2026-10-05: 105,775 tokens by the harness's count, in 2 tool uses and 764 seconds,
-  for an epic file of about 28,000 bytes.
+  for an epic file of about 28,000 bytes. A third measured review, 2026-10-05: 73,389
+  tokens by the harness's count, in 2 tool uses and 604 seconds, for this file at
+  8,227 bytes.
+
+## Considered and dropped: more helpers on request
+
+2026-10-05, D61. The owner asked for a number after "review it": `review it 2` would
+add a real helper as the Constraint Guardian, and `review it 3` a third one as the
+User Advocate. The owner dropped the idea after its review. The review stays as this
+file describes it.
+
+- Estimated cost, from the measured Skeptic helpers: `review it 2` about
+  62,000–212,000 tokens per review, `review it 3` about 93,000–318,000.
+- A cheaper form was offered and not taken either: one helper that plays several
+  roles, at an estimated 3,000–10,000 tokens per added role.
+- The review of the proposal: one Skeptic helper, 8 objections, proposed verdict
+  REVISE. The objections are in the decision log, under D61.

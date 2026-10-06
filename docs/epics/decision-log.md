@@ -471,3 +471,67 @@ by its number is written as the owner's decision and its entry leaves `## Discov
 a proposal the owner does not name stays in `## Discovered` with `[owner]`. The
 question keeps its wording, and the side file grows by about 35 tokens, read only in
 an auto run. Rejected: rewording the question alone; leaving the text as it is.
+
+## 2026-10-05 — More review helpers on request: considered, not built
+
+Epic: [design-review](design-review.md), "Considered and dropped: more helpers on
+request".
+
+Understanding summary:
+
+- The owner asked for a number after "review it": `review it 2` adds a real helper for
+  the next role, the Constraint Guardian, and `review it 3` one more, the User
+  Advocate.
+- The goal was the most confidence for the strongest designs. Plain "review it" was to
+  stay one Skeptic helper.
+- The agent refused the design for its token cost and offered one helper that plays
+  several roles. The owner chose real helpers, because the number is optional.
+- The owner asked for a review of the proposal, and after it kept the current
+  behavior. Nothing is built.
+
+Assumptions: none stand. The proposal's assumptions went with it.
+
+### D61 — The design review keeps its one Skeptic helper
+
+**Short:** The design review stays as D26 set it: "review it" starts one Skeptic
+helper, and the main agent plays the Constraint Guardian and the User Advocate; a
+number after "review it" is not built. The owner first chose one real helper per role,
+after the agent refused it for its token cost, and dropped it after the Skeptic review
+of the proposal (8 objections, proposed verdict REVISE). Rejected: one real helper per
+role on `review it 2` and `review it 3` (about 62,000–212,000 and 93,000–318,000
+tokens per review, estimated from the measured Skeptic helpers); one helper that plays
+several roles (an estimated 3,000–10,000 tokens per added role; the roles are less
+separate).
+
+The review, 2026-10-05: one Skeptic helper read `design-review.md` at 8,227 bytes. It
+cost 73,389 tokens by the harness's count, in 2 tool uses and 604 seconds; that cost
+is now in the cost and risk parts of the epic. Its objections follow, by role, with
+the verdict the agent proposed as Arbiter. None changed a text, because the owner
+dropped the proposal.
+
+Skeptic:
+
+1. On `review it 2` the text could be read as the Skeptic plus two more helpers —
+   accept.
+2. With a Guardian helper the main agent stopped playing the Guardian, though only it
+   knows the project rules — accept.
+3. "Exactly" was not defined for near forms such as "review it 3 please" or `review
+   it 4` — accept in part.
+4. "One round per request" could not be counted, and a failed helper was not covered —
+   accept.
+5. "The constraints I confirmed" gave the Guardian helper no rules to enforce — accept
+   in part.
+6. Only the Skeptic was named as a `Plan` helper, and the text did not put the
+   one-file limit into each prompt — accept.
+7. The third helper was not needed, and the record did not name the role behind an
+   objection — accept in part: the record by role, not the cut of the third helper.
+8. The rule for repeated objections was not in the text, and opposite objections were
+   not covered — accept in part: the rule for repeats.
+
+Constraint Guardian and User Advocate, played by the main agent:
+
+- The skill text would have grown by about 90–100 tokens per `/brainstorming` load
+  (estimate), not by 40.
+- `brainstorming-skill-merge.md` holds a copy of the section and would have needed a
+  note.
+- Three helpers could give the owner about 24 objections to judge.
