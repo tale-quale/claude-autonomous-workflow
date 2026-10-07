@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-10-07 — Four findings of the auto triage and the auto loop are fixed
+
+Decisions D70–D73; designs: `docs/epics/auto-triage.md` and `docs/epics/auto-loop.md`.
+
+- A run of `auto_loop.py` never overwrites the report of another run. A report file
+  whose name exists gets `-2`, `-3` and so on. `test_auto_loop.py` has 14 tests now.
+- The rules of an auto triage and of a design session say that the JSON reaches
+  `judge.py` by a pipe or a heredoc, never by `< file`. On the owner's PC `< file`
+  delivers 0 bytes.
+- The rules of a design session say that a decision that changes nothing gets no
+  review.
+- The docstring of `judge.py` names the real place of its design.
+
 ## 2026-10-07 — The auto loop: a script designs and builds in turn
 
 `skills/brainstorming/auto_loop.py` runs the owner's loop without him. Decisions D62,
