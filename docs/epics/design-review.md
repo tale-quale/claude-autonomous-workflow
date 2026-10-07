@@ -1,7 +1,8 @@
 # Design review on request
 
 Status: confirmed by the owner 2026-10-03. Decisions:
-[decision-log.md](decision-log.md), D26, and D61, which keeps the review as it is.
+[decision-log.md](decision-log.md), D26, D61, which keeps the review as it is, and D64,
+which lets an auto design session start the review; see the last part.
 Steps: `TODO.md ## Now`.
 
 ## Problem
@@ -51,14 +52,14 @@ The generic line 228 ("you MUST hand off…") stays. The new heading overrides i
 the other headings of `## Project Integration` do. The `## Discovered` entry about the
 size of the file covers the generic text.
 
-## Cost (estimates, and three measured reviews)
+## Cost (estimates, and four measured reviews)
 
 - Per session: 0 tokens. The skill is not in the skill list.
 - Per `/brainstorming` load: about 170 tokens for the new subsection, minus about 25
   for the deleted line.
 - Per review: about 1,450 tokens to read the archive skill (5,782 bytes), plus one
   helper at 15,000–30,000 tokens of start-up text, plus the epic file and the reply.
-  Measured so far: 30,961, 105,775 and 73,389 tokens; see "Risks".
+  Measured so far: 30,961, 105,775, 73,389 and 88,720 tokens; see "Risks".
 
 ## Ruled out
 
@@ -77,7 +78,8 @@ size of the file covers the generic text.
   2026-10-05: 105,775 tokens by the harness's count, in 2 tool uses and 764 seconds,
   for an epic file of about 28,000 bytes. A third measured review, 2026-10-05: 73,389
   tokens by the harness's count, in 2 tool uses and 604 seconds, for this file at
-  8,227 bytes.
+  8,227 bytes. A fourth, 2026-10-07: 88,720 tokens, in 2 tool uses and 563 seconds, for
+  `auto-loop.md` at about 38,000 bytes.
 
 ## Considered and dropped: more helpers on request
 
@@ -92,3 +94,10 @@ file describes it.
   roles, at an estimated 3,000–10,000 tokens per added role.
 - The review of the proposal: one Skeptic helper, 8 objections, proposed verdict
   REVISE. The objections are in the decision log, under D61.
+
+## Changed 2026-10-07: an auto design session starts the review itself
+
+D64. In a design session of the auto loop no owner is there. Jev's score, a changed
+decision or a phase starts the same review, and the session's verdict is final. The
+rules are in [auto-loop](auto-loop.md), "The review in a design session". Everywhere
+else this file holds: a review runs only when the owner asks.

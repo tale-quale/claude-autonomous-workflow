@@ -53,3 +53,16 @@ The model decides what is small and easy to undo; the owner decides the rest.
 
 **Done when:** an auto triage decides a light entry with no question to the owner, a
 heavy one always reaches him, and with no key or no network everything reaches him.
+
+## Phase 4 — The loop runs without the owner · planned
+
+A script designs and builds in turn. The owner is asked only for what git cannot undo,
+and he reads a new phase before it is built.
+
+- `auto_loop.py` runs build, triage, design and phase sessions in turn, each new and
+  headless; a design that spends money, reaches outside the project or loses data
+  waits as a draft, and Jev picks the designs that get the Skeptic review —
+  [auto-loop](docs/epics/auto-loop.md) · planned
+
+**Done when:** one run on a test project builds an open item and designs an `[owner]`
+entry with no question to the owner, and stops at its limit of sessions.

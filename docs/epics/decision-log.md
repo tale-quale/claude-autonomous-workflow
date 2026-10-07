@@ -131,6 +131,7 @@ Epic: [skill-finder](skill-finder.md)
 ### D26 — One Skeptic helper, on the owner's request only
 
 **Short:** A design review runs only on the owner's request: one read-only helper plays the Skeptic, the main agent plays the other roles. Rejected: the agent starts reviews alone (token cost in every session); all roles in the main agent (no real second opinion); four real helpers (60,000–120,000 tokens per review).
+Superseded by D64: only for auto design sessions, where Jev's score, a changed decision or a phase starts the review and the session's verdict is final; elsewhere a review still runs only on the owner's request.
 
 ## 2026-10-03 — One merged text for the brainstorming skill
 
@@ -364,6 +365,9 @@ decides and builds (no token gain, and nothing stops a build the owner would dro
 start after every `/goal` run (refused on token cost: an estimated 80,000–150,000
 units per run, work started on its own); a pass line fixed in the script (the owner
 wants to move it per run).
+Superseded by D62: only for the rejected run that decides and builds, which
+`auto_loop.py` now is on the owner's command; the auto triage itself still only
+decides.
 
 ### D49 — Jev sees only design entries; fix and drop are written at once
 
@@ -535,3 +539,157 @@ Constraint Guardian and User Advocate, played by the main agent:
 - `brainstorming-skill-merge.md` holds a copy of the section and would have needed a
   note.
 - Three helpers could give the owner about 24 objections to judge.
+
+## 2026-10-07 — The auto loop: design and build without the owner
+
+Epic: [auto-loop](auto-loop.md)
+
+Understanding summary:
+
+- The owner starts one script in a project. It runs his manual loop: a design session,
+  then `/goal` in a new session, then again.
+- Every step is a new headless session with an empty context, so no step pays for the
+  context of an earlier one.
+- The model decides alone what git can undo. A design waits as a draft when it spends
+  money, changes something that is not the project's own, or deletes or overwrites
+  data that git does not hold.
+- A complex design gets the review that exists, with one Skeptic helper. Jev's score
+  picks it, and the session's verdict is final.
+- With an empty queue the run designs the next phase and stops. The owner reads the
+  design before a new run builds it.
+- Success: `## Now` and the queue get worked off with no question to the owner, and a
+  step costs about what the same step costs by hand.
+- Not goals: a run without a limit of sessions, a run that starts by itself, a push.
+
+Assumptions:
+
+- A design that changes a recorded decision gets the review; it does not wait.
+- If Jev cannot be asked, the design waits as a draft.
+- The owner confirms a draft in a normal one-entry session. The entry's own sentence
+  sends that session to the draft file. Not tested.
+- Headless sessions may edit files and use the shell; no other tool that needs a
+  permission is allowed.
+- A build session runs without `OPENROUTER_API_KEY`: the key is Jev's.
+- The lines 0.70 and 0.6 rest on 39 test designs by one author.
+- Both `SKILL.md` files and the global `CLAUDE.md` stay unchanged.
+- The phase step, a triage inside the loop and a build that waits are not tested live.
+- Estimates, not measured: a design session at about 180,000 units, a phase session at
+  300,000–500,000.
+
+### D62 — A script runs the loop: one new headless session per step
+
+**Short:** `skills/brainstorming/auto_loop.py`, started by the owner in a terminal with
+a limit of sessions (4 without a number), runs one new headless session per step — a
+build while `## Now` holds open items, else an auto triage, else a design of one
+`[owner]` entry, else the next phase — and stops at the limit, at a failed session, at
+no progress, at a build that waits for the owner, after a phase session, or when only
+drafts are left; a build session has no time limit. This takes back the rejection in
+D48 of a run that decides and builds: the owner now asks for it. Rejected: one session
+for the whole loop (each call sends everything before it again); a helper per step
+(the main session grows, and a helper cannot start the Skeptic helper); a slash
+command that starts the script (an estimated 50,000 units per run for the start
+alone); a loop without a limit of sessions (refused on token cost: one command could
+spend a whole account limit on work the owner has not seen); a time limit of 240
+minutes for a build (the owner: no build limit).
+
+### D63 — A design session decides what git can undo; the rest waits as a draft
+
+**Short:** An auto design session asks nothing and decides every design choice —
+architecture, new tables, priorities, what the product does; a design waits for the
+owner as a draft file, with `[draft]` on its entry and no `## Now` item, when it
+spends real money, changes something that is not the project's own (settings, an
+environment variable, another repository, an installed program, a deployed service),
+or deletes or overwrites data that git does not hold. Rejected: everything decided (a
+revert brings back neither money nor data that git does not hold); a stop for every
+change of stored data (the owner: what was committed can be restored); a question to
+the owner where only he knows the answer (the session records an assumption instead).
+
+### D64 — Jev's `complex` score starts the review in a design session; the session's verdict is final
+
+**Short:** In an auto design session the review that exists — one Skeptic helper, the
+session as Constraint Guardian, User Advocate and Arbiter — starts when Jev's `complex`
+score is at or above the review line (0.70, or the number the owner gives), when the
+design changes a recorded decision, or when it designs a phase; the Arbiter's verdict
+is final, accepted objections are applied once, a changed design is checked once more,
+and REJECT leaves a draft. This changes D26 for auto design sessions only. Rejected:
+three real helpers, the full `multi-agent-brainstorming` skill (refused on token cost:
+93,000–318,000 tokens per review; the owner chose one helper); no review; a review of
+"nothing changes" decisions (the report shows them as `parked` instead).
+
+### D65 — With an empty queue the run designs the next phase and stops
+
+**Short:** When `## Now` and `## Discovered` are empty and no draft design waits, a
+phase session designs the first phase of `PLAN.md` that is not done, always with the
+review, and the run ends after it, so the owner reads the design before a new run
+builds it. Rejected: build the phase at once (a wrong phase design costs an estimated
+1–3 million units of builds before the owner sees it); no phases in the loop; a phase
+session while `[draft]` entries wait (the owner: the next phase only with an empty
+queue).
+
+### D66 — The rules of a design session live in a side file that the script's prompt names
+
+**Short:** `skills/brainstorming/auto-design.md` holds the rules, and the prompt that
+`auto_loop.py` writes names the file; both `SKILL.md` files and the global `CLAUDE.md`
+stay as they are, so no other session loads a word of it. Rejected: a sentence in
+`SKILL.md` (text in every brainstorming session for a prompt that a script writes);
+the rules inside the skill (about 900 tokens in every brainstorming session).
+
+### D67 — `judge.py` gets a design mode with three questions
+
+**Short:** `judge.py --design` answers `wait`, `review` or `plain` for one design: a
+true fact (`money`, `outside`, `lost`) or a call that breaks gives `wait`; otherwise
+Jev scores `complex`, `money` and `lost`, a `money` or `lost` score at or above 0.6
+gives `wait`, a phase or a changed decision gives `review`, and `complex` at or above
+the review line gives `review`; `design_cases.json` holds 35 cases for the live check.
+Rejected: the triage's questions `may` and `touch` (they score every heavy design
+alike); one question for "git cannot undo" (a Redis design scored 0.61–0.69 next to
+real loss at 0.74); a Jev question for `outside` (Jev cannot know what belongs to the
+project).
+
+### D68 — The review of the auto loop: REVISE, ten objections
+
+**Short:** After a Skeptic review the design changed: `outside` means what is not the
+project's own; the paragraph for Jev names every paid call, delete and outside change;
+a phase session starts only with an empty queue, and the script sees a waiting draft
+itself; a design that leaves its entry unchanged is skipped, and two in a row end the
+run; a design that the review changed is checked once more; "nothing changes" is
+reported as `parked`; a new untracked file fails a session; the time limits follow
+measured sessions and a build has none; the report ends with what waits for the owner.
+Rejected: a mark for an unread phase design (the owner's next run is his "go");
+another judge than the session in the review (it follows from a review without the
+owner); a measured basis for the default of 4 sessions (a default the owner overrides).
+
+The review, 2026-10-07: one Skeptic helper read `auto-loop.md` at about 38,000 bytes.
+It cost 88,720 tokens by the harness's count, in 2 tool uses and 563 seconds. The owner
+confirmed the verdicts below and changed one: a build gets no time limit.
+
+Skeptic:
+
+1. Jev reads one paragraph that the model wrote, and the two known misses are probes —
+   accept in part: the paragraph names every paid call, delete and outside change; the
+   rest stays a risk.
+2. `outside` had no definition for a database, an install or a deploy — accept.
+3. A phase draft had no mark, and the phase step ran while drafts waited — accept
+   both. An unread phase design has no mark — reject: the next run is the owner's "go".
+4. The build depended on `/goal` re-running a headless session, which was not proven —
+   solved by a measurement: it re-runs.
+5. One stuck entry blocked the entries behind it — accept: it is skipped, and two in a
+   row end the run. A build that waits blocks every new run — accept as a known limit.
+6. After a review changed a design, Jev was not asked again — accept. The session is
+   its own Arbiter — reject, noted as a risk. "Nothing changes" gets no review —
+   accept in part: reported as `parked`.
+7. The cost goal said "or less", against the cost table — accept: the wording, the
+   real cost of a draft, and the entry's sentence that points at the draft file.
+8. The checks looked at tracked files only — accept: a new untracked file fails a
+   session. A shell can change files that git ignores — accept as a risk.
+9. The time limits and the default of 4 sessions rested on nothing — accept for the
+   time limits, from measured sessions; the owner then took the build's limit away.
+   Reject for the default.
+10. Five points were left to the builder: the path of the skill file, two exit codes,
+    the order of entries without a phase number, `ok` against `ok 0.70`, 39 designs
+    against 35 — accept all.
+
+Constraint Guardian and User Advocate, played by the main agent:
+
+- Every headless session has a free shell, and nobody watches it — a risk in the epic.
+- After a run the owner must find what waits for him — the report ends with that list.
