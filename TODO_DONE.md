@@ -485,3 +485,12 @@ Search it by keyword and read only the matching item. Never read it whole.
   text and not the global `CLAUDE.md`: stop and report.
   **Done when:** every condition of part 5 holds.
 
+- [x] [phase 3] The docstring of `judge.py` names the real place of its design — D70
+  in `docs/epics/decision-log.md`. In `skills/brainstorming/judge.py`, replace the
+  docstring line `Design: ~/.claude/docs/epics/auto-triage.md.` with
+  `Design: docs/epics/auto-triage.md in the workflow repo.` Change nothing else, and
+  keep the file's line endings.
+  **Done when:** a search for `~/.claude/docs` in `skills/brainstorming/` finds
+  nothing, `python skills/brainstorming/test_judge.py` passes, and `git status --short`
+  shows no other changed file.
+

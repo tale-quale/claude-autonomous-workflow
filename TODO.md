@@ -2,15 +2,6 @@
 
 ## Now
 
-- [ ] [phase 3] The docstring of `judge.py` names the real place of its design — D70
-  in `docs/epics/decision-log.md`. In `skills/brainstorming/judge.py`, replace the
-  docstring line `Design: ~/.claude/docs/epics/auto-triage.md.` with
-  `Design: docs/epics/auto-triage.md in the workflow repo.` Change nothing else, and
-  keep the file's line endings.
-  **Done when:** a search for `~/.claude/docs` in `skills/brainstorming/` finds
-  nothing, `python skills/brainstorming/test_judge.py` passes, and `git status --short`
-  shows no other changed file.
-
 - [ ] [phase 3] The rules say how the JSON reaches `judge.py` — D71 in
   `docs/epics/decision-log.md`; it builds on D50 and D66. Designs:
   `docs/epics/auto-triage.md` and `docs/epics/auto-loop.md`. `judge.py` stays as it is.

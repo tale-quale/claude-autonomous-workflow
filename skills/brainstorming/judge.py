@@ -23,7 +23,7 @@ gives "wait"; "review" starts the design review.
 
 Exit codes: 0 the lines were printed; 1 the live check failed; 2 a bad pass or
 review line or bad input, and with --check or --cases also a missing key.
-Design: ~/.claude/docs/epics/auto-triage.md.
+Design: docs/epics/auto-triage.md in the workflow repo.
 The design mode: docs/epics/auto-loop.md in the workflow repo.
 """
 
