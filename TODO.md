@@ -2,32 +2,6 @@
 
 ## Now
 
-- [ ] [phase 3] The rules say how the JSON reaches `judge.py` — D71 in
-  `docs/epics/decision-log.md`; it builds on D50 and D66. Designs:
-  `docs/epics/auto-triage.md` and `docs/epics/auto-loop.md`. `judge.py` stays as it is.
-  1. In `skills/brainstorming/auto-triage.md`, step 4, replace `with a JSON list on
-     standard input, one object per proposal:` with this text, word for word:
-     `with a JSON list on standard input, by a pipe or a heredoc and never by `< file`, one object per proposal:`
-  2. In `skills/brainstorming/auto-design.md`, step 3, replace `with a JSON list of one
-     object on standard input:` with this text, word for word:
-     `with a JSON list of one object on standard input, by a pipe or a heredoc and never by `< file`:`
-  3. Bring the two copies in line: step 4 in the code block of
-     `docs/epics/auto-triage.md`, "The skill texts", and step 3 in
-     `docs/epics/auto-loop.md`, "The rules file". Each copy holds the same line as its
-     side file.
-  4. In `docs/epics/auto-triage.md`, "Edge cases", add one bullet with the measured
-     fact: on the owner's PC `python` is the pyenv-win batch shim, and `python judge.py
-     < file` delivers 0 bytes, so the script answers `bad input: not JSON` with exit
-     code 2; a pipe and a heredoc deliver the input. Measured 2026-10-07 in Git Bash
-     with a file of 669 bytes. Name D71.
-
-  Change nothing else in the four files, and keep their line endings. Run no headless
-  test: the change is rules text only.
-  **Done when:** steps 1 and 2 are the same line in a side file and in its copy; a
-  search for `never by` finds it in the four files; `python
-  skills/brainstorming/test_judge.py` and `python skills/brainstorming/test_auto_loop.py`
-  pass.
-
 - [ ] [phase 4] A run never overwrites the report of another run — D72 in
   `docs/epics/decision-log.md`; it builds on D69. Design: `docs/epics/auto-loop.md`,
   "The report".

@@ -5,7 +5,7 @@ The queue triage of the brainstorming skill, with these changes. Ask me nothing 
 1. Together with the reads of the triage's step 1, run `python "<this file's folder>/judge.py" --check [pass line]`. The pass line is the number I gave after `auto`; leave it out when I gave none. If the answer is not `ok`, repeat it to me and stop; write nothing.
 2. Take up to 10 entries with no `[owner]` mark, earliest phase first; `[design]` entries are taken too. Route each as the triage does: fix, drop or design. An entry that carries `[design]` stays a design entry. A fix with a "yes" fact (step 4) is a design entry.
 3. For each design entry that has a light decision — a fix, "nothing changes", or a choice whose other option is cheap to switch to later — write a proposal in one or two sentences: what you would do, and what you did not pick. A design entry with no light decision gets no proposal.
-4. Check all proposals in one call, from the project root: `python "<this file's folder>/judge.py" [pass line]`, with a JSON list on standard input, one object per proposal:
+4. Check all proposals in one call, from the project root: `python "<this file's folder>/judge.py" [pass line]`, with a JSON list on standard input, by a pipe or a heredoc and never by `< file`, one object per proposal:
    `{"entry": "<the entry's first words>", "decision": "<the proposal>", "data": false, "decisions": [], "outside": false}`
    - `entry` — enough of the entry's first words to name one entry.
    - `data` — true when the decision changes or deletes stored data, a database schema or a saved file format.

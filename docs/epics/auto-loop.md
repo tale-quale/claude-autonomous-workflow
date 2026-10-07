@@ -473,7 +473,7 @@ A brainstorming session with no owner in it: a script started it, and I am not h
    - With an entry: design that entry only.
    - With no entry: take the first phase of `PLAN.md` that is not done, and design what it still needs and no file in `docs/epics/` covers yet. If there is no such phase, go to step 7 with "nothing". Skip "Choosing project skills".
 2. Decide every design choice yourself. Where step 2 would ask me, take the option you would recommend and record it as an assumption. "Nothing changes" is a decision too; then record what is lost while the finding stays as it is.
-3. Check the design in one call, from the project root: `python "<this file's folder>/judge.py" --design [review line]`, with a JSON list of one object on standard input:
+3. Check the design in one call, from the project root: `python "<this file's folder>/judge.py" --design [review line]`, with a JSON list of one object on standard input, by a pipe or a heredoc and never by `< file`:
    `{"entry": "<the entry's first words>", "decision": "<the design in one paragraph: what is built, and what was not picked>", "money": false, "outside": false, "lost": false, "decisions": []}`
    For a phase, write `"phase": "<the first words of its heading>"` in place of `"entry"`. The paragraph names every paid call, every delete or overwrite of data and every change outside the project, in plain words.
    - `money` — true when building or running the design spends real money: many paid model calls, or a paid service. One test call does not count.
