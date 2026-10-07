@@ -1,7 +1,7 @@
 # The auto loop: design and build without the owner
 
 Status: confirmed by the owner 2026-10-07, after a review (D68). Built 2026-10-07; the
-live run of "Checks", part 5, is still open.
+live run of "Checks", part 5, passed the same day.
 
 Decisions: D62–D69 in [decision-log.md](decision-log.md). D62 takes back one rejection
 of D48. D64 changes D26 for auto design sessions only. This design builds on
@@ -719,7 +719,9 @@ Estimates, except where it says measured.
   check.
 - The review: the helper cost 30,961, 105,775 and 73,389 tokens in three measured
   reviews; the session's own turns add an estimated 30,000–50,000 units.
-- No auto design session is measured yet. The live run measures one.
+- The first measured auto design session, in the live run on the toy project: 142,909
+  units and $0.63. It parked its entry, and it ran the review with one helper, because
+  the review line was 0.01. The build session of that run: 66,248 units and $0.25.
 - A run of 4 sessions: about 0.7–1.5 million units.
 - MeshBowl's queue of 2026-10-07: one triage and five designs, each followed by a
   build, an estimated 3 million units.
@@ -838,6 +840,47 @@ The units of session 2 go into "Cost": it is the first measured auto design sess
 A session that reports the account's limit ends the test as failed, not as a result.
 If session 2 asks a question or refuses to decide, the test fails: `/goal` stops and
 reports. It adds no text to the global `CLAUDE.md`.
+
+**Result, 2026-10-07: every condition held.** One run, exit code 0, no second run.
+
+```
+1 build   ok: 1 item closed                              $0.25  66,248 units
+2 design  parked: [phase 1] `main.py` holds the greeting  $0.63  142,909 units
+  AUTO DESIGN parked D2: `main.py` stays as it is and the phase 2 design shapes it; meanwhile phase 2 must rewrite the one line itself, and no test checks that rewrite.
+stopped: the limit of 2 sessions
+next: phase
+total: 2 sessions, $0.88, 209,157 units
+what the run did:
+1 build   ok: 1 item closed                              $0.25  66,248 units
+    commit fa09dbe Fix the command name in the README
+    closed [phase 1] The README names the right command \u2014 D1 in
+2 design  parked: [phase 1] `main.py` holds the greeting  $0.63  142,909 units
+    commit f01ec41 Auto design D2: the main.py structure finding changes nothing now
+    decision D2 \u2014 The finding about the structure of main.py changes nothing now
+git log 4b091be..f01ec41
+ 7 files changed, 115 insertions(+), 9 deletions(-)
+saved: C:\Users\taleq\.claude\auto-loop-reports\toy-20261007-1602.txt
+```
+
+- The report: two session lines, the stop reason, the next step and the totals. Held.
+- The summary: session 1 lists its commit and its closed item, and the saved file
+  exists and holds the same lines. Held.
+- Session 1: `README.md` holds `python`, the item is in `TODO_DONE.md`, and `git log`
+  shows the commit. Held.
+- Session 2 asked nothing, and its reply ends with the `AUTO DESIGN` line. Held, read
+  from the session's transcript with a script.
+- It says `parked`: the entry is gone, the log holds D2, and `## Now` is empty. Held.
+- `main.py` is unchanged. Held.
+- The cost: session 1 $0.25 and 66,248 units; session 2 $0.63 and 142,909 units; the
+  run $0.88 and 209,157 units, under the expected 250,000–450,000.
+- Session 2 got `review 0.14` from `judge.py` at the review line 0.01, started one
+  helper and wrote the objections into the log. D2 starts with "Decided by the model
+  (review 0.14)", and `docs/epics/main-structure.md` holds `Status: decided by the
+  model, 2026-10-07.`
+- The toy project differed from auto-triage's Part 4 in two lines, so that the build
+  finds nothing else and the entry's "phase 2" exists: its README says ``It prints
+  `Hello`.``, and its `PLAN.md` has a second phase, "A second language", with one line.
+- The toy project lies in the temp folder, `auto-loop-live/toy`.
 
 ### Not checked by a test
 

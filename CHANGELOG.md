@@ -3,8 +3,13 @@
 ## 2026-10-07 — The auto loop: a script designs and builds in turn
 
 `skills/brainstorming/auto_loop.py` runs the owner's loop without him. Decisions D62,
-D65, D66, D68 and D69; design: `docs/epics/auto-loop.md`. The live run of part 5 is
-still open.
+D65, D66, D68 and D69; design: `docs/epics/auto-loop.md`.
+
+- Measured: the live run on a toy project passed, and every condition of part 5 held.
+  A build session closed the open item, and a design session decided the `[owner]`
+  entry with no question; it parked it, after a review. The run stopped at its limit
+  of 2 sessions. It cost $0.88 and 209,157 units: 66,248 for the build and 142,909 for
+  the design.
 
 - The script starts one new headless session per step: a build while `## Now` holds an
   open item, else an auto triage, else the design of one `[owner]` entry, else the

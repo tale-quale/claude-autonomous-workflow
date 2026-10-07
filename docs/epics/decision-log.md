@@ -496,38 +496,6 @@ separate).
 
 Epic: [auto-loop](auto-loop.md)
 
-Understanding summary:
-
-- The owner starts one script in a project. It runs his manual loop: a design session,
-  then `/goal` in a new session, then again.
-- Every step is a new headless session with an empty context, so no step pays for the
-  context of an earlier one.
-- The model decides alone what git can undo. A design waits as a draft when it spends
-  money, changes something that is not the project's own, or deletes or overwrites
-  data that git does not hold.
-- A complex design gets the review that exists, with one Skeptic helper. Jev's score
-  picks it, and the session's verdict is final.
-- With an empty queue the run designs the next phase and stops. The owner reads the
-  design before a new run builds it.
-- Success: `## Now` and the queue get worked off with no question to the owner, and a
-  step costs about what the same step costs by hand.
-- Not goals: a run without a limit of sessions, a run that starts by itself, a push.
-
-Assumptions:
-
-- A design that changes a recorded decision gets the review; it does not wait.
-- If Jev cannot be asked, the design waits as a draft.
-- The owner confirms a draft in a normal one-entry session. The entry's own sentence
-  sends that session to the draft file. Not tested.
-- Headless sessions may edit files and use the shell; no other tool that needs a
-  permission is allowed.
-- A build session runs without `OPENROUTER_API_KEY`: the key is Jev's.
-- The lines 0.70 and 0.6 rest on 39 test designs by one author.
-- Both `SKILL.md` files and the global `CLAUDE.md` stay unchanged.
-- The phase step, a triage inside the loop and a build that waits are not tested live.
-- Estimates, not measured: a design session at about 180,000 units, a phase session at
-  300,000–500,000.
-
 ### D62 — A script runs the loop: one new headless session per step
 
 **Short:** `skills/brainstorming/auto_loop.py`, started by the owner in a terminal with
@@ -610,41 +578,6 @@ measured sessions and a build has none; the report ends with what waits for the 
 Rejected: a mark for an unread phase design (the owner's next run is his "go");
 another judge than the session in the review (it follows from a review without the
 owner); a measured basis for the default of 4 sessions (a default the owner overrides).
-
-The review, 2026-10-07: one Skeptic helper read `auto-loop.md` at about 38,000 bytes.
-It cost 88,720 tokens by the harness's count, in 2 tool uses and 563 seconds. The owner
-confirmed the verdicts below and changed one: a build gets no time limit.
-
-Skeptic:
-
-1. Jev reads one paragraph that the model wrote, and the two known misses are probes —
-   accept in part: the paragraph names every paid call, delete and outside change; the
-   rest stays a risk.
-2. `outside` had no definition for a database, an install or a deploy — accept.
-3. A phase draft had no mark, and the phase step ran while drafts waited — accept
-   both. An unread phase design has no mark — reject: the next run is the owner's "go".
-4. The build depended on `/goal` re-running a headless session, which was not proven —
-   solved by a measurement: it re-runs.
-5. One stuck entry blocked the entries behind it — accept: it is skipped, and two in a
-   row end the run. A build that waits blocks every new run — accept as a known limit.
-6. After a review changed a design, Jev was not asked again — accept. The session is
-   its own Arbiter — reject, noted as a risk. "Nothing changes" gets no review —
-   accept in part: reported as `parked`.
-7. The cost goal said "or less", against the cost table — accept: the wording, the
-   real cost of a draft, and the entry's sentence that points at the draft file.
-8. The checks looked at tracked files only — accept: a new untracked file fails a
-   session. A shell can change files that git ignores — accept as a risk.
-9. The time limits and the default of 4 sessions rested on nothing — accept for the
-   time limits, from measured sessions; the owner then took the build's limit away.
-   Reject for the default.
-10. Five points were left to the builder: the path of the skill file, two exit codes,
-    the order of entries without a phase number, `ok` against `ok 0.70`, 39 designs
-    against 35 — accept all.
-
-Constraint Guardian and User Advocate, played by the main agent:
-
-- Every headless session has a free shell, and nobody watches it — a risk in the epic.
-- After a run the owner must find what waits for him — the report ends with that list.
 
 ### D69 — A run ends with a summary that the script writes
 

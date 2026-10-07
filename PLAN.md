@@ -62,7 +62,7 @@ and he reads a new phase before it is built.
 - `auto_loop.py` runs build, triage, design and phase sessions in turn, each new and
   headless; a design that spends money, reaches outside the project or loses data
   waits as a draft, and Jev picks the designs that get the Skeptic review —
-  [auto-loop](docs/epics/auto-loop.md) · planned
+  [auto-loop](docs/epics/auto-loop.md) · done 2026-10-07
 
 **Done when:** one run on a test project builds an open item and designs an `[owner]`
 entry with no question to the owner, and stops at its limit of sessions.

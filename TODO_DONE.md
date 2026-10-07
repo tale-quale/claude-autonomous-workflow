@@ -468,3 +468,20 @@ Search it by keyword and read only the matching item. Never read it whole.
   tests of part 3; the text checks of part 4 pass; and `python
   skills/brainstorming/auto_loop.py 0` prints one line, exits with code 2 and starts
   no session.
+- [x] [phase 4] The live run of the auto loop — D62–D69 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop.md`, "Checks", part 5.
+  After the loop script item. It needs the user variable `OPENROUTER_API_KEY`.
+  Expected cost: one run with 2 headless sessions, 250,000–450,000 units; one more run
+  only for a permission problem, as on 2026-10-05.
+  1. Build the toy project of part 5 in the scratch directory.
+  2. From the root of the toy project, run this repo's
+     `skills/brainstorming/auto_loop.py` with `2 --review 0.01`, and save the output
+     to a file. Check that file with `grep`; never read a session's output whole.
+     Stop at once if a session reports the account's limit, and count it as failed.
+  3. Write the result into the design, under part 5: the report lines, the cost of
+     each session, and which conditions held. Put the units of session 2 into "Cost".
+  4. In `PLAN.md` mark the phase 4 line done when every condition held.
+  If session 2 asks a question or refuses to decide, change no rules file, no skill
+  text and not the global `CLAUDE.md`: stop and report.
+  **Done when:** every condition of part 5 holds.
+
