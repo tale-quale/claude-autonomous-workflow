@@ -8,7 +8,7 @@ Decisions and their reasons live in `docs/epics/decision-log.md`. This file is t
 
 ---
 
-## Phase 1 — Lean workflow files · in progress
+## Phase 1 — Lean workflow files · done 2026-10-07
 
 Agents read only what the current step needs.
 
@@ -43,7 +43,7 @@ sessions get smaller.
 **Done when:** a new `/goal` session starts at least 6,000 tokens smaller, and
 `/brainstorming triage` passes its test session.
 
-## Phase 3 — Fewer stops for the owner · planned
+## Phase 3 — Fewer stops for the owner · done 2026-10-05
 
 The model decides what is small and easy to undo; the owner decides the rest.
 
@@ -54,7 +54,7 @@ The model decides what is small and easy to undo; the owner decides the rest.
 **Done when:** an auto triage decides a light entry with no question to the owner, a
 heavy one always reaches him, and with no key or no network everything reaches him.
 
-## Phase 4 — The loop runs without the owner · planned
+## Phase 4 — The loop runs without the owner · done 2026-10-07
 
 A script designs and builds in turn. The owner is asked only for what git cannot undo,
 and he reads a new phase before it is built.
