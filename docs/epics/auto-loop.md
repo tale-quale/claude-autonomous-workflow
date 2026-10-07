@@ -168,7 +168,8 @@ for that range. With no commit in the run, one line says so.
   session and compares them. A kind with nothing to list is left out.
 - The file is `<home>/.claude/auto-loop-reports/<project folder>-<YYYYMMDD-HHMM>.txt`,
   in UTF-8. It holds every line the run printed. It lies outside the project, so git
-  does not see it.
+  does not see it. A name that exists gets `-2` before `.txt`, then `-3`, and so on, so
+  a run never overwrites the report of another run (D72).
 - The last line of a run is `saved: <path>`. If the file cannot be written, the script
   says so, and the exit code stays as it was.
 - A run that a start check stopped writes no file.
@@ -577,7 +578,8 @@ The build filled these in. None changes a rule above.
 - In `waits for you:` a draft file that no `[draft]` entry names is a `phase draft`.
 - In the summary a `new entry` shows its first 12 words with its marks. A draft keeps
   its entry, so it is no new entry.
-- The time in the name of the report file is the start of the run.
+- The time in the name of the report file is the start of the run. A name that exists
+  gets `-2`, `-3` and so on (D72).
 - A dry run with real git and a stand-in for `claude` passed, at no token: two
   sessions, the report, the saved file, and a session stopped at its time limit
   together with a process it had started.

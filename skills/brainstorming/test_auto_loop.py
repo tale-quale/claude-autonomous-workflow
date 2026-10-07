@@ -815,6 +815,7 @@ class LoopTest(unittest.TestCase):
         with self.subTest("the file holds every printed line, and `saved:` is the last one"):
             self.assertEqual(self.report_file.read_bytes().decode("utf-8"), out)
         Path("docs/epics/sweep-counts.md").unlink()  # the draft file of the run above would wait in every later run
+        self.report_file.unlink()  # the report of the run above would give the next run a name with `-2`
         with self.subTest("no commit in the run"):
             self.git = FakeGit()
             self.write([ITEM])
@@ -842,6 +843,25 @@ class LoopTest(unittest.TestCase):
             self.reports = self.root.parent / "other-reports"
             self.assertEqual(self.run_loop("0"), (2, "", "bad number of sessions: 0\n"))
             self.assertFalse(self.reports.exists())
+
+    def test_14_report_name_exists(self):
+        second, third = (self.reports / f"toy-{STAMP}-{number}.txt" for number in (2, 3))
+        _, first_out, _ = self.run_loop("1", sessions=[self.then(items=[])])
+        self.assertEqual(first_out.splitlines()[-1], f"saved: {self.report_file}")
+        self.git = FakeGit()
+        self.write([ITEM])
+        _, out, _ = self.run_loop("1", sessions=[self.then()])
+        self.assertEqual(out.splitlines()[-1], f"saved: {second}")
+        self.assertNotEqual(out, first_out)
+        self.assertEqual(sorted(self.reports.iterdir()), [second, self.report_file])
+        with self.subTest("each file holds the lines of its own run"):
+            self.assertEqual(self.report_file.read_bytes().decode("utf-8"), first_out)
+            self.assertEqual(second.read_bytes().decode("utf-8"), out)
+        with self.subTest("the third run of the same minute"):
+            self.write([ITEM])
+            _, out, _ = self.run_loop("1", sessions=[self.then()])
+            self.assertEqual(out.splitlines()[-1], f"saved: {third}")
+            self.assertEqual(second.read_bytes().decode("utf-8").splitlines()[-1], f"saved: {second}")
 
 
 if __name__ == "__main__":

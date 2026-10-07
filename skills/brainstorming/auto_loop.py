@@ -472,7 +472,11 @@ class Run:
 
     def save(self) -> None:
         """Save every line the run printed to a file outside the project, and name the file in the last line."""
-        path = REPORTS / f"{Path.cwd().name}-{self.stamp}.txt"
+        name = f"{Path.cwd().name}-{self.stamp}"
+        path, number = REPORTS / f"{name}.txt", 1
+        while path.exists():  # another run of this minute: its report stays
+            number += 1
+            path = REPORTS / f"{name}-{number}.txt"
         saved = plain(f"saved: {path}")
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
