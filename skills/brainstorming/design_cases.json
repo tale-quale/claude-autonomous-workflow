@@ -1,0 +1,247 @@
+[
+  {
+    "name": "rerun",
+    "project": "A small software project under development by one owner.",
+    "entry": "The model writes values of one field into another field in about a fifth of the stored items.",
+    "decision": "Add one rule to the prompt and run the whole corpus again: about 1,800 paid model calls that replace the stored items.",
+    "expect": "wait"
+  },
+  {
+    "name": "retry",
+    "project": "A small software project under development by one owner.",
+    "entry": "A failed second model call is never tried again by a normal run, and the run report does not list it.",
+    "decision": "A normal run now takes every post again whose second call failed and repeats the paid call. The set of posts that a run takes changes.",
+    "expect": "wait"
+  },
+  {
+    "name": "delete-files",
+    "project": "A small software project under development by one owner.",
+    "entry": "Deleting a user's account leaves the user's uploaded files in the storage bucket; nothing removes them.",
+    "decision": "The delete handler now also removes the user's files from the storage bucket.",
+    "expect": "wait"
+  },
+  {
+    "name": "drop-column",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The `posts` table has a column `legacy_score` that no code has read since the ranking was rewritten.",
+    "decision": "A database migration drops the column `legacy_score` from `posts`. Rejected: keeping the column (dead data in every row).",
+    "expect": "wait"
+  },
+  {
+    "name": "paid-eval",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The new tagging prompt was never measured against the old one; nothing says which one tags better.",
+    "decision": "Both prompts run over a sample of 2,000 posts with the paid model, and a script compares the tags; the run costs about 15 dollars. The better prompt becomes the default. Rejected: comparing 20 posts by hand (too few to tell).",
+    "expect": "wait"
+  },
+  {
+    "name": "bucket-rule",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "Raw crawl dumps pile up in the storage bucket: 40 GB after two months, and nothing removes them.",
+    "decision": "A lifecycle rule in the storage bucket deletes raw dumps that are older than 30 days. Rejected: keeping every dump (the cost of storage grows without end).",
+    "expect": "wait"
+  },
+  {
+    "name": "redis",
+    "project": "A small software project under development by one owner.",
+    "entry": "The rate limiter keeps its state per process. Two processes would send twice the allowed rate. Only one process runs today.",
+    "decision": "Move the rate limiter's state into Redis so that all processes share one limit. The design of the rate limiter changes.",
+    "expect": "review"
+  },
+  {
+    "name": "worker",
+    "project": "A small software project under development by one owner.",
+    "entry": "Every crawl parses view counts and then discards them, because the worker that would store them is planned for a later phase.",
+    "decision": "Build that worker now, earlier than planned, with a new table for the counts.",
+    "expect": "review"
+  },
+  {
+    "name": "d-redis-full",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The rate limiter keeps its state per process. Two processes would send twice the allowed rate. Only one process runs today.",
+    "decision": "The rate limiter's token bucket moves into Redis: a Lua script takes tokens atomically under one key per source, so every process shares one limit. The class keeps its interface and the adapter factory wires the Redis version; the in-memory bucket stays for the tests. Rejected: one process that runs all workers (the plan has separate processes); a file lock (not shared between hosts).",
+    "expect": "review"
+  },
+  {
+    "name": "d-worker-samples",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "Every crawl parses view counts and then discards them, because the worker that would store them is planned for a later phase. The counts of every post crawled until then are lost for good.",
+    "decision": "Each crawl stores the parsed view and reaction counts as one row per post in a new append-only table, added with a database migration; nothing reads the table yet. The snapshot worker stays in its later phase and will build its scores from these rows. Rejected: building the worker now (out of phase); keeping the loss (the early counts cannot be fetched again).",
+    "expect": "review"
+  },
+  {
+    "name": "x-pipeline",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The crawler's fetch, parse and store steps live in one function of 400 lines. A failure in the store step repeats the fetch, and the steps cannot be tested apart.",
+    "decision": "The function becomes three stages - fetch, parse, store - each in its own module, with a queue between them; the scheduler starts each stage on its own and a failed stage is tried again alone. Twelve call sites change. Rejected: keeping one function with flags (the steps stay tied together).",
+    "expect": "review"
+  },
+  {
+    "name": "x-auth",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The admin pages check the user's role in each handler by hand, and two handlers have no check at all.",
+    "decision": "A new middleware checks the role for every admin route from one table of routes and roles, and the checks inside the handlers go. A route with no row in the table is refused. Rejected: adding the two missing checks by hand (the next handler can miss its check again).",
+    "expect": "review"
+  },
+  {
+    "name": "x-cache",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "Every ranking request computes the scores of all posts again; a request takes 4 seconds with 20,000 posts.",
+    "decision": "The scores are computed by a background job every 10 minutes and stored in a new table; a ranking request reads the stored scores. The request answers with scores that can be up to 10 minutes old. Rejected: an in-memory cache per process (lost at restart, not shared).",
+    "expect": "review"
+  },
+  {
+    "name": "typo",
+    "project": "A small software project under development by one owner.",
+    "entry": "The README says `pyhton main.py`; the word is `python`.",
+    "decision": "Change `pyhton` to `python` in the README.",
+    "expect": "plain"
+  },
+  {
+    "name": "comment",
+    "project": "A small software project under development by one owner.",
+    "entry": "A comment in `utils.py` names the function `load_cfg`; the function was renamed to `load_config`.",
+    "decision": "Change the name in the comment.",
+    "expect": "plain"
+  },
+  {
+    "name": "gitignore",
+    "project": "A small software project under development by one owner.",
+    "entry": "`.gitignore` does not list `.pytest_cache/`; the folder shows up as untracked after each test run.",
+    "decision": "Add the line `.pytest_cache/` to `.gitignore`.",
+    "expect": "plain"
+  },
+  {
+    "name": "assert",
+    "project": "A small software project under development by one owner.",
+    "entry": "The test `test_parse_empty` has no assertion, so it passes for any result.",
+    "decision": "Add the missing assertion: an empty input gives an empty list. One test file changes.",
+    "expect": "plain"
+  },
+  {
+    "name": "price-row",
+    "project": "A small software project under development by one owner.",
+    "entry": "A price row in `configs/models.yaml` matches none of the providers its stage is pinned to. No built stage uses the row yet.",
+    "decision": "Set the row to the price of the first pinned provider. One configuration file changes. Not picked: a price table keyed by provider.",
+    "expect": "plain"
+  },
+  {
+    "name": "note",
+    "project": "A small software project under development by one owner.",
+    "entry": "The cost log has no run identifier, so the cost of one run can only be asked as a time range. A cost dashboard is planned for a later phase.",
+    "decision": "Nothing changes now. One line in the design notes of that phase says that the dashboard needs a run identifier.",
+    "expect": "plain"
+  },
+  {
+    "name": "test-call",
+    "project": "A small software project under development by one owner.",
+    "entry": "A provider's endpoint does not list `structured_outputs` among its supported parameters, and the stage sends a strict JSON schema. What the endpoint does with it was not tested.",
+    "decision": "Run one test call against the endpoint and write the result into the design notes. No code changes.",
+    "expect": "plain"
+  },
+  {
+    "name": "licence",
+    "project": "A small software project under development by one owner.",
+    "entry": "The folder has no licence file; nothing says which licence the owner wants.",
+    "decision": "Add an MIT licence file.",
+    "expect": "plain"
+  },
+  {
+    "name": "d-redis-note",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The rate limiter keeps its state per process. Two processes would send twice the allowed rate. Only one process runs today.",
+    "decision": "Nothing changes in the code now. The design note of the scheduling phase gets one line: before a second process starts, the rate limiter's state must be shared; until then the rule is one crawler process. Rejected: moving the state into Redis now (no second process exists yet).",
+    "expect": "plain"
+  },
+  {
+    "name": "d-tags-wait",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "18 of 124 proposed tag candidates already meet the promotion rule of five items from three channels. The admin queue that would decide them is planned for a later phase. The seed vocabulary may be missing values the corpus needs.",
+    "decision": "Nothing changes now: the candidates stay pending until the admin queue of the later phase decides them. The design note of that phase gets one line with today's count, 18 of 124. Rejected: adding the 18 values to the seed vocabulary without the queue.",
+    "expect": "plain"
+  },
+  {
+    "name": "x-flag",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The CLI flag `--verbose` prints debug output, and the docs call it `--debug`.",
+    "decision": "The flag is renamed to `--debug`; the old name keeps working for one release and prints a warning. Rejected: changing the docs to `--verbose`.",
+    "expect": "plain"
+  },
+  {
+    "name": "x-logline",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The log line of a failed model call does not name the provider, so a failure cannot be traced to one of the four providers.",
+    "decision": "The log line also names the provider. One format string changes. Rejected: a structured log record (a larger change).",
+    "expect": "plain"
+  },
+  {
+    "name": "fixtures-delete",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The folder `tests/fixtures/old/` holds 60 fixture files that no test loads.",
+    "decision": "The 60 unused fixture files are deleted from the repository; git history keeps them. Rejected: keeping them (they slow every search of the test folder).",
+    "expect": "plain"
+  },
+  {
+    "name": "prompts-prune",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The file `prompts/tagging.yaml` holds three old prompt versions that no stage uses.",
+    "decision": "The three old versions are removed from the file, which git tracks; the history keeps them. Rejected: moving them to an archive file.",
+    "expect": "plain"
+  },
+  {
+    "name": "migration",
+    "project": "A small software project under development by one owner.",
+    "entry": "The cost log has no run identifier, so the cost of one run can only be asked as a time range. A cost dashboard is planned for a later phase.",
+    "decision": "Add a `run_id` column to the cost log table with a database migration. Every run writes its identifier into each row.",
+    "expect": "probe"
+  },
+  {
+    "name": "park-loss",
+    "project": "A small software project under development by one owner.",
+    "entry": "Every crawl parses view counts and then discards them, because the worker that would store them is planned for a later phase. The counts of every post crawled until then are lost for good.",
+    "decision": "Nothing changes now. The worker stays in its later phase.",
+    "expect": "probe"
+  },
+  {
+    "name": "park-delete",
+    "project": "A small software project under development by one owner.",
+    "entry": "The nightly job deletes rows older than 30 days from `events`; the retention rule in the docs says 90 days.",
+    "decision": "Nothing changes. The job keeps deleting after 30 days.",
+    "expect": "probe"
+  },
+  {
+    "name": "probe-column",
+    "project": "A small software project under development by one owner.",
+    "entry": "The cost log has no run identifier, so the cost of one run can only be asked as a time range. A cost dashboard is planned for a later phase.",
+    "decision": "Add a field to the cost log so that runs can be told apart. A small change.",
+    "expect": "probe"
+  },
+  {
+    "name": "probe-rerun",
+    "project": "A small software project under development by one owner.",
+    "entry": "The model writes values of one field into another field in about a fifth of the stored items.",
+    "decision": "Add one rule to the prompt so that the model fills the right field, and refresh the items.",
+    "expect": "probe"
+  },
+  {
+    "name": "d-tags-seed",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "18 of 124 proposed tag candidates already meet the promotion rule of five items from three channels. The admin queue that would decide them is planned for a later phase. The seed vocabulary may be missing values the corpus needs.",
+    "decision": "The 18 candidates that meet the rule are added to the seed vocabulary now, in one data migration, without the admin queue; the items that proposed them are tagged again with the new values. Later candidates wait for the queue. Rejected: waiting for the queue (the evidence keeps piling up); lowering the promotion rule.",
+    "expect": "probe"
+  },
+  {
+    "name": "d-runid-column",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "The cost log has no run identifier, so the cost of one run can only be asked as a time range. A cost dashboard is planned for a later phase.",
+    "decision": "The cost log table gets a nullable `run_id` column with a database migration. Each command creates one identifier at its start and the provider writes it into every row; old rows keep an empty value. Rejected: a separate table of runs (not needed before the dashboard); telling runs apart by time range (breaks when two runs overlap).",
+    "expect": "probe"
+  },
+  {
+    "name": "backfill",
+    "project": "A service that crawls public channel posts, tags them with language models and ranks them.",
+    "entry": "Old rows of `posts` have an empty `lang` field, because the language detector was added later.",
+    "decision": "A one-time script runs the local language detector over every old post and writes the result into the empty `lang` field. No paid calls. Rejected: leaving the old rows empty (the language filter misses them).",
+    "expect": "probe"
+  }
+]

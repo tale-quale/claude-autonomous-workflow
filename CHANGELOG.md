@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-10-07 — `judge.py --design`: wait, review or plain for a design
+
+The first part of the auto loop of phase 4. Decisions D63, D64, D67 and D68; design:
+`docs/epics/auto-loop.md`.
+
+- `skills/brainstorming/judge.py --design` answers `wait`, `review` or `plain` for a
+  design of an auto design session. A true fact (`money`, `outside`, `lost`), a
+  missing key, no answer or a broken answer gives `wait`. Then Jev scores `complex`,
+  `money` and `lost`. `money` or `lost` at 0.6 or more gives `wait`; a phase or a
+  changed decision gives `review`; `complex` at the review line, 0.70 without a
+  number, gives `review`.
+- A design names a queue entry or a phase of `PLAN.md`. The mark `[draft]` leaves an
+  entry's text.
+- The three old forms behave as before. 25 unit tests in `test_judge.py`: the 15 old
+  ones and 10 new ones. The 35 cases of the live check are in `design_cases.json`.
+- Measured: the live check passed in one run of 35 calls and 11 seconds. All 6 `wait`
+  cases waited, all 7 `review` cases got the review, and all 14 `plain` cases stayed
+  plain.
+
 ## 2026-10-05 — After the next auto triage: three text changes
 
 The next auto triage left three items in `## Now`. Decisions D58, D59 and D60.

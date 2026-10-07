@@ -2,25 +2,6 @@
 
 ## Now
 
-- [ ] [phase 4] The design mode of `judge.py` — D63, D64, D67, D68 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop.md`, "The check: the
-  design mode of `judge.py`" and "Checks", parts 1 and 2. Build exactly what it says;
-  every choice is made there.
-  1. In `skills/brainstorming/judge.py`, add the three forms with `--design`: the
-     input with `entry` or `phase`, the request with the three questions and no
-     `policy`, the rule with `WAIT_LIMIT = 0.6` and `DEFAULT_REVIEW = 0.70`, and the
-     output. The mark `[draft]` leaves an entry's text. The three old forms keep their
-     behavior. LF, standard library only.
-  2. Write `skills/brainstorming/design_cases.json`: the 35 cases of "The live check".
-     18 take their texts from `judge_cases.json`; 17 are in the design, word for word.
-  3. Add the 10 tests of part 1 to `skills/brainstorming/test_judge.py`.
-  4. Run the live check of part 2 once. It needs the user variable
-     `OPENROUTER_API_KEY`. Without the key, do not tick this item: report that it
-     waits for the owner to set the variable. If the check fails, change no case, no
-     question and no limit: stop and report the lines.
-  **Done when:** `python skills/brainstorming/test_judge.py` passes with the old and
-  the new tests, and the live check of part 2 exits with code 0. Its lines go into the
-  design, under "Measured".
 - [ ] [phase 4] The loop script and the rules file — D62, D65, D66, D68, D69 in
   `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop.md`, "How a run works",
   "The four sessions", "The rules file", "The script" and "Checks", parts 3 and 4.
@@ -56,3 +37,12 @@
   **Done when:** every condition of part 5 holds.
 
 ## Discovered
+
+- [phase 3] The docstring of `judge.py` names its design at
+  `~/.claude/docs/epics/auto-triage.md` — skills/brainstorming/judge.py, the line
+  "Design:". The folder `~/.claude/docs/epics` does not exist; the file lies in
+  `docs/epics/` of the workflow repo. Seen while adding the design mode.
+- [phase 3] `python judge.py < file` gives the script an empty standard input on this
+  PC, and it answers `bad input: not JSON` with exit code 2. `python` is the pyenv-win
+  batch shim; a pipe and a heredoc deliver the input, and so does `python.exe` called
+  directly. Measured 2026-10-07 in Git Bash with a file of 669 bytes: 0 bytes arrived.

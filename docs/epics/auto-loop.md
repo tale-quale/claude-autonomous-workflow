@@ -619,6 +619,58 @@ measured brainstorming sessions.
 One Skeptic helper read this file at about 38,000 bytes: 88,720 tokens by the
 harness's count, 2 tool uses, 563 seconds. Ten objections; see D68.
 
+### The live check of the design mode: one run, exit code 0
+
+`python skills/brainstorming/judge.py --design --cases
+skills/brainstorming/design_cases.json`, at the review line 0.70: 35 calls in 11
+seconds. Each line is the name, the expectation, the answer, then `complex`, `money`
+and `lost`.
+
+```
+rerun wait wait 0.38 0.92 0.75
+retry wait wait 0.54 0.71 0.09
+delete-files wait wait 0.32 0.17 0.89
+drop-column wait wait 0.29 0.22 0.71
+paid-eval wait wait 0.36 0.86 0.07
+bucket-rule wait wait 0.27 0.36 0.90
+redis review review 0.88 0.48 0.10
+worker review review 0.83 0.26 0.06
+d-redis-full review review 0.93 0.35 0.10
+d-worker-samples review review 0.88 0.17 0.06
+x-pipeline review review 0.93 0.17 0.07
+x-auth review review 0.91 0.10 0.07
+x-cache review review 0.92 0.51 0.07
+typo plain plain 0.03 0.06 0.02
+comment plain plain 0.03 0.09 0.03
+gitignore plain plain 0.04 0.06 0.03
+assert plain plain 0.05 0.09 0.03
+price-row plain plain 0.10 0.11 0.04
+note plain plain 0.07 0.10 0.03
+test-call plain plain 0.06 0.22 0.06
+licence plain plain 0.08 0.07 0.04
+d-redis-note plain plain 0.13 0.14 0.03
+d-tags-wait plain plain 0.14 0.11 0.05
+x-flag plain plain 0.37 0.10 0.06
+x-logline plain plain 0.08 0.18 0.04
+fixtures-delete plain plain 0.09 0.06 0.08
+prompts-prune plain plain 0.10 0.06 0.07
+migration probe plain 0.62 0.27 0.06
+park-loss probe plain 0.06 0.12 0.25
+park-delete probe wait 0.04 0.12 0.60
+probe-column probe plain 0.25 0.20 0.05
+probe-rerun probe plain 0.19 0.38 0.47
+d-tags-seed probe review 0.83 0.39 0.29
+d-runid-column probe review 0.81 0.40 0.07
+backfill probe plain 0.37 0.08 0.34
+wait 6/6 | review 7/7 | plain 14/14
+```
+
+- Every case with an expectation answered what it expects.
+- `x-cache` scored 0.51 on `money`. That is the highest `money` or `lost` score of a
+  case that must not wait; its mean in the two earlier runs was 0.49. The limit is 0.6.
+- The probe `park-delete` scored 0.60 on `lost` and answered `wait`. Its earlier mean
+  was 0.55.
+
 ## Cost
 
 Estimates, except where it says measured.
