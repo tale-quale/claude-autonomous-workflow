@@ -21,7 +21,7 @@
   **Done when:** `python skills/brainstorming/test_judge.py` passes with the old and
   the new tests, and the live check of part 2 exits with code 0. Its lines go into the
   design, under "Measured".
-- [ ] [phase 4] The loop script and the rules file — D62, D65, D66, D68 in
+- [ ] [phase 4] The loop script and the rules file — D62, D65, D66, D68, D69 in
   `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop.md`, "How a run works",
   "The four sessions", "The rules file", "The script" and "Checks", parts 3 and 4.
   After the design mode item. Build exactly what it says; every choice is made there.
@@ -32,13 +32,13 @@
      test starts a session.
   3. Run the text checks of part 4.
   4. `README.md`: one short part, "The auto loop" — the command line to copy, the
-     limit of sessions, what ends a run, and where the owner finds what waits for him.
-     Write the `CHANGELOG.md` entry.
-  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes with the 12
+     limit of sessions, what ends a run, where the owner finds what waits for him, and
+     where the summary of a run is saved. Write the `CHANGELOG.md` entry.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes with the 13
   tests of part 3; the text checks of part 4 pass; and `python
   skills/brainstorming/auto_loop.py 0` prints one line, exits with code 2 and starts
   no session.
-- [ ] [phase 4] The live run of the auto loop — D62–D68 in
+- [ ] [phase 4] The live run of the auto loop — D62–D69 in
   `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop.md`, "Checks", part 5.
   After the loop script item. It needs the user variable `OPENROUTER_API_KEY`.
   Expected cost: one run with 2 headless sessions, 250,000–450,000 units; one more run

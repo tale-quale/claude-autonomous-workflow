@@ -2,7 +2,7 @@
 
 Status: confirmed by the owner 2026-10-07, after a review (D68). Not built yet.
 
-Decisions: D62–D68 in [decision-log.md](decision-log.md). D62 takes back one rejection
+Decisions: D62–D69 in [decision-log.md](decision-log.md). D62 takes back one rejection
 of D48. D64 changes D26 for auto design sessions only. This design builds on
 [auto-triage](auto-triage.md) and [design-review](design-review.md). Steps: `TODO.md
 ## Now`.
@@ -33,6 +33,8 @@ of D48. D64 changes D26 for auto design sessions only. This design builds on
 4. With an empty queue the run designs the next phase of `PLAN.md` and stops. He reads
    the design before the build. No phase is designed while a queue entry waits.
 5. A build session has no time limit.
+6. A run ends with a summary of what it did. The script writes it; no model reviews a
+   run.
 
 ## How a run works
 
@@ -122,13 +124,53 @@ waits for you:
   the files that `git status --short` lists.
 - When the limit of sessions stops the run, one more line, `next:`, names the step it
   would take next.
-- The last part, `waits for you:`, lists what the owner must look at: every `[draft]`
+- The part `waits for you:` lists what the owner must look at: every `[draft]`
   entry with its draft file, a phase draft, the `AUTO DESIGN` line of a phase session
   of this run, and the last five lines of a build's reply before `AWAITING USER
   DECISION`. With nothing to list, the part is left out.
 - Exit code 1: stop rules 2, 3 and 5, also when the last allowed session is the one
   that failed. Exit code 0: stop rules 1, 4, 6 and 7. Exit code 2: a start check
   failed.
+
+### The summary: what the run did
+
+The owner's review of a run (D69). After the totals and the part `waits for you:`, the
+script prints the part `what the run did:` and saves everything it printed to a file.
+All of it comes from git and from the files, so it costs no token.
+
+```
+what the run did:
+1 build   ok: 1 item closed                              $0.84  251,000 units
+    commit 3f2a9c1 The README names the right command (D1)
+    closed [phase 1] The README names the right command
+2 design  draft: [phase 5] Every sweep parses views      $1.12  334,000 units
+    commit 8b1e0d4 Draft design: the sweep keeps its counts
+git log 56fc961..8b1e0d4
+ 3 files changed, 41 insertions(+), 2 deletions(-)
+saved: C:\Users\taleq\.claude\auto-loop-reports\MeshBowl-20261008-0142.txt
+```
+
+Under `what the run did:` stands each session's report line again and, indented below
+it, what the session changed:
+
+- `commit` — the short hash and the subject of each commit that the session added;
+- `closed` — the first line of each `## Now` item that the session closed;
+- `new item` — the first line of each `## Now` item that it wrote;
+- `decision` — each new line of `docs/epics/decision-log.md` that starts with `### `;
+- `new entry` — the first 12 words of each `## Discovered` entry that it added.
+
+Then two lines for the whole run: `git log <before>..<last>`, with the commit before
+the run and the last commit of the run, and the line that `git diff --shortstat` gives
+for that range. With no commit in the run, one line says so.
+
+- The script reads `HEAD`, `TODO.md` and the decision log before and after each
+  session and compares them. A kind with nothing to list is left out.
+- The file is `<home>/.claude/auto-loop-reports/<project folder>-<YYYYMMDD-HHMM>.txt`,
+  in UTF-8. It holds every line the run printed. It lies outside the project, so git
+  does not see it.
+- The last line of a run is `saved: <path>`. If the file cannot be written, the script
+  says so, and the exit code stays as it was.
+- A run that a start check stopped writes no file.
 
 ## The four sessions
 
@@ -583,7 +625,7 @@ Estimates, except where it says measured.
 
 | | Units |
 |---|---|
-| The script | 0 |
+| The script, with its summary of a run | 0 |
 | New text in a session that is not a design session | 0 |
 | The rules file, in a design or a phase session | about 900 tokens |
 | A build session | 279,000, measured median |
@@ -665,6 +707,11 @@ skills/brainstorming/design_cases.json` passes: exit code 0.
 12. The report: one line per session, the `AUTO DESIGN` line, `parked`, the stop
     reason, `next:`, the totals and the part `waits for you:`; the units follow the
     weights.
+13. The summary: under `what the run did:` a session lists its commits, the items it
+    closed and wrote, its new decisions and its new entries, and a kind with nothing is
+    left out; the two lines for the whole run follow; the file holds every printed
+    line, and `saved:` with its path is the last line; a file that cannot be written
+    does not change the exit code; a failed start check writes no file.
 
 ### Part 4 — text checks
 
@@ -692,6 +739,8 @@ After the run all of these hold:
 
 - the report has two session lines, `build` and `design`, the stop reason "the limit
   of 2 sessions", the next step, and the totals;
+- under `what the run did:`, session 1 lists its commit and its closed item; the file
+  that the line `saved:` names exists and holds the same lines;
 - session 1: `README.md` holds `python`, the item is in `TODO_DONE.md`, `git log`
   shows the commit;
 - session 2 asked nothing, and its reply ends with a line that starts with `AUTO
@@ -754,6 +803,8 @@ reports. It adds no text to the global `CLAUDE.md`.
 - A command that confirms drafts, and a list of all drafts.
 - Phases that the model adds to `PLAN.md`; "Choosing project skills" without the owner.
 - Three real review helpers; a review of what the triage decides.
+- A review of a run by a model. Refused as an automatic step, on token cost: an
+  estimated 100,000–250,000 units for a run of 4 sessions (D69).
 - Two sessions at once; a lock against two runs; any state kept between two runs.
 - A push.
 - Any change to the two `SKILL.md` files or to the global `CLAUDE.md`.

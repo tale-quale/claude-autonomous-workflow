@@ -693,3 +693,17 @@ Constraint Guardian and User Advocate, played by the main agent:
 
 - Every headless session has a free shell, and nobody watches it — a risk in the epic.
 - After a run the owner must find what waits for him — the report ends with that list.
+
+### D69 — A run ends with a summary that the script writes
+
+**Short:** At the end of a run `auto_loop.py` prints the part `what the run did:` and
+saves everything it printed to a file outside the project, in
+`<home>/.claude/auto-loop-reports/` (the place is the agent's default): for each
+session its commits, the `## Now` items it closed or wrote, the decisions it wrote and
+the queue entries it added, then the git range of the whole run; all of it comes from
+git and the files, at no token. The owner asked for a review of what a run has done
+and chose this form. Rejected: a review session by the model at the end of every run
+(refused on token cost: an estimated 100,000–250,000 units for a run of 4 sessions,
+started on its own, with a model reading every diff); that session on a flag (the
+owner chose the summary alone); a summary file inside the project (an untracked file
+in every project, or one more commit per run).
