@@ -592,3 +592,40 @@ and chose this form. Rejected: a review session by the model at the end of every
 started on its own, with a model reading every diff); that session on a flag (the
 owner chose the summary alone); a summary file inside the project (an untracked file
 in every project, or one more commit per run).
+
+## 2026-10-07 — Auto triage: four findings of phases 3 and 4
+
+### D70 — The docstring of `judge.py` names the real place of its design
+
+**Short:** Decided by the model: fixed. The docstring of
+`skills/brainstorming/judge.py` named its design at
+`~/.claude/docs/epics/auto-triage.md`, a folder that does not exist; the line becomes
+`Design: docs/epics/auto-triage.md in the workflow repo.`, like the line for the design
+mode under it. Rejected: leaving the line (it sends a reader to a missing folder).
+
+### D71 — The rules say that the JSON reaches `judge.py` by a pipe or a heredoc
+
+**Short:** Decided by the model (Jev 0.75): step 4 of
+`skills/brainstorming/auto-triage.md` and step 3 of
+`skills/brainstorming/auto-design.md`, and their copies in the two designs, say that
+the JSON goes in by a pipe or a heredoc, never by `< file`; `judge.py` stays as it is.
+On the owner's PC `python` is the pyenv-win batch shim, and `< file` delivers 0 bytes,
+so the call fails and every proposal goes to the owner. Rejected: a file argument for
+`judge.py`; nothing changes.
+
+### D72 — A report file whose name exists gets `-2`, `-3` and so on
+
+**Short:** Decided by the model (Jev 0.68): when the report file of that minute
+already exists, `auto_loop.py` adds `-2`, `-3` and so on to the name, so a run never
+overwrites the report of another run. Rejected: seconds in the name (two fast runs can
+still share a second); nothing changes.
+
+### D73 — The rules of a design session say that "nothing changes" gets no review
+
+**Short:** Decided by the model: fixed. D64 and the design
+(`docs/epics/auto-loop.md`, "A decision of the model") say that a decision that
+changes nothing gets no review, but `skills/brainstorming/auto-design.md` had no step
+for it, and the live run of 2026-10-07 reviewed such a decision with one helper; step
+4 of the side file, and its copy in the design, now says so first. Rejected: leaving
+the text (each such review costs one helper, 31,000–106,000 tokens in the measured
+reviews).
