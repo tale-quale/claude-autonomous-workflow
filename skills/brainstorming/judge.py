@@ -259,8 +259,8 @@ def read_text(name: str) -> str:
         return ""
 
 
-def read_entries(todo: str) -> list[str]:
-    """The entries under the heading line "## Discovered": no marks, line breaks as spaces."""
+def read_marked_entries(todo: str) -> list[str]:
+    """The entries under the heading line "## Discovered", each with its marks: line breaks as spaces."""
     entries: list[list[str]] = []
     inside = False
     for line in todo.split("\n"):
@@ -272,8 +272,13 @@ def read_entries(todo: str) -> list[str]:
             entries.append([line[2:]])
         elif entries:
             entries[-1].append(line)
+    return [collapse(" ".join(lines)) for lines in entries]
+
+
+def read_entries(todo: str) -> list[str]:
+    """The same entries without their marks."""
     # The marks leave the text, so they cannot give the answer away.
-    return [MARKS.sub("", collapse(" ".join(lines))) for lines in entries]
+    return [MARKS.sub("", entry) for entry in read_marked_entries(todo)]
 
 
 def find_entry(entries: list[str], words: str) -> str | None:

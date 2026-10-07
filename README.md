@@ -20,3 +20,24 @@ On a new PC, also apply the settings of
 sends the project line, the text of the entries and the proposals to OpenRouter.
 
 Design: [docs/epics/workflow-repo.md](docs/epics/workflow-repo.md).
+
+## The auto loop
+
+A script runs the loop without me: a build, a triage or a design, each in a new
+headless session. Start it in a terminal, in the root of a project:
+
+```
+python "$HOME\.claude\skills\brainstorming\auto_loop.py" [sessions] [--pass LINE] [--review LINE]
+```
+
+- `sessions` is the most sessions one run may start. Without a number it is 4.
+- A run ends at that limit, at a failed session, at files that a session left
+  uncommitted, at no progress, at a build that waits for a decision, after the design
+  of a phase, or when only drafts are left.
+- What waits for me stands at the end of the report, under `waits for you:`.
+- The summary of a run follows, under `what the run did:`. The run saves all it
+  printed to `~/.claude/auto-loop-reports/<project folder>-<date>-<time>.txt`, and its
+  last line names that file.
+- It needs `OPENROUTER_API_KEY`, like the auto triage.
+
+Design: [docs/epics/auto-loop.md](docs/epics/auto-loop.md).

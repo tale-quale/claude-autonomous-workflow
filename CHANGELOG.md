@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-07 — The auto loop: a script designs and builds in turn
+
+`skills/brainstorming/auto_loop.py` runs the owner's loop without him. Decisions D62,
+D65, D66, D68 and D69; design: `docs/epics/auto-loop.md`. The live run of part 5 is
+still open.
+
+- The script starts one new headless session per step: a build while `## Now` holds an
+  open item, else an auto triage, else the design of one `[owner]` entry, else the
+  design of the next phase. It holds no model and uses no tokens.
+- A run stops at its limit of sessions (4 without a number), at a failed session, at
+  uncommitted or new untracked files, at no progress, at a build that waits for a
+  decision, after a phase session, or when only drafts are left.
+- The report ends with what waits for the owner and with a summary of what each
+  session changed. The run saves all of it to `~/.claude/auto-loop-reports/`.
+- `skills/brainstorming/auto-design.md` holds the rules of a design session. The
+  script's prompt names the file, so no other session loads it.
+- `judge.py` has one new helper: the queue entries with their marks.
+- 13 unit tests in `test_auto_loop.py`; none starts a session. A dry run with real git
+  and a stand-in for `claude` passed: a build, a draft, the report, the saved file, and
+  a session stopped at its time limit with the process it had started.
+- `README.md` has a new part, "The auto loop".
+
 ## 2026-10-07 — `judge.py --design`: wait, review or plain for a design
 
 The first part of the auto loop of phase 4. Decisions D63, D64, D67 and D68; design:

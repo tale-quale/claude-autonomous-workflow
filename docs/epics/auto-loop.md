@@ -1,6 +1,7 @@
 # The auto loop: design and build without the owner
 
-Status: confirmed by the owner 2026-10-07, after a review (D68). Not built yet.
+Status: confirmed by the owner 2026-10-07, after a review (D68). Built 2026-10-07; the
+live run of "Checks", part 5, is still open.
 
 Decisions: D62–D69 in [decision-log.md](decision-log.md). D62 takes back one rejection
 of D48. D64 changes D26 for auto design sessions only. This design builds on
@@ -554,6 +555,32 @@ Ctrl+C stops the running session and prints the totals.
   the limit to end.
 - Two runs in one project, or the owner at work in it during a run: not guarded. One
   run at a time.
+
+## Built 2026-10-07: details that this design left open
+
+The build filled these in. None changes a rule above.
+
+- A report line names an entry by its phase mark and its first 4 words.
+- The stop reasons: `the limit of N sessions`, `a session failed`, `a build waits for
+  your decision`, `no progress`, `a phase session ran`, `only entries that wait for you
+  are left`, `a phase design waits for you as a draft`, `Ctrl+C`.
+- After the last allowed session the limit is the stop reason, also when nothing is
+  left. The line then reads `next: nothing:` and why.
+- A start check prints its line on standard error. Ctrl+C gives exit code 1.
+- The units are printed as counted, not rounded to thousands.
+- The files come from `git status --short --untracked-files=all`, so a new file inside
+  an old untracked folder counts too.
+- `new untracked files` names the files on the report line. The time limit lists the
+  status lines below it.
+- A failed session that printed no result text names its cause: `no JSON object`,
+  `exit code N` or `is_error`.
+- In `waits for you:` a draft file that no `[draft]` entry names is a `phase draft`.
+- In the summary a `new entry` shows its first 12 words with its marks. A draft keeps
+  its entry, so it is no new entry.
+- The time in the name of the report file is the start of the run.
+- A dry run with real git and a stand-in for `claude` passed, at no token: two
+  sessions, the report, the saved file, and a session stopped at its time limit
+  together with a process it had started.
 
 ## Measured 2026-10-07
 

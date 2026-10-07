@@ -451,3 +451,20 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** `python skills/brainstorming/test_judge.py` passes with the old and
   the new tests, and the live check of part 2 exits with code 0. Its lines go into the
   design, under "Measured".
+- [x] [phase 4] The loop script and the rules file — D62, D65, D66, D68, D69 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop.md`, "How a run works",
+  "The four sessions", "The rules file", "The script" and "Checks", parts 3 and 4.
+  After the design mode item. Build exactly what it says; every choice is made there.
+  1. Write `skills/brainstorming/auto-design.md` word for word, LF.
+  2. Write `skills/brainstorming/auto_loop.py` and
+     `skills/brainstorming/test_auto_loop.py`, LF, standard library only. Starting a
+     session and running git are one function each, and the tests replace both. No
+     test starts a session.
+  3. Run the text checks of part 4.
+  4. `README.md`: one short part, "The auto loop" — the command line to copy, the
+     limit of sessions, what ends a run, where the owner finds what waits for him, and
+     where the summary of a run is saved. Write the `CHANGELOG.md` entry.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes with the 13
+  tests of part 3; the text checks of part 4 pass; and `python
+  skills/brainstorming/auto_loop.py 0` prints one line, exits with code 2 and starts
+  no session.
