@@ -1,7 +1,7 @@
 # Updating the skill library
 
 Status: confirmed by the owner 2026-10-08. Decisions:
-[decision-log.md](decision-log.md), D74–D77. Steps: `TODO.md ## Now`.
+[decision-log.md](decision-log.md), D74–D78. Steps: `TODO.md ## Now`.
 
 ## Problem
 
@@ -60,6 +60,7 @@ library only; no git.
    - Only plain files and folders are unpacked, with `filter="data"`. A link or a
      special file is skipped.
    - A folder with a member that cannot be written is marked `failed`.
+   - The unpacking keeps, for each folder, the list of the files it wrote (D78).
 3. **The check.** When the download holds fewer folders with a `SKILL.md` than half
    of the library's folders with a `SKILL.md`, stop with an error. The library is
    untouched. This catches a broken download and a collection that changed its
@@ -72,7 +73,7 @@ library only; no git.
    | unchanged | not edited, and the download's checksum equals the record | nothing |
    | updated | not edited, and the checksums differ | replaced; recorded |
    | edited | edited by the owner | skipped; named |
-   | failed | the unpacking or the move failed | left as it is; named |
+   | failed | the unpacking or the move failed, a file cannot be read, or a file of the list is missing (D78) | left as it is; named |
 
    A library folder that holds a `SKILL.md` and is not in the download is `not in
    the collection`: kept and named. Its record, if any, is dropped.
@@ -83,6 +84,9 @@ library only; no git.
 6. **The state file**, written last, through a temporary file and `os.replace`.
 7. **The report**, then the temporary folder is deleted. It is deleted on an error
    too.
+
+A `failed` folder that is new is not copied in. One that the library has keeps its
+record.
 
 The unit is a top-level folder, not a skill. A group folder such as `security/`,
 which holds skills one level deeper, is one unit.
@@ -103,6 +107,26 @@ folder and copies it in.
 
 A folder the owner deleted comes back the same way. The library follows the whole
 collection (D74).
+
+### A file the antivirus blocks (D78)
+
+Windows Defender reads a file when the script opens it. It can block that read, and
+it can delete the file some seconds later. Measured 2026-10-08: see "Measured
+2026-10-08 — the first dry run". Defender stays on; the script never changes a
+security setting.
+
+- **A read error.** When a file of a downloaded folder cannot be read for the
+  checksum, the folder is `failed`. The same holds when a file of the library's
+  folder of that name cannot be read: the script cannot tell whether the owner
+  edited it.
+- **A missing file.** After the checksum of a downloaded folder, every path of its
+  list must exist as a file. If one is missing, the folder is `failed`. Only names
+  are checked; no file is read.
+- **Once more before the move.** In step 5, the same name check runs just before a
+  new or updated folder moves. If a file is missing, the folder is `failed` and
+  nothing of it moves.
+
+The report does not say why a folder failed: the script cannot know the cause.
 
 ### The checksum
 
@@ -218,6 +242,22 @@ No state file exists, so the first run needs three things more:
   `critical`, 1,110 `safe`, 143 `offensive`, 103 `none`, 37 `unknown`.
 - The library holds one `__pycache__` folder.
 
+## Measured 2026-10-08 — the first dry run
+
+- The backup was made: library and backup hold 3,577 files each.
+- `skill_update.py --dry-run --edited-since 2026-02-26` stopped after 3 min 46 s with
+  an error and printed no report: `[Errno 22] Invalid argument` for
+  `pentest-tools/src-hunter/references/payloader/by-category/web/xss跨站脚本.md` in the
+  temporary folder. The library was unchanged, and the temporary folder was deleted.
+- Windows Defender lists that file at the same minute as
+  `Trojan:HTML/Redirector.BQ!atmn`, severity 5 (severe). The file is a list of XSS
+  payloads. The unpacking wrote it; the read for the checksum was blocked.
+- `pentest-tools` is not in the library: it would be a new folder.
+- The run stopped at the first blocked file, so the number of such folders is not
+  known.
+- The download alone took 12.6 s before. How much of the 3 min 46 s is Defender's
+  scanning was not measured.
+
 ## Testing
 
 Unit tests in `skills/find-skill/test_skill_update.py`, on temporary folders. The
@@ -242,6 +282,14 @@ local fake. No test uses the network or the real library.
 - The unpacking, on a small archive built in the test: members outside `skills/`
   are left out, a link is skipped, the first two path parts are dropped.
 - A list of more than 20 names ends with `and <N> more`.
+- D78: a downloaded folder with a file that cannot be read is `failed` and named;
+  its library folder is unchanged, and the other folders are updated.
+- D78: a downloaded folder that lacks a file of its list is `failed`, in a dry run
+  too.
+- D78: a file that disappears between the plan and the move makes its folder
+  `failed`; a new folder is then not copied in.
+- D78: a library folder with a file that cannot be read is `failed` and unchanged.
+- D78: the unpacking returns the files it wrote, per folder.
 
 On the real library, in the first run: see "The first run" and the `## Now` item.
 
@@ -264,6 +312,11 @@ On the real library, in the first run: see "The first run" and the `## Now` item
 - **A schedule or a reminder.** The owner starts each update (D76).
 - **The keyword run starts after the update.** Paid work that nobody asked for
   (D77).
+- **The library is excluded from the antivirus.** A security setting changes, and
+  files the antivirus calls a trojan land in the library (D78).
+- **Only a read error counts, with no check for missing files.** A file the
+  antivirus deleted silently would leave an incomplete folder in the library (D78).
+- **Phase 5 stops because of such content.** The owner wants the collection (D78).
 
 ## Risks
 
@@ -275,3 +328,9 @@ On the real library, in the first run: see "The first run" and the `## Now` item
   on.
 - **A file name the collection allows and Windows does not.** That folder is
   `failed`: left as it is and named.
+- **The antivirus deletes a file after its folder is in the library.** The script
+  cannot see that. At the next update the folder's checksum differs from its
+  record, so the report names it under `edited by you` (D78).
+- **A folder the antivirus blocks never arrives.** Every update names it under
+  `failed` again. On 2026-10-08 that is `pentest-tools`; how many more is not known
+  before the next dry run (D78).
