@@ -634,32 +634,6 @@ reviews).
 
 Epic: [skill-library-update](skill-library-update.md)
 
-**Understanding.**
-
-- What: one command that brings `~/.claude/skills-archive/` up to date with the
-  GitHub collection it was copied from.
-- Why: the copy is from 2026-02-25; the collection grew from 929 to 2,560 skills.
-- For whom: the owner, on this PC, when he starts it.
-- Scope: everything the collection has.
-- Protection: a folder the owner edited, and a folder the collection removed, are
-  never lost.
-- Success: after one run the library holds the newest release, `imagen` keeps the
-  owner's description, and the 9 removed skills are still there.
-- Not included: other skill sources, skills copied into projects, a schedule.
-
-**Assumptions, confirmed with the design.**
-
-- The work belongs to this repo, beside `find-skill`.
-- The newest release is taken, not the newest unreleased state.
-- Python's standard library only; no git, no installs.
-- No reminder and no schedule.
-- A skill the owner deleted from the library comes back at the next update.
-- A changed description still drops a skill's keywords.
-- Skills copied into projects, and the global `clean-code`, are not updated.
-- One backup before the first run; the owner deletes it.
-- A download runs nothing; a skill's scripts run only when a skill is used.
-- `PLAN.md` gets a phase 5.
-
 ### D74 — The library follows the whole collection; one command updates it
 
 **Short:** `/find-skill --update` brings `~/.claude/skills-archive/` to the newest

@@ -554,3 +554,22 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** step 4 is the same line in both files; a search for `gets no review:`
   finds it in both; and `python skills/brainstorming/test_auto_loop.py` passes.
 
+- [x] [phase 5] `skill_update.py` updates the skill library from the collection's
+  newest release. Design: `docs/epics/skill-library-update.md`; D74–D77 in
+  `docs/epics/decision-log.md`.
+  1. `skills/find-skill/skill_update.py`: the command, the seven steps, the "edited"
+     rules, the checksum, the state file and the report, as "The script" defines
+     them. Python's standard library only. The release lookup and the download are
+     two functions of their own, so a test can replace them.
+  2. `skills/find-skill/test_skill_update.py`: every case of "Testing". Temporary
+     folders only; never the network, never the real library.
+  3. `skills/find-skill/SKILL.md`: add the section of "The skill's text", word for
+     word, after "The keywords". Change nothing else; the frontmatter stays.
+  4. Do not run the script on the real library in this item, not as a dry run
+     either.
+  5. A `CHANGELOG.md` entry.
+  **Done when:** `python skills/find-skill/test_skill_update.py`,
+  `python skills/find-skill/test_skill_index.py` and `python test_link.py` pass; in
+  `skills/find-skill/SKILL.md` only the new section differs from before; and
+  `skill_index.py` is unchanged.
+

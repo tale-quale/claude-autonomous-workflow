@@ -2,25 +2,6 @@
 
 ## Now
 
-- [ ] [phase 5] `skill_update.py` updates the skill library from the collection's
-  newest release. Design: `docs/epics/skill-library-update.md`; D74–D77 in
-  `docs/epics/decision-log.md`.
-  1. `skills/find-skill/skill_update.py`: the command, the seven steps, the "edited"
-     rules, the checksum, the state file and the report, as "The script" defines
-     them. Python's standard library only. The release lookup and the download are
-     two functions of their own, so a test can replace them.
-  2. `skills/find-skill/test_skill_update.py`: every case of "Testing". Temporary
-     folders only; never the network, never the real library.
-  3. `skills/find-skill/SKILL.md`: add the section of "The skill's text", word for
-     word, after "The keywords". Change nothing else; the frontmatter stays.
-  4. Do not run the script on the real library in this item, not as a dry run
-     either.
-  5. A `CHANGELOG.md` entry.
-  **Done when:** `python skills/find-skill/test_skill_update.py`,
-  `python skills/find-skill/test_skill_index.py` and `python test_link.py` pass; in
-  `skills/find-skill/SKILL.md` only the new section differs from before; and
-  `skill_index.py` is unchanged.
-
 - [ ] [phase 5] The first update of the real library. Design: "The first run" in
   `docs/epics/skill-library-update.md`; D74–D77. The owner confirmed this run and
   its changes to `~/.claude/skills-archive/` on 2026-10-08. Start only when the
@@ -59,3 +40,11 @@
   library 20 `SKILL.md` files sit deeper: 10 in `game-development/`, 5 in
   `libreoffice/`, 4 in `security/`, 1 in `app-builder/`. The collection's release
   v19.1.0 holds 105 such files. Measured 2026-10-08.
+- [phase 5] After a run with `failed` folders, `UPSTREAM.json` holds the new release,
+  so the next run prints `up to date` and does not try those folders again before
+  the collection's next release — skill_update.py, `update()`. Read from the code
+  2026-10-08; not yet seen on the real library.
+- [phase 5] A group folder without its own `SKILL.md` (e.g. `security/`) that the
+  collection removes is kept but not named in the report: `not in the collection`
+  lists only folders with a `SKILL.md` — skill_update.py, `skill_folders()`. Read
+  from the code 2026-10-08.

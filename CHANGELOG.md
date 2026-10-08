@@ -1,5 +1,27 @@
 # Changelog
 
+## 2026-10-08 — A script updates the skill library from its collection
+
+`skills/find-skill/skill_update.py`. Decisions D74–D77; design:
+`docs/epics/skill-library-update.md`. The real library is not updated yet: that is the
+next item.
+
+- `/find-skill --update` downloads the newest release of
+  `sickn33/agentic-awesome-skills` and moves every new or changed top-level folder
+  into the library. It calls no model and never starts the keyword run.
+- A folder the owner edited is skipped, and a folder the collection no longer has is
+  kept. The report names both. A folder without a record is the owner's;
+  `--edited-since <date>` loosens that for the first run.
+- The library's `UPSTREAM.json` holds the release, the date and one checksum per
+  folder. The same release stops the run before the download.
+- A download with fewer than half of the library's skill folders stops the run
+  before any change. So does a download that ends before its announced length.
+- When an old folder cannot move back after a failed swap, the run stops and keeps
+  its temporary folder; the message names the place.
+- `--dry-run` prints the same report and changes nothing.
+- 23 unit tests in `test_skill_update.py`; none uses the network or the real library.
+- `skills/find-skill/SKILL.md` has one new section, "The update".
+
 ## 2026-10-07 — Four findings of the auto triage and the auto loop are fixed
 
 Decisions D70–D73; designs: `docs/epics/auto-triage.md` and `docs/epics/auto-loop.md`.

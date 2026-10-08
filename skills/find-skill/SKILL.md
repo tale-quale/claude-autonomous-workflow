@@ -23,6 +23,10 @@ If the script says the library is missing, say so in one line and go on without 
 
 A last line `<N> skills have no keywords yet: /find-skill --keywords` is for the owner: pass it on, never act on it. Only for `/find-skill --keywords`, or when the owner asks, run `python "<this skill's base directory>/skill_index.py" keywords`. Report its last lines.
 
+## The update
+
+Only for `/find-skill --update`, or when the owner asks, run `python "<this skill's base directory>/skill_update.py"`. It downloads the newest release of the collection into the library. Report its lines. Never start the keyword run after it.
+
 ## After a match
 
 Read the chosen skill's `SKILL.md` in `~/.claude/skills-archive/<name>/` and follow it now. Then:

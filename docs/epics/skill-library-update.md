@@ -145,6 +145,18 @@ library folders that are not in the download (`docs`, `synced`, `SPDD`), the loo
 files of the collection's `skills/` folder, and skills copied into projects or into
 `~/.claude/skills/`.
 
+### Built 2026-10-08
+
+Three details the build settled, inside the rules above:
+
+- `--edited-since` counts a file changed on that date too: from 00:00 local time.
+- A download that ends before its announced length (`Content-Length`) stops the run
+  with an error. Without it, `tarfile` ends a cut archive silently, and the missing
+  folders would count as `not in the collection`.
+- When the second move of an updated folder fails and the old folder cannot move
+  back either, the run stops, keeps the temporary folder and names the place of the
+  old folder. No state file is written.
+
 ## The skill's text
 
 `skills/find-skill/SKILL.md` gets one section after "The keywords". The frontmatter

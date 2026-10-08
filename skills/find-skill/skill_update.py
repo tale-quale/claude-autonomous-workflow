@@ -1,0 +1,281 @@
+"""Updates the skill library from the newest release of its source collection.
+
+    python skill_update.py [--library <folder>] [--dry-run] [--edited-since YYYY-MM-DD]
+
+Downloads the release archive, unpacks its `skills/` folder beside the library and
+moves in every top-level folder that is new or changed. A folder the owner edited is
+skipped, and a folder the collection no longer has is kept; the report names both.
+`--dry-run` changes nothing. `--edited-since` is for the first run, when no state file
+exists: a folder without a record is the owner's only when one of its files changed on
+or after that date. `--library <folder>` names another library than
+~/.claude/skills-archive/.
+
+The state is kept in UPSTREAM.json inside the library: the release, the date and one
+checksum per folder, as the collection had it. No model is called, and the keyword run
+is never started. Design: docs/epics/skill-library-update.md.
+"""
+
+import argparse
+import datetime
+import hashlib
+import http.client
+import json
+import os
+import shutil
+import sys
+import tarfile
+import tempfile
+import urllib.request
+from pathlib import Path
+
+SOURCE = "sickn33/agentic-awesome-skills"
+RELEASE_URL = "https://api.github.com/repos/{source}/releases/latest"
+ARCHIVE_URL = "https://codeload.github.com/{source}/tar.gz/refs/tags/{release}"
+HEADERS = {"User-Agent": "skill_update.py", "Accept": "application/vnd.github+json"}
+TIMEOUT = 60  # Seconds without a byte from the server.
+STATE_NAME = "UPSTREAM.json"
+MAX_NAMES = 20
+CHUNK = 1 << 20
+
+
+class UpdateError(Exception):
+    """The update stopped, e.g. the download holds too few skill folders."""
+
+
+class StrandedError(UpdateError):
+    """An old folder could not move back into the library; it is still in the temporary folder."""
+
+
+class Counted:
+    """Counts the bytes read, so a download that ends early is noticed."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.size = 0
+
+    def read(self, size=-1):
+        data = self.stream.read(size)
+        self.size += len(data)
+        return data
+
+
+def latest_release(source):
+    """The tag of the collection's newest release."""
+    request = urllib.request.Request(RELEASE_URL.format(source=source), headers=HEADERS)
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as reply:
+        release = json.load(reply).get("tag_name")
+    if not release:
+        raise UpdateError(f"{source} names no newest release.")
+    return release
+
+
+def download_release(source, release, target):
+    """Streams the release archive and unpacks its skills/ folder into target. Returns the failed folders."""
+    request = urllib.request.Request(ARCHIVE_URL.format(source=source, release=release), headers=HEADERS)
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as reply:
+        counted = Counted(reply)
+        failed = unpack(counted, target)
+        while counted.read(CHUNK):
+            pass
+        expected = reply.headers.get("Content-Length")
+        if expected is not None and int(expected) != counted.size:
+            raise UpdateError(f"The download of {release} ended early: {counted.size:,} of {int(expected):,} bytes.")
+    return failed
+
+
+def unpack(stream, target):
+    """Unpacks what is under the archive's skills/ folder into target. Returns the failed folders.
+
+    The first two path parts (`<repo>-<release>/skills/`) are dropped. Only plain files
+    and folders are unpacked; a loose file of skills/ is left out.
+    """
+    failed = set()
+    with tarfile.open(fileobj=stream, mode="r|gz") as archive:
+        for member in archive:
+            parts = member.name.split("/")
+            inside = parts[2:] if len(parts) > 2 and parts[1] == "skills" else []
+            if not inside or not (member.isdir() or member.isfile() and len(inside) > 1):
+                continue
+            member.name = "/".join(inside)
+            try:
+                archive.extract(member, target, filter="data")
+            except (OSError, tarfile.TarError):
+                failed.add(inside[0])
+    return failed
+
+
+def files_of(folder):
+    """(path relative to the folder with `/`, path) of its files, sorted. No __pycache__, no .pyc."""
+    found = []
+    for root, folders, names in os.walk(folder):
+        folders[:] = [name for name in folders if name != "__pycache__"]
+        for name in names:
+            if not name.endswith(".pyc"):
+                path = Path(root) / name
+                found.append((path.relative_to(folder).as_posix(), path))
+    return sorted(found)
+
+
+def checksum(folder):
+    """SHA-256 over the folder's files: for each the path, a NUL, the size, a NUL, the bytes."""
+    digest = hashlib.sha256()
+    for relative, path in files_of(folder):
+        digest.update(f"{relative}\0{path.stat().st_size}\0".encode("utf-8"))
+        with open(path, "rb") as file:
+            while data := file.read(CHUNK):
+                digest.update(data)
+    return digest.hexdigest()
+
+
+def changed_since(folder, date):
+    """True when one of the folder's files changed on or after the date."""
+    start = datetime.datetime.combine(date, datetime.time.min).timestamp()
+    return any(path.stat().st_mtime >= start for _, path in files_of(folder))
+
+
+def skill_folders(folder):
+    """The names of the folders that hold a SKILL.md directly, sorted."""
+    return sorted(entry.name for entry in os.scandir(folder)
+                  if entry.is_dir() and (Path(entry.path) / "SKILL.md").is_file())
+
+
+def read_state(library):
+    """The state file's content; an empty dict when there is none."""
+    try:
+        state = json.loads((library / STATE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def write_state(library, state):
+    temp = library / (STATE_NAME + ".tmp")
+    temp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    os.replace(temp, library / STATE_NAME)
+
+
+def move(source, target):
+    """A rename: the temporary folder is on the library's drive."""
+    os.rename(source, target)
+
+
+def replace_folder(old, new, aside):
+    """Swaps a library folder for the downloaded one. False when a move failed; the old one is then in place."""
+    try:
+        move(old, aside)
+    except OSError:
+        return False
+    try:
+        move(new, old)
+    except OSError:
+        try:
+            move(aside, old)
+        except OSError as error:
+            raise StrandedError(f"{old.name} could not move back into the library. It is in {aside}: {error}")
+        return False
+    return True
+
+
+def names_line(label, names):
+    """`<label>: <count>`, then at most 20 names."""
+    if not names:
+        return f"{label}: 0"
+    shown = ", ".join(names[:MAX_NAMES])
+    more = f", and {len(names) - MAX_NAMES} more" if len(names) > MAX_NAMES else ""
+    return f"{label}: {len(names)}: {shown}{more}"
+
+
+def update(library, dry_run=False, edited_since=None, latest=None, download=None, out=print):
+    """Brings the library to the collection's newest release and prints the report."""
+    library = Path(os.path.abspath(library))
+    if not library.is_dir():
+        raise FileNotFoundError(f"The skill library {library} does not exist.")
+    state = read_state(library)
+    release = (latest or latest_release)(SOURCE)
+    if state.get("release") == release:
+        out(f"up to date: {release}, updated {state.get('updated')}")
+        return
+    records = state.get("folders", {})
+    temp = Path(tempfile.mkdtemp(prefix="skills-update-", dir=library.parent))
+    stranded = False
+    try:
+        failed = set((download or download_release)(SOURCE, release, temp))
+        downloaded = {entry.name for entry in os.scandir(temp) if entry.is_dir()} - failed
+        in_library = skill_folders(library)
+        found = sum(1 for name in skill_folders(temp) if name in downloaded)
+        if 2 * found < len(in_library):
+            raise UpdateError(f"The download of {release} holds {found} skill folders, the library holds "
+                              f"{len(in_library)}: fewer than half. Nothing changed.")
+
+        plan = {name: "failed" for name in failed}
+        sums = {}
+        for name in sorted(downloaded):
+            sums[name] = checksum(temp / name)
+            folder = library / name
+            if not folder.exists():
+                plan[name] = "new"
+                continue
+            current = checksum(folder)
+            if name in records:
+                edited = current != records[name]
+            else:
+                edited = edited_since is None or changed_since(folder, edited_since)
+            plan[name] = "edited" if edited else "unchanged" if current == sums[name] else "updated"
+        removed = [name for name in in_library if name not in plan]
+
+        if not dry_run:
+            aside = Path(tempfile.mkdtemp(prefix="old-", dir=temp))
+            for name, step in sorted(plan.items()):
+                try:
+                    if step == "new":
+                        move(temp / name, library / name)
+                    elif step == "updated" and not replace_folder(library / name, temp / name, aside / name):
+                        plan[name] = "failed"
+                except StrandedError:
+                    raise
+                except OSError:
+                    plan[name] = "failed"
+            folders = {}
+            for name, step in sorted(plan.items()):
+                if step in ("new", "updated", "unchanged"):
+                    folders[name] = sums[name]
+                elif name in records:
+                    folders[name] = records[name]  # Edited or failed: the old record stays.
+            write_state(library, {"source": SOURCE, "release": release,
+                                  "updated": datetime.date.today().isoformat(), "folders": folders})
+
+        def named(step):
+            return sorted(name for name, found_step in plan.items() if found_step == step)
+        if dry_run:
+            out("dry run, nothing changed:")
+        out(f"{release} (was: {state.get('release') or 'none'})")
+        for step in ("new", "updated", "unchanged"):
+            out(f"{step}: {len(named(step))}")
+        out(names_line("edited by you, kept", named("edited")))
+        out(names_line("not in the collection, kept", removed))
+        out(names_line("failed, kept as they were", named("failed")))
+    except StrandedError:
+        stranded = True
+        raise
+    finally:
+        if not stranded:
+            shutil.rmtree(temp, ignore_errors=True)
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description="Update the skill library from its source collection.")
+    parser.add_argument("--library", default=Path.home() / ".claude" / "skills-archive")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--edited-since", type=datetime.date.fromisoformat, metavar="YYYY-MM-DD")
+    args = parser.parse_args(argv[1:])
+    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        update(args.library, args.dry_run, args.edited_since, out=lambda line: print(line, flush=True))
+    except (UpdateError, OSError, tarfile.TarError, http.client.HTTPException, ValueError) as error:
+        print(f"The update stopped: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
