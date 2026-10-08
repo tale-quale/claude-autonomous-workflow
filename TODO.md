@@ -2,7 +2,13 @@
 
 ## Now
 
-- [ ] [phase 5] The first update of the real library. Design: "The first run" in
+- [ ] [phase 5] **Waits for the owner, 2026-10-08:** steps 1–7 are done, and every
+  check of "Done when" passes but one. The search of step 5 lists `postgresql` but
+  not `telegram-bot-builder`: 28 skills match `postgres`, 10 match `telegram`, and
+  the list holds 8. `search telegram` lists it. The owner decides whether the item
+  is closed. Then step 8 is left: `PLAN.md` phase 5 `done`. Numbers: "Measured
+  2026-10-08 — the first run" in the design.
+  The first update of the real library. Design: "The first run" in
   `docs/epics/skill-library-update.md`; D74–D78. The owner confirmed this run and
   its changes to `~/.claude/skills-archive/` on 2026-10-08. Start only when the
   item above is closed. Call the scripts by their full paths.

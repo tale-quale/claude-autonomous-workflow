@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-10-08 — The skill library holds the collection's release v19.1.0
+
+The first update of `~/.claude/skills-archive/`. Decisions D74–D78; numbers:
+`docs/epics/skill-library-update.md`, "Measured 2026-10-08 — the first run".
+
+- Measured: 1,641 new folders, 922 updated, 0 unchanged. The run took 3 min 35 s. The
+  library grew from 929 to 2,568 skills, and from 3,577 to 8,475 files.
+- `imagen` keeps the owner's description. The 9 skills the collection removed are
+  still there.
+- `pentest-tools` was not copied in: Windows Defender blocks one of its files.
+- A second run prints `up to date`. The backup `~/.claude/skills-archive.backup/`
+  exists; the owner deletes it.
+- 2,199 skills have no keywords yet. The keyword run is the owner's; it was not
+  started.
+- Open: the search `telegram postgres` lists `postgresql` but not
+  `telegram-bot-builder`, as the item's check expects. The item waits for the owner.
+
 ## 2026-10-08 — The library update skips a folder the antivirus blocks
 
 Decision D78; design: `docs/epics/skill-library-update.md`, "A file the antivirus

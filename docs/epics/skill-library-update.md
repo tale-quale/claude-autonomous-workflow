@@ -258,6 +258,41 @@ No state file exists, so the first run needs three things more:
 - The download alone took 12.6 s before. How much of the 3 min 46 s is Defender's
   scanning was not measured.
 
+## Measured 2026-10-08 — the first run
+
+After D78. The release: v19.1.0.
+
+- The dry run, 3 min 41 s, and the real run, 3 min 35 s, printed the same lines:
+
+      v19.1.0 (was: none)
+      new: 1641
+      updated: 922
+      unchanged: 0
+      edited by you, kept: 1: imagen
+      not in the collection, kept: 9: automate-whatsapp, culture-index, docx, observe-whatsapp, pdf, pptx, research-engineer, vercel-deploy-claimable, xlsx
+      failed, kept as they were: 1: pentest-tools
+
+- `failed`: only `pentest-tools`, a new folder. It is not in the library. Defender
+  flagged the same one file in each of the three runs, and no file inside the
+  library.
+- A second run printed `up to date: v19.1.0, updated 2026-10-08` in 1.5 s.
+- The library grew from 3,577 files (61 MB on disk) to 8,475 files (111 MB), and
+  from 929 to 2,568 folders with a `SKILL.md`. The backup still holds 3,577 files.
+- `UPSTREAM.json` holds 2,563 records. After the run, the checksum of every recorded
+  folder equals its record: no file was lost after the move.
+- `unchanged` is 0: of the 929 `SKILL.md` files the backup shares with the library,
+  919 differ now. The 10 that are the same are `imagen` and the 9 kept folders. Why
+  every old folder differs was not examined.
+- `imagen` keeps the owner's description, and the 9 folders keep their `SKILL.md`.
+- `skill_index.py search telegram postgres` rebuilt the list in 2.2 s: 2,568 skills,
+  **2,199 without keywords**. It lists `postgresql`, but not `telegram-bot-builder`.
+  28 skills match `postgres` and 10 match `telegram`; the list holds 8, and it shows
+  7 `postgres` skills and `telegram-automation`. `telegram-bot-builder` lost its
+  keywords, because its description changed, so it ranks lower. `search telegram`
+  and `search telegram bot` both list it.
+- The keyword run was not started. For 2,199 skills the estimate of "Keywords after
+  an update" gives about 22 Sonnet calls, $5–9 and 0.5–1.05 million tokens.
+
 ## Testing
 
 Unit tests in `skills/find-skill/test_skill_update.py`, on temporary folders. The
