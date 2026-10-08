@@ -680,27 +680,6 @@ it would save about 550 skills, 6 calls).
 
 Epic: [skill-library-update](skill-library-update.md), "A file the antivirus blocks"
 
-**Understanding.**
-
-- What: the update goes on when the antivirus blocks or deletes a downloaded file.
-- Why: the first dry run on the real library stopped with an error at one file of
-  the new `pentest-tools` folder, which Windows Defender calls a trojan.
-- For whom: the owner, on this PC.
-- Constraint: Defender stays on; no security setting changes.
-- Constraint: a folder with a blocked or missing file never enters the library.
-- Success: the dry run on the real library ends with a report, not an error.
-- Not included: the cause of a failure in the report, and a later retry of failed
-  folders.
-
-**Assumptions, confirmed with the design.**
-
-- A library folder that cannot be read is `failed` too.
-- The report's lines stay as they are, with no cause of a failure.
-- The design goes into the existing epic; no new file, and no `PLAN.md` line.
-- The fix is a new `## Now` item above the first run.
-- Step 1 of the first-run item is corrected: the backup exists since 2026-10-08.
-- The name check runs twice: after the checksum and just before the move.
-
 ### D78 — A folder with a file that is blocked or missing is `failed`
 
 **Short:** `skill_update.py` marks a downloaded folder `failed` when one of its files

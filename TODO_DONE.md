@@ -573,3 +573,26 @@ Search it by keyword and read only the matching item. Never read it whole.
   `skills/find-skill/SKILL.md` only the new section differs from before; and
   `skill_index.py` is unchanged.
 
+- [x] [phase 5] `skill_update.py` skips a folder with a blocked or missing file.
+  Design: "A file the antivirus blocks" in `docs/epics/skill-library-update.md`;
+  D78.
+  1. `unpack` and `download_release` return two things: the failed folders, and the
+     files written per folder as `{folder name: [paths relative to the folder, with
+     /]}`. The fake downloads of the tests return the same.
+  2. The plan: a read error (`OSError`) in the checksum of a downloaded folder, or
+     of the library's folder of that name, makes the folder `failed`. After the
+     checksum of a downloaded folder, every path of its list must exist as a file;
+     if not, the folder is `failed`.
+  3. The changes: the same name check runs again just before a new or updated
+     folder moves. If a file is missing, the folder is `failed` and nothing of it
+     moves.
+  4. A `failed` folder keeps its record, if it has one. The report's lines stay as
+     they are.
+  5. `skills/find-skill/test_skill_update.py`: the five D78 cases of "Testing".
+  6. Do not run the script on the real library in this item, not as a dry run
+     either.
+  7. A `CHANGELOG.md` entry.
+  **Done when:** `python skills/find-skill/test_skill_update.py`,
+  `python skills/find-skill/test_skill_index.py` and `python test_link.py` pass, and
+  `skill_index.py` and `skills/find-skill/SKILL.md` are unchanged.
+

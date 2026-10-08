@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-10-08 — The library update skips a folder the antivirus blocks
+
+Decision D78; design: `docs/epics/skill-library-update.md`, "A file the antivirus
+blocks".
+
+- Measured: the first dry run on the real library stopped with an error after 3 min
+  46 s. Windows Defender blocked one file of the collection's `pentest-tools` folder
+  as `Trojan:HTML/Redirector.BQ!atmn`. The library was unchanged.
+- `skill_update.py` now marks such a folder `failed` and goes on: a downloaded folder
+  with a file that cannot be read, and a library folder that cannot be read.
+- The unpacking keeps the list of the files it wrote. A folder that lost one of them
+  is `failed` too. The names are checked after the checksum and again just before
+  the move.
+- A `failed` folder that is new is not copied in; one the library has stays as it is.
+- 27 unit tests in `test_skill_update.py` now.
+
 ## 2026-10-08 — A script updates the skill library from its collection
 
 `skills/find-skill/skill_update.py`. Decisions D74–D77; design:

@@ -64,14 +64,19 @@ class UpdateTest(unittest.TestCase):
     def text(self, name):
         return (self.library / name / "SKILL.md").read_text(encoding="utf-8")
 
-    def update(self, release, collection, failed=(), **options):
-        """One run against a fake collection: {folder name: {path: content}}. Returns the report's lines."""
+    def update(self, release, collection, failed=(), unwritten=(), **options):
+        """One run against a fake collection: {folder name: {path: content}}. Returns the report's lines.
+
+        `unwritten` names `<folder>/<path>` files that the download lists but that are not there.
+        """
         def download(source, tag, target):
             self.downloads += 1
             self.assertEqual((source, tag), (skill_update.SOURCE, release))
             for name, files in collection.items():
                 write_folder(target / name, files)
-            return set(failed)
+            for path in unwritten:
+                (target / path).unlink()
+            return set(failed), {name: list(files) for name, files in collection.items()}
 
         lines = []
         try:
@@ -227,7 +232,7 @@ class UpdateTest(unittest.TestCase):
             with self.assertRaisesRegex(skill_update.StrandedError, "alpha could not move back"):
                 skill_update.update(self.library, latest=lambda source: "v2", out=lambda line: None,
                                     download=lambda source, tag, target: write_folder(
-                                        target / "alpha", skill("Alpha, second.")) or set())
+                                        target / "alpha", skill("Alpha, second.")) or (set(), {}))
         kept = [path for path in self.root.glob("skills-update-*/old-*/alpha/SKILL.md")]
         self.assertEqual(len(kept), 1)
         self.assertIn("Alpha.", kept[0].read_text(encoding="utf-8"))
@@ -243,6 +248,85 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(tree(self.library / "alpha"), before)
         self.assertFalse((self.library / "fresh").exists())
         self.assertEqual(sorted(self.state()["folders"]), ["alpha", "beta"])
+
+    def blocked(self, folder):
+        """Replaces the checksum: reading that folder fails, as when an antivirus blocks a file."""
+        real_checksum = skill_update.checksum
+
+        def checksum(path):
+            if folder(Path(path)):
+                raise OSError(22, "Invalid argument")
+            return real_checksum(path)
+        return mock.patch.object(skill_update, "checksum", checksum)
+
+    def test_downloaded_folder_that_cannot_be_read_is_failed(self):
+        self.install({"alpha": skill("Alpha."), "beta": skill("Beta.")})
+        record = self.state()["folders"]["alpha"]
+        before = tree(self.library / "alpha")
+        collection = {"alpha": skill("Alpha, second."), "beta": skill("Beta, second."), "fresh": skill("Fresh.")}
+        with self.blocked(lambda path: path.name in ("alpha", "fresh") and path.parent != self.library):
+            lines = self.update("v2", collection)
+        self.assertEqual(lines, [
+            "v2 (was: v1)", "new: 0", "updated: 1", "unchanged: 0", "edited by you, kept: 0",
+            "not in the collection, kept: 0", "failed, kept as they were: 2: alpha, fresh"])
+        self.assertEqual(tree(self.library / "alpha"), before)
+        self.assertFalse((self.library / "fresh").exists())
+        self.assertIn("Beta, second.", self.text("beta"))
+        self.assertEqual(self.state()["folders"]["alpha"], record)
+        self.assertEqual(sorted(self.state()["folders"]), ["alpha", "beta"])
+
+    def test_downloaded_folder_that_lacks_a_file_of_its_list_is_failed(self):
+        self.install({"alpha": skill("Alpha.", **{"notes/a.md": "a\n"}), "beta": skill("Beta.")})
+        before = tree(self.library)
+        collection = {"alpha": skill("Alpha, second.", **{"notes/a.md": "a\n"}), "beta": skill("Beta, second."),
+                      "fresh": skill("Fresh.", **{"payload.md": "deleted by the antivirus\n"})}
+        gone = ("alpha/notes/a.md", "fresh/payload.md")
+        lines = self.update("v2", collection, unwritten=gone, dry_run=True)
+        self.assertEqual(lines[1:], [
+            "v2 (was: v1)", "new: 0", "updated: 1", "unchanged: 0", "edited by you, kept: 0",
+            "not in the collection, kept: 0", "failed, kept as they were: 2: alpha, fresh"])
+        self.assertEqual(tree(self.library), before)
+        self.assertEqual(self.update("v2", collection, unwritten=gone), lines[1:])
+        self.assertIn("Alpha.", self.text("alpha"))
+        self.assertTrue((self.library / "alpha" / "notes" / "a.md").is_file())
+        self.assertFalse((self.library / "fresh").exists())
+        self.assertIn("Beta, second.", self.text("beta"))
+
+    def test_file_that_disappears_before_the_move_makes_its_folder_failed(self):
+        self.install({"gamma": skill("Gamma.")})
+        record = self.state()["folders"]["gamma"]
+        before = tree(self.library / "gamma")
+        real_move = skill_update.move
+        moves = []
+
+        def move(source, target):
+            if not moves:  # The first move, of `alpha`: the plan is made, `beta` and `gamma` have not moved.
+                for name in ("beta", "gamma"):
+                    (Path(source).parent / name / "SKILL.md").unlink()
+            moves.append(Path(target).name)
+            real_move(source, target)
+
+        collection = {"alpha": skill("Alpha."), "beta": skill("Beta."), "gamma": skill("Gamma, second.")}
+        with mock.patch.object(skill_update, "move", move):
+            lines = self.update("v2", collection)
+        self.assertEqual(moves, ["alpha"])
+        self.assertEqual(lines[1:4], ["new: 1", "updated: 0", "unchanged: 0"])
+        self.assertEqual(lines[6], "failed, kept as they were: 2: beta, gamma")
+        self.assertFalse((self.library / "beta").exists())
+        self.assertEqual(tree(self.library / "gamma"), before)
+        self.assertEqual(self.state()["folders"], {
+            "alpha": skill_update.checksum(self.library / "alpha"), "gamma": record})
+
+    def test_library_folder_that_cannot_be_read_is_failed(self):
+        self.install({"alpha": skill("Alpha."), "beta": skill("Beta.")})
+        record = self.state()["folders"]["alpha"]
+        before = tree(self.library / "alpha")
+        with self.blocked(lambda path: path == self.library / "alpha"):
+            lines = self.update("v2", {"alpha": skill("Alpha, second."), "beta": skill("Beta, second.")})
+        self.assertEqual(lines[2], "updated: 1")
+        self.assertEqual(lines[6], "failed, kept as they were: 1: alpha")
+        self.assertEqual(tree(self.library / "alpha"), before)
+        self.assertEqual(self.state()["folders"]["alpha"], record)
 
     def test_pycache_does_not_make_a_folder_edited(self):
         self.install({"alpha": skill("Alpha.", **{"scripts/run.py": "print(1)\n"})})
@@ -302,7 +386,7 @@ class UnpackTest(unittest.TestCase):
         return sorted(path.relative_to(self.target).as_posix() for path in self.target.rglob("*"))
 
     def test_only_skills_unpacked_links_skipped_two_path_parts_dropped(self):
-        failed = skill_update.unpack(self.archive([
+        failed, files = skill_update.unpack(self.archive([
             ("repo-v1", None),
             ("repo-v1/README.md", "outside\n"),
             ("repo-v1/docs/skills/guide.md", "outside\n"),
@@ -317,19 +401,21 @@ class UnpackTest(unittest.TestCase):
             ("repo-v1/skills/empty", None),
         ]), self.target)
         self.assertEqual(failed, set())
+        self.assertEqual(files, {"alpha": ["SKILL.md", "scripts/run.py"], "group": ["inner/SKILL.md"], "empty": []})
         self.assertEqual(self.unpacked(), [
             "alpha", "alpha/SKILL.md", "alpha/scripts", "alpha/scripts/run.py",
             "empty", "group", "group/inner", "group/inner/SKILL.md"])
         self.assertEqual((self.target / "alpha" / "SKILL.md").read_text(), "alpha\n")
 
     def test_member_that_cannot_be_written_marks_its_folder_failed(self):
-        failed = skill_update.unpack(self.archive([
+        failed, files = skill_update.unpack(self.archive([
             ("repo-v1/skills/alpha/SKILL.md", "alpha\n"),
             ("repo-v1/skills/bad/SKILL.md", "bad\n"),
             ("repo-v1/skills/bad/../../../evil.md", "outside the target\n"),
             ("repo-v1/skills/beta/SKILL.md", "beta\n"),
         ]), self.target)
         self.assertEqual(failed, {"bad"})
+        self.assertEqual(files, {"alpha": ["SKILL.md"], "bad": ["SKILL.md"], "beta": ["SKILL.md"]})
         self.assertFalse((self.target.parent / "evil.md").exists())
         self.assertTrue((self.target / "alpha" / "SKILL.md").is_file())
         self.assertTrue((self.target / "beta" / "SKILL.md").is_file())
@@ -362,7 +448,8 @@ class DownloadTest(unittest.TestCase):
         data = UnpackTest.archive([("repo-v1/skills/alpha/SKILL.md", "alpha\n")]).getvalue()
         with tempfile.TemporaryDirectory() as tmp:
             with self.open_with(data, {"Content-Length": str(len(data))}):
-                self.assertEqual(skill_update.download_release("owner/repo", "v1", Path(tmp)), set())
+                self.assertEqual(skill_update.download_release("owner/repo", "v1", Path(tmp)),
+                                 (set(), {"alpha": ["SKILL.md"]}))
             self.assertEqual(self.requests, ["https://codeload.github.com/owner/repo/tar.gz/refs/tags/v1"])
             self.assertTrue((Path(tmp) / "alpha" / "SKILL.md").is_file())
             with self.open_with(data, {"Content-Length": str(len(data) + 100)}):
@@ -393,7 +480,7 @@ class MainTest(unittest.TestCase):
             def download(source, release, target):
                 write_folder(target / "alpha", skill("Alpha, second."))
                 write_folder(target / "beta", skill("Beta, second."))
-                return set()
+                return set(), {"alpha": ["SKILL.md"], "beta": ["SKILL.md"]}
 
             fakes = {"latest_release": lambda source: "v1", "download_release": download}
             code, lines, err = self.run_main("--library", str(library), "--dry-run", "--edited-since", "2020-01-01",

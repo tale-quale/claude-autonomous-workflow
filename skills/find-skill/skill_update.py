@@ -5,6 +5,8 @@
 Downloads the release archive, unpacks its `skills/` folder beside the library and
 moves in every top-level folder that is new or changed. A folder the owner edited is
 skipped, and a folder the collection no longer has is kept; the report names both.
+A folder with a file that cannot be read, or that lost a file after the unpacking, is
+`failed`: an antivirus can block or delete a downloaded file.
 `--dry-run` changes nothing. `--edited-since` is for the first run, when no state file
 exists: a folder without a record is the owner's only when one of its files changed on
 or after that date. `--library <folder>` names another library than
@@ -70,26 +72,28 @@ def latest_release(source):
 
 
 def download_release(source, release, target):
-    """Streams the release archive and unpacks its skills/ folder into target. Returns the failed folders."""
+    """Streams the release archive and unpacks its skills/ folder into target. Returns what `unpack` returns."""
     request = urllib.request.Request(ARCHIVE_URL.format(source=source, release=release), headers=HEADERS)
     with urllib.request.urlopen(request, timeout=TIMEOUT) as reply:
         counted = Counted(reply)
-        failed = unpack(counted, target)
+        unpacked = unpack(counted, target)
         while counted.read(CHUNK):
             pass
         expected = reply.headers.get("Content-Length")
         if expected is not None and int(expected) != counted.size:
             raise UpdateError(f"The download of {release} ended early: {counted.size:,} of {int(expected):,} bytes.")
-    return failed
+    return unpacked
 
 
 def unpack(stream, target):
-    """Unpacks what is under the archive's skills/ folder into target. Returns the failed folders.
+    """Unpacks what is under the archive's skills/ folder into target.
 
-    The first two path parts (`<repo>-<release>/skills/`) are dropped. Only plain files
-    and folders are unpacked; a loose file of skills/ is left out.
+    Returns (the failed folders, {folder name: the files written, relative to the
+    folder with `/`}). The first two path parts (`<repo>-<release>/skills/`) are
+    dropped. Only plain files and folders are unpacked; a loose file of skills/ is
+    left out.
     """
-    failed = set()
+    failed, files = set(), {}
     with tarfile.open(fileobj=stream, mode="r|gz") as archive:
         for member in archive:
             parts = member.name.split("/")
@@ -97,11 +101,15 @@ def unpack(stream, target):
             if not inside or not (member.isdir() or member.isfile() and len(inside) > 1):
                 continue
             member.name = "/".join(inside)
+            written = files.setdefault(inside[0], [])
             try:
                 archive.extract(member, target, filter="data")
             except (OSError, tarfile.TarError):
                 failed.add(inside[0])
-    return failed
+                continue
+            if member.isfile():
+                written.append("/".join(inside[1:]))
+    return failed, files
 
 
 def files_of(folder):
@@ -131,6 +139,11 @@ def changed_since(folder, date):
     """True when one of the folder's files changed on or after the date."""
     start = datetime.datetime.combine(date, datetime.time.min).timestamp()
     return any(path.stat().st_mtime >= start for _, path in files_of(folder))
+
+
+def complete(folder, files):
+    """True when every file the unpacking wrote is still there. Only names are checked."""
+    return all((folder / relative).is_file() for relative in files)
 
 
 def skill_folders(folder):
@@ -199,7 +212,8 @@ def update(library, dry_run=False, edited_since=None, latest=None, download=None
     temp = Path(tempfile.mkdtemp(prefix="skills-update-", dir=library.parent))
     stranded = False
     try:
-        failed = set((download or download_release)(SOURCE, release, temp))
+        failed, files = (download or download_release)(SOURCE, release, temp)
+        failed = set(failed)
         downloaded = {entry.name for entry in os.scandir(temp) if entry.is_dir()} - failed
         in_library = skill_folders(library)
         found = sum(1 for name in skill_folders(temp) if name in downloaded)
@@ -207,25 +221,37 @@ def update(library, dry_run=False, edited_since=None, latest=None, download=None
             raise UpdateError(f"The download of {release} holds {found} skill folders, the library holds "
                               f"{len(in_library)}: fewer than half. Nothing changed.")
 
-        plan = {name: "failed" for name in failed}
         sums = {}
-        for name in sorted(downloaded):
-            sums[name] = checksum(temp / name)
+
+        def planned(name):
+            """The folder's state. A read error or a lost file is `failed`: an antivirus can cause both."""
             folder = library / name
-            if not folder.exists():
-                plan[name] = "new"
-                continue
-            current = checksum(folder)
-            if name in records:
-                edited = current != records[name]
-            else:
-                edited = edited_since is None or changed_since(folder, edited_since)
-            plan[name] = "edited" if edited else "unchanged" if current == sums[name] else "updated"
+            try:
+                sums[name] = checksum(temp / name)
+                if not complete(temp / name, files.get(name, ())):
+                    return "failed"
+                if not folder.exists():
+                    return "new"
+                current = checksum(folder)
+                if name in records:
+                    edited = current != records[name]
+                else:
+                    edited = edited_since is None or changed_since(folder, edited_since)
+            except OSError:
+                return "failed"
+            return "edited" if edited else "unchanged" if current == sums[name] else "updated"
+
+        plan = {name: "failed" for name in failed}
+        for name in sorted(downloaded):
+            plan[name] = planned(name)
         removed = [name for name in in_library if name not in plan]
 
         if not dry_run:
             aside = Path(tempfile.mkdtemp(prefix="old-", dir=temp))
             for name, step in sorted(plan.items()):
+                if step in ("new", "updated") and not complete(temp / name, files.get(name, ())):
+                    plan[name] = "failed"  # A file went missing after the plan.
+                    continue
                 try:
                     if step == "new":
                         move(temp / name, library / name)
