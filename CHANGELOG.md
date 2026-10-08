@@ -14,8 +14,9 @@ The first update of `~/.claude/skills-archive/`. Decisions D74–D78; numbers:
   exists; the owner deletes it.
 - 2,199 skills have no keywords yet. The keyword run is the owner's; it was not
   started.
-- Open: the search `telegram postgres` lists `postgresql` but not
-  `telegram-bot-builder`, as the item's check expects. The item waits for the owner.
+- The search `telegram postgres` lists `postgresql` but not `telegram-bot-builder`,
+  as the item's check expected; `search telegram` lists it. The owner accepted that
+  and closed the item. Phase 5 is done.
 
 ## 2026-10-08 — The library update skips a folder the antivirus blocks
 

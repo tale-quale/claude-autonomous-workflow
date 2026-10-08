@@ -67,13 +67,13 @@ and he reads a new phase before it is built.
 **Done when:** one run on a test project builds an open item and designs an `[owner]`
 entry with no question to the owner, and stops at its limit of sessions.
 
-## Phase 5 — A current skill library
+## Phase 5 — A current skill library · done 2026-10-08
 
 The library follows its source collection, and the owner's own changes survive.
 
 - `/find-skill --update` downloads the collection's newest release into the library
   and keeps every folder the owner edited or the collection removed —
-  [skill-library-update](docs/epics/skill-library-update.md)
+  [skill-library-update](docs/epics/skill-library-update.md) · done 2026-10-08
 
 **Done when:** one run brings the library to the newest release, `imagen` keeps the
 owner's description, and the 9 skills the collection removed are still there.
