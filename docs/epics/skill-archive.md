@@ -31,7 +31,8 @@ has its own `.claude/skills/`, and no project `CLAUDE.md` names a skill.
 - Path: `~/.claude/skills-archive/`, one folder per skill, as in the pack.
 - The pack's loose files move too: `README.md`, `workflow- bundlesREADME.md`,
   `workflow_bundles_readme.md`, `.gitignore`.
-- It is not in this repo. It is 60 MB of third-party files and changes never.
+- It is not in this repo. It is 60 MB of third-party files. Since 2026-10-08 an
+  update refreshes it: [skill-library-update.md](skill-library-update.md) (D74).
 - `multi-agent-brainstorming` moves too. After the move, the brainstorming skill's
   last line ("not installed here") is true again.
 

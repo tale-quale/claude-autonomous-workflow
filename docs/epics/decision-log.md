@@ -629,3 +629,75 @@ for it, and the live run of 2026-10-07 reviewed such a decision with one helper;
 4 of the side file, and its copy in the design, now says so first. Rejected: leaving
 the text (each such review costs one helper, 31,000–106,000 tokens in the measured
 reviews).
+
+## 2026-10-08 — The skill library follows its collection
+
+Epic: [skill-library-update](skill-library-update.md)
+
+**Understanding.**
+
+- What: one command that brings `~/.claude/skills-archive/` up to date with the
+  GitHub collection it was copied from.
+- Why: the copy is from 2026-02-25; the collection grew from 929 to 2,560 skills.
+- For whom: the owner, on this PC, when he starts it.
+- Scope: everything the collection has.
+- Protection: a folder the owner edited, and a folder the collection removed, are
+  never lost.
+- Success: after one run the library holds the newest release, `imagen` keeps the
+  owner's description, and the 9 removed skills are still there.
+- Not included: other skill sources, skills copied into projects, a schedule.
+
+**Assumptions, confirmed with the design.**
+
+- The work belongs to this repo, beside `find-skill`.
+- The newest release is taken, not the newest unreleased state.
+- Python's standard library only; no git, no installs.
+- No reminder and no schedule.
+- A skill the owner deleted from the library comes back at the next update.
+- A changed description still drops a skill's keywords.
+- Skills copied into projects, and the global `clean-code`, are not updated.
+- One backup before the first run; the owner deletes it.
+- A download runs nothing; a skill's scripts run only when a skill is used.
+- `PLAN.md` gets a phase 5.
+
+### D74 — The library follows the whole collection; one command updates it
+
+**Short:** `/find-skill --update` brings `~/.claude/skills-archive/` to the newest
+release of `sickn33/agentic-awesome-skills`, all of its skill folders (2,560 on
+2026-10-08, 1,640 of them new); the library is not listed in any session, so its
+size costs no tokens. Rejected: refresh only the 920 skills the library already has
+(none of the new skills); new skills only from topics the owner picks (topics to
+choose now, and a filter to apply on every update).
+
+### D75 — The owner's folders are protected
+
+**Short:** An update skips a folder the owner edited and keeps a folder the
+collection no longer has, and names both in its report; to take the collection's
+version the owner deletes the folder. On 2026-10-08 that is `imagen` (D43) and 9
+removed skills. Rejected: the collection always wins (the owner's edits are lost
+silently); edits protected but removed skills deleted (the owner deletes by hand
+when he wants).
+
+### D76 — A plain download of the newest release, and a state file with checksums
+
+**Short:** `skills/find-skill/skill_update.py` downloads the release archive over
+HTTPS (135 MB, 12.6 s measured), unpacks only `skills/`, checks the download before
+any change, and records a checksum per folder in `UPSTREAM.json` inside the
+library; a folder whose checksum differs from its record, or that has no record, is
+the owner's. The first run uses `--edited-since 2026-02-26`, a full backup and a dry
+run. The mechanism is the agent's default, confirmed with the design. Rejected: a
+git copy that is pulled (git could not connect to `github.com` from this PC on
+2026-10-08, and the repository is about 280 MB); one download per file through the
+API (about 12,000 requests against 60 per hour); a side folder for the owner's own
+versions (he must remember to edit there); the unreleased state of the main branch;
+a schedule or a reminder (the owner starts each update).
+
+### D77 — An update never starts the keyword run
+
+**Short:** The update calls no model; a new skill and a skill with a changed
+description wait for the owner's `/find-skill --keywords`, as before, and are found
+by name and description until then. Estimated for the first update: about 2,190
+skills, 22 Sonnet calls, $5–9, 0.5–1.05 million tokens. Rejected: the keyword run
+starts after the update (refused on token cost: paid work started on its own); old
+keywords stay when only the description changed (they can stop fitting the skill;
+it would save about 550 skills, 6 calls).
