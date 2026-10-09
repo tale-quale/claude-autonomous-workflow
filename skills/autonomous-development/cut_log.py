@@ -291,7 +291,9 @@ def cut(root: Path, dry_run: bool = False) -> tuple[int, str]:
         old = lines[block.start : block.end]
         new = cut_form(lines, block, short, eol)
         if len(b"".join(new)) >= len(b"".join(old)):
-            done.add(block.start)
+            # Already short. While TODO.md names it, its session text stays.
+            if block.id not in named:
+                done.add(block.start)
         elif block.id in named:
             kept["named in TODO.md"] += 1
         elif not is_committed(old, head):
@@ -301,7 +303,8 @@ def cut(root: Path, dry_run: bool = False) -> tuple[int, str]:
             done.add(block.start)
 
     count = len(replaced)
-    replaced.update(session_text(lines, all_blocks, done, head, eol))
+    sessions = session_text(lines, all_blocks, done, head, eol)
+    replaced.update(sessions)
     new_lines = []
     i = 0
     while i < len(lines):
@@ -313,7 +316,11 @@ def cut(root: Path, dry_run: bool = False) -> tuple[int, str]:
             i += 1
 
     reasons = ", ".join(f"{n} {reason}" for reason, n in kept.items() if n)
-    report = f"decision log: cut {count}" + (f"; kept {reasons}" if reasons else "")
+    report = f"decision log: cut {count}"
+    if sessions:
+        report += f", {len(sessions)} session text"
+    if reasons:
+        report += f"; kept {reasons}"
     if dry_run:
         return 0, report + " (dry run, nothing written)"
     if replaced:

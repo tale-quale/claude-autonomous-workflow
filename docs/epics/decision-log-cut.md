@@ -78,7 +78,9 @@ It cuts a decision block only when all four hold:
 
 Session text — the understanding summary and the assumptions between a parent
 heading and its first decision — goes when every decision under that heading is
-cut, and only if that text is in the last commit too. The parent heading stays, and
+cut, and only if that text is in the last commit too. A decision that `TODO.md`
+still names does not count as cut, also when it was written in short form from the
+start: the session text stays until the item closes (D84). The parent heading stays, and
 a line that starts with `Epic:` stays. Text above the first heading of the file is
 never deleted. A heading that is not a decision, and its text, is never deleted.
 
@@ -90,7 +92,9 @@ Other rules:
   as `move_done.py` does.
 - It prints one line with counts by reason, e.g.
   `decision log: cut 3; kept 2 named in TODO.md, 1 not committed, 4 without Short`.
-  The agent reads only that line.
+  When the run removes session text under one or more headings, the line counts
+  them too: `decision log: cut 0, 1 session text` (D84). The dry run prints the
+  same count. The agent reads only that line.
 - Exit codes: 0 cut or nothing to cut; 1 the file could not be written safely,
   nothing written.
 
@@ -255,6 +259,9 @@ repos:
 - A `Superseded by` line after a blank line stays.
 - The session text goes only when every decision under the heading is cut and the
   text is committed; the `Epic:` line stays.
+- Decisions written in short form and named in `TODO.md` keep their session text;
+  the same log loses it when `TODO.md` no longer names them, and the line then says
+  `cut 0, 1 session text`.
 - A heading `### D12 - …` with a hyphen is a decision and is not deleted as session
   text. Text at the top of the file stays.
 - All three layouts: `### D27` under `## <date>`, `### ADR-001` under `## <topic>`,

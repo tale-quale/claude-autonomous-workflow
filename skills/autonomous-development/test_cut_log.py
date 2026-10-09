@@ -90,7 +90,7 @@ class CutLogTest(unittest.TestCase):
 
     def test_01_closed_committed_decision_is_cut_to_two_parts(self):
         self.repo()
-        self.assertEqual(self.run_cut(), (0, "decision log: cut 2\n", ""))
+        self.assertEqual(self.run_cut(), (0, "decision log: cut 2, 1 session text\n", ""))
         self.assertLog(LOG_CUT)
         self.assertEqual(sorted(os.listdir(self.log.parent)), ["decision-log.md"])
 
@@ -128,7 +128,7 @@ class CutLogTest(unittest.TestCase):
     def test_06_crlf_file_against_lf_commit_is_cut_and_stays_crlf(self):
         self.repo()
         self.log.write_bytes(encode(LOG, "\r\n"))
-        self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 2\n"))
+        self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 2, 1 session text\n"))
         self.assertLog(LOG_CUT, "\r\n")
 
     def test_07_second_run_changes_nothing(self):
@@ -146,7 +146,7 @@ class CutLogTest(unittest.TestCase):
     def test_08_superseded_line_after_a_blank_line_stays(self):
         superseded = "Superseded by D10: the tenth one is cheaper.\n\n"
         self.repo(TOP + SESSION + D1 + superseded + D10)
-        self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 2\n"))
+        self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 2, 1 session text\n"))
         self.assertLog(TOP + SESSION_CUT + D1_CUT + superseded + D10_CUT)
 
     def test_09_session_text_goes_only_when_all_cut_and_committed(self):
@@ -162,7 +162,7 @@ class CutLogTest(unittest.TestCase):
             self.assertLog(TOP + session + D1_CUT + D10_CUT)
         with self.subTest("all cut and committed: the text goes, the Epic line stays"):
             self.git("commit", "-q", "-am", "cut")
-            self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 0\n"))
+            self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 0, 1 session text\n"))
             self.assertLog(LOG_CUT)
 
     def test_10_hyphen_heading_is_a_decision_and_top_text_stays(self):
@@ -175,7 +175,7 @@ class CutLogTest(unittest.TestCase):
         code, out, _ = self.run_cut("--add-shorts", self.shorts("D12\tHyphen short.\n"))
         self.assertEqual((code, out), (0, "decision log: added 1 Short paragraph\n"))
         self.git("commit", "-q", "-am", "shorts")
-        self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 1\n"))
+        self.assertEqual(self.run_cut()[:2], (0, "decision log: cut 1, 1 session text\n"))
         self.assertLog(
             "Text above the first heading.\n\n" + TOP + "## Session\n\n"
             "### D12 - Hyphen decision\n\n**Short:** Hyphen short.\n\n" + cut_decision("D13")
@@ -260,7 +260,7 @@ class CutLogTest(unittest.TestCase):
         self.repo()
         mtime = self.log.stat().st_mtime_ns
         code, out, _ = self.run_cut("--dry-run")
-        self.assertEqual((code, out), (0, "decision log: cut 2 (dry run, nothing written)\n"))
+        self.assertEqual((code, out), (0, "decision log: cut 2, 1 session text (dry run, nothing written)\n"))
         code, out, _ = self.run_cut("--dry-run", "--add-shorts", self.shorts("D1\tAgain.\n"))
         self.assertEqual((code, out), (1, ""))
         self.assertLog(LOG)
@@ -277,6 +277,19 @@ class CutLogTest(unittest.TestCase):
         self.assertTrue(lines[1].startswith("moved 1 item"), lines)
         self.assertEqual(lines[2:], ["decision log: cut 1; kept 1 named in TODO.md"])
         self.assertLog(TOP + SESSION + D1_CUT + D10)
+
+    def test_16_short_decisions_named_in_todo_keep_their_session_text(self):
+        log = TOP + SESSION + D1_CUT + D10_CUT
+        self.repo(log, TODO.replace("open item", "open item, builds D1 and D10."))
+        self.assertEqual(self.run_cut(), (0, "decision log: cut 0\n", ""))
+        self.assertLog(log)
+        # The item closes: TODO.md no longer names them.
+        self.todo.write_bytes(encode(TODO))
+        code, out, _ = self.run_cut("--dry-run")
+        self.assertEqual((code, out), (0, "decision log: cut 0, 1 session text (dry run, nothing written)\n"))
+        self.assertLog(log)
+        self.assertEqual(self.run_cut(), (0, "decision log: cut 0, 1 session text\n", ""))
+        self.assertLog(LOG_CUT)
 
 
 if __name__ == "__main__":

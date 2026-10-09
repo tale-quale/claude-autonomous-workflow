@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-10-09 — Session text stays while `TODO.md` names one of its decisions
+
+`skills/autonomous-development/cut_log.py`. Decision D84; design:
+`docs/epics/decision-log-cut.md`, "Session text".
+
+- A decision already in short form counts as cut only when `TODO.md` does not name
+  it. So the session text above it stays until its item closes.
+- Before, such a decision counted as cut at once. Commit 994cd66 removed the session
+  text of D74–D77 while their item was open.
+- The report line now counts the removed session texts, e.g.
+  `decision log: cut 0, 1 session text`. With none removed the line is unchanged.
+  The dry run prints the same count.
+- 16 tests in `test_cut_log.py` now; 1 is new. Six old tests expect the new line.
+- Checked on this repo: the dry run prints `decision log: cut 0` while the D79–D81
+  item is open.
+
 ## 2026-10-09 — The keyword run keeps stopped answers and retries once
 
 `skills/find-skill/skill_index.py`. Decisions D79–D81; design:

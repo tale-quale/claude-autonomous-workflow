@@ -633,3 +633,22 @@ Search it by keyword and read only the matching item. Never read it whole.
   still hold their `SKILL.md`; the search of step 5 lists `telegram-bot-builder` and
   `postgresql`; the second run prints `up to date`; and the backup folder exists.
 
+- [x] [phase 1] Session text stays while `TODO.md` names one of its decisions — D84
+  in `docs/epics/decision-log.md`; it builds on D28 and D29.
+  1. In `skills/autonomous-development/cut_log.py`, `cut()`: a block that is already
+     in short form counts as done only when `TODO.md` does not name its ID. The
+     counts under `kept` stay as they are.
+  2. Same function: when the run removes session text under M headings, M > 0, the
+     report line reads `decision log: cut <N>, <M> session text; kept …`. With M = 0
+     the line stays as it is today. The dry run prints the same count.
+  3. In `skills/autonomous-development/test_cut_log.py`: decisions written in short
+     form and named in `TODO.md` keep their session text; the same log loses it when
+     `TODO.md` no longer names them, and the line then says `cut 0, 1 session text`.
+     Fit the old tests to the new line.
+  4. In `docs/epics/decision-log-cut.md`: the "Session text" paragraph, the report
+     line under "Other rules" and the matching line under the tests say the new rule.
+  5. Write the `CHANGELOG.md` entry.
+  **Done when:** `python skills/autonomous-development/test_cut_log.py` and
+  `python skills/autonomous-development/test_move_done.py` pass, and
+  `python skills/autonomous-development/cut_log.py --dry-run` in this repo prints no
+  session text count while the D79–D81 item is open.
