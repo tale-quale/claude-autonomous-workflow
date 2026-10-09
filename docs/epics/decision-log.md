@@ -750,3 +750,22 @@ to avoid the filter; a skill the filter blocks every time stays without keywords
 is found by its name and description. The script only keeps text that Claude Code
 delivered. Rejected: a reworded prompt; calling Sonnet 5 directly because the filter
 of Sonnet 5.5 stopped the answer.
+
+## 2026-10-09 — Auto triage: five findings of phases 1 and 5
+
+### D82 — The update report names every library folder the collection lacks
+
+**Short:** Decided by the model: fixed. `skill_update.py` built the line `not in the
+collection` from the folders that hold a `SKILL.md` directly, so a group folder such as
+`security/`, with its skills one level deeper, was kept but not named when the
+collection removed it; the line now lists every top-level folder of the library that
+the download does not have, as D75 says. The check for a download with too few skill
+folders stays as it is. Rejected: leaving the report (a kept folder that nobody is
+told about).
+
+### D83 — A search takes one topic; the list of 8 stays for all words together
+
+**Short:** Decided by the model (Jev 0.80): nothing changes. The `find-skill` text
+already tells the agent to run one search per topic, and `search telegram` lists
+`telegram-bot-builder`; only `search telegram postgres`, two topics in one search,
+left it out. Rejected: places in the list of 8 kept for each query word.
