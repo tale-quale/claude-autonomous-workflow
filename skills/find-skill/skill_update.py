@@ -244,7 +244,8 @@ def update(library, dry_run=False, edited_since=None, latest=None, download=None
         plan = {name: "failed" for name in failed}
         for name in sorted(downloaded):
             plan[name] = planned(name)
-        removed = [name for name in in_library if name not in plan]
+        removed = sorted(entry.name for entry in os.scandir(library)
+                         if entry.is_dir() and entry.name not in plan)
 
         if not dry_run:
             aside = Path(tempfile.mkdtemp(prefix="old-", dir=temp))

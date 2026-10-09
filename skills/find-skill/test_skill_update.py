@@ -146,14 +146,28 @@ class UpdateTest(unittest.TestCase):
         lines = self.update("v2", {**collection, "alpha": skill("alpha, third.")})
         self.assertEqual(lines[1:5], ["new: 0", "updated: 1", "unchanged: 1", "edited by you, kept: 1: beta"])
 
-    def test_folder_the_download_lacks_kept_and_named_only_with_skill_md(self):
+    def test_folder_the_download_lacks_kept_and_named_with_or_without_skill_md(self):
         self.install({"alpha": skill("Alpha."), "gone": skill("Gone.")})
         write_folder(self.library / "docs", {"notes.md": "notes\n"})
         before = tree(self.library / "gone"), tree(self.library / "docs")
         lines = self.update("v2", {"alpha": skill("Alpha.")})
-        self.assertEqual(lines[5], "not in the collection, kept: 1: gone")
+        self.assertEqual(lines[5], "not in the collection, kept: 2: docs, gone")
         self.assertEqual((tree(self.library / "gone"), tree(self.library / "docs")), before)
         self.assertEqual(sorted(self.state()["folders"]), ["alpha"])  # The record of `gone` is dropped.
+
+    def test_group_folder_the_download_lacks_kept_and_named(self):
+        group = {"scan/SKILL.md": skill("Scan.")["SKILL.md"]}  # No SKILL.md of its own.
+        self.install({"alpha": skill("Alpha."), "security": group})
+        before = tree(self.library / "security")
+        lines = self.update("v2", {"alpha": skill("Alpha.")})
+        self.assertEqual(lines[5], "not in the collection, kept: 1: security")
+        self.assertEqual(tree(self.library / "security"), before)
+
+    def test_group_folder_the_download_has_is_not_named(self):
+        group = {"scan/SKILL.md": skill("Scan.")["SKILL.md"]}
+        self.install({"alpha": skill("Alpha."), "security": group})
+        lines = self.update("v2", {"alpha": skill("Alpha."), "security": group})
+        self.assertEqual(lines[3:6], ["unchanged: 2", "edited by you, kept: 0", "not in the collection, kept: 0"])
 
     def test_deleted_folder_comes_back(self):
         collection = {"alpha": skill("Alpha."), "beta": skill("Beta.")}

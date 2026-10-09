@@ -75,8 +75,9 @@ library only; no git.
    | edited | edited by the owner | skipped; named |
    | failed | the unpacking or the move failed, a file cannot be read, or a file of the list is missing (D78) | left as it is; named |
 
-   A library folder that holds a `SKILL.md` and is not in the download is `not in
-   the collection`: kept and named. Its record, if any, is dropped.
+   A top-level library folder that is not in the download is `not in the
+   collection`: kept and named, with or without its own `SKILL.md` (D82). Its
+   record, if any, is dropped.
 5. **The changes.** With `--dry-run`, skip this step. A new folder is moved in. An
    updated folder: the library's folder moves into the temporary folder, the new one
    moves in; when the second move fails, the old one moves back and the folder is
@@ -89,7 +90,9 @@ A `failed` folder that is new is not copied in. One that the library has keeps i
 record.
 
 The unit is a top-level folder, not a skill. A group folder such as `security/`,
-which holds skills one level deeper, is one unit.
+which holds skills one level deeper, is one unit. The line `not in the collection`
+names such a folder too: every top-level folder of the library that the download
+does not have, with or without its own `SKILL.md` (D82).
 
 ### "Edited by the owner"
 
@@ -305,8 +308,9 @@ local fake. No test uses the network or the real library.
 - An edited folder is skipped and named, and its record stays.
 - A folder without a record is skipped. With `--edited-since`, an old one is
   replaced and one with a newer file is skipped.
-- A library folder with a `SKILL.md` that the download lacks is kept and named. One
-  without a `SKILL.md` is kept and not named.
+- A library folder that the download lacks is kept and named, with or without a
+  `SKILL.md` (D82). A group folder with one `SKILL.md` one level deeper is named
+  too, and not named when the download has it.
 - A deleted folder comes back.
 - `--dry-run` changes no file, writes no state file and prints the same counts.
 - A download with too few skill folders stops with an error and changes nothing.

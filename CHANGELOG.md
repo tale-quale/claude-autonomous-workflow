@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-10-09 — The update report names every library folder the collection lacks
+
+`skills/find-skill/skill_update.py`. Decision D82; design:
+`docs/epics/skill-library-update.md`, "The unit is a top-level folder".
+
+- The line `not in the collection, kept` now lists every top-level folder of the
+  library that the download does not have. Before, it listed only folders with
+  their own `SKILL.md`. A group folder such as `security/` was kept but not named.
+- A folder without any `SKILL.md`, such as an own `docs/`, is named now too.
+- The check for a download with too few skill folders is unchanged.
+- 29 tests in `test_skill_update.py` now; 2 are new, and 1 old test expects the new
+  line. No test downloads anything. No run on the real library.
+
 ## 2026-10-09 — Session text stays while `TODO.md` names one of its decisions
 
 `skills/autonomous-development/cut_log.py`. Decision D84; design:

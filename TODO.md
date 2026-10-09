@@ -26,22 +26,6 @@
   **Status 2026-10-09:** steps 1–4 are done: 50 unit tests pass, and the one real
   call filled both skills (3,339 tokens, $0.02). The item waits for the owner's run,
   step 5.
-- [ ] [phase 5] The update report names every library folder the collection lacks —
-  D82 in `docs/epics/decision-log.md`; it builds on D75.
-  1. In `skills/find-skill/skill_update.py`, `update()`: `removed` holds every
-     top-level folder of the library that the plan does not hold, sorted, with or
-     without its own `SKILL.md`. The fewer-than-half check keeps `skill_folders()`.
-     Change nothing else.
-  2. In `skills/find-skill/test_skill_update.py`: a library folder without its own
-     `SKILL.md`, with one `SKILL.md` one level deeper, that the download does not
-     have is kept and named under `not in the collection`; the same folder is not
-     named when the download has it. No test downloads anything.
-  3. In `docs/epics/skill-library-update.md`, under "The unit is a top-level folder":
-     one sentence that the line `not in the collection` names such a folder too.
-  4. Write the `CHANGELOG.md` entry.
-  **Done when:** `python skills/find-skill/test_skill_update.py` passes with the new
-  tests. No run on the real library.
-
 ## Discovered
 
 - [phase 1] [owner] `skill_index.py` lists only folders that hold a `SKILL.md` directly, so a
