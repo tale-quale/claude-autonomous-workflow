@@ -2,6 +2,28 @@
 
 ## Now
 
+- [ ] [phase 1] The keyword run keeps stopped answers and retries once — D79–D81 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/skill-finder.md`, "A stopped
+  answer (D79–D81)". Build exactly what it says; every choice is made there.
+  1. In `skills/find-skill/skill_index.py`: `ask_model` reads the streamed output
+     through its own function and returns `(answer, tokens, cost, stops)`;
+     `fill_keywords` adds the retry round with `RETRY_BATCH_SIZE = 25` and prints the
+     stop line and the `retry` lines. Update the docstring at the top of the file.
+     Change nothing in the prompt, in `parse_answer` or in the search.
+  2. In `skills/find-skill/test_skill_index.py`: add the tests of "Testing", "A
+     stopped answer (D79–D80)", and fit the old tests to the four returned values.
+     No test calls a model.
+  3. Run the one real call of "Testing" on a temporary library of 2 skills. Never
+     start the keyword run on the real library: that run is the owner's.
+  4. Write the `CHANGELOG.md` entry.
+  5. Waits for the owner: he runs `/find-skill --keywords` on the real library, 391
+     empty skills, 4 calls and up to 16 small ones, about $1–2 (an estimate). Then
+     record under a new "Measured" heading of the design: the calls, tokens and
+     cost, the stops, and the skills still empty.
+  **Done when:** all unit tests pass; the one real call fills both skills; the
+  owner's run is recorded. Steps 1–4 done and step 5 open: the item stays unticked
+  and says that it waits for the owner's run.
+
 ## Discovered
 
 - [phase 1] `skill_index.py` lists only folders that hold a `SKILL.md` directly, so a

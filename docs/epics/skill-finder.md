@@ -56,11 +56,70 @@ it.
   runs `claude -p --model sonnet` with the batch's names and descriptions in the
   prompt, checks the answer, and writes the keywords into `INDEX.txt`. It prints one
   progress line per batch. A skill whose answer has fewer than 20 keywords, or is
-  missing, stays empty and is named in the output; a second run retries it.
+  missing, stays empty after the first round.
+- The run reads every answer of a call and asks the still empty skills once more, in
+  batches of 25: "A stopped answer (D79–D81)" below. A skill that is empty after
+  that is named in the output; a later run asks it again.
 - It never runs on its own. A search prints one last line when skills lack keywords:
   `<N> skills have no keywords yet: /find-skill --keywords`. The owner, or the agent
   when asked, starts it with `/find-skill --keywords`.
 - A skill without keywords is still found by its name and description.
+
+### A stopped answer (D79–D81)
+
+Sonnet 5.5's safety filter can stop an answer in the middle. Claude Code then goes on
+by itself inside the same call: a second answer, sometimes from Sonnet 5. The single
+JSON result of a call holds only the last answer, so the lines written before the
+stop were lost. Numbers: "Measured 2026-10-09".
+
+**The call.** `ask_model` runs the same command with `--output-format stream-json
+--verbose` in place of `--output-format json`. The output is one JSON object per
+line. The script uses two kinds and skips every other line, also a line that is not
+JSON:
+
+- `"type": "assistant"` — one part of an answer. Its text is the `text` of every
+  part of `message.content` whose `type` is `text`, joined. It can be empty.
+- `"type": "result"` — the last line. It holds `is_error`, `usage`,
+  `total_cost_usd` and `safety_stops`, as the single JSON object did. The script no
+  longer reads its `result` text.
+
+No `result` line, or `is_error`, is a `ModelError`, as before. Tokens and cost come
+from the `result` line, as before; they cover every answer of the call.
+
+**The answer text.** The texts of all `assistant` lines, in order, joined by a line
+break. Before joining, every text except the last non-empty one loses its last line:
+it may be cut in the middle, and a cut line can still hold 20 keywords. `parse_answer`
+then checks each line as before. When two lines name the same skill, the later one
+wins, as before.
+
+**What the call returns.** `(answer, tokens, cost, stops)`. `stops` is the
+`safety_stops` number of the `result` line, 0 when it is missing. The reading of the
+output is its own function, so the tests feed it text and call no model.
+
+**The retry round (D80).** After the batches of 100, `fill_keywords` asks the skills
+that are still empty once more, in batches of `RETRY_BATCH_SIZE = 25`, in the same
+order. Every empty skill is asked, also one that got too few keywords. Then the run
+ends. No retry round when a call of the first round raised `ModelError`; a
+`ModelError` in the retry round ends the run, as in the first round. There is no
+third round and no option for the size.
+
+**The output.**
+
+```
+batch 1/4: 19 of 100 skills filled, 19,345 tokens, $0.12
+  the safety filter stopped this answer 2 times
+batch 2/4: 100 of 100 skills filled, 39,113 tokens, $0.32
+...
+retry 1/4: 25 of 25 skills filled, 9,870 tokens, $0.07
+...
+```
+
+The stop line appears only when `stops` is above 0, with `1 time` for one stop. The
+two last lines stay as they are; the totals cover both rounds.
+
+**The safety filter stays as it is (D81).** No prompt wording that hides a skill's
+topic, and no choice of model made to avoid the filter. A skill the filter blocks
+every time stays without keywords and is found by its name and description.
 
 ## The search
 
@@ -289,6 +348,44 @@ four checks pass. 19 runs, about $3.20.
   every step:** about 29,000 tokens per step. The script's result lines are a few
   hundred tokens.
 
+## Measured 2026-10-09 — answers the safety filter stops
+
+Claude Code 2.1.295. The library after the update to v19.1.0: 2,568 skills, 2,199 of
+them without keywords.
+
+- **The owner's two runs left 691 skills empty for $7.35.** Run 1: 22 calls, 1,233
+  of 2,199 skills filled, 744,454 tokens, $5.43; 6 batches filled 0 and 7 more
+  filled 6–87. Run 2: 10 calls, 275 of 966 filled, 333,333 tokens, $1.92; 6 batches
+  filled 0 and one filled 1. The first batch (`007` .. `andrej-karpathy`) filled 0 both times.
+- **The cause, read from the streamed output of one call.** Sonnet 5.5 wrote 19
+  lines. Then an event said "Sonnet 5.5's safeguards stopped the response above ·
+  continuing once with that noted", and Claude Code added a message that a safety
+  classifier had stopped the answer. The second answer of Sonnet 5.5 was a note of
+  129 characters. Then an event `model_refusal_fallback` followed, with the category
+  `cyber`, from `claude-sonnet-5-5` to `claude-sonnet-5`, and Sonnet 5 wrote the
+  other 81 lines. The `result` line said `num_turns: 2`, `safety_stops: 2`,
+  `is_error: false`, and its `result` text held only the last answer.
+- **Four test calls, $0.92; `INDEX.txt` was not written by them:**
+
+  | Batch | Last answer only | Every answer |
+  |---|---|---|
+  | 1, single JSON result | 59 of 100 | not kept |
+  | 1, streamed | 81 of 100 | 100 of 100 |
+  | 3, `azure-keyvault-py` .. `code-of-conduct` | 100 | 100, no stop |
+  | 5, `gemini-api-integration` .. `improve-codebase-architecture` | 100 | 100, no stop |
+
+- **Both stops of batch 1 cut the same line:** `accounting-software-selection`, the
+  20th skill, one line before `active-directory-attacks`. In the streamed call the
+  cut line had 11 keywords, the last one cut; Sonnet 5 wrote it again whole.
+- **A batch of attack skills can pass.** Batch 5 held 40 `hunt-*` skills and had no
+  stop.
+- **A call that fills 0 was not seen.** Such calls of the owner's runs used about
+  19,000 tokens. That fits a first answer of about 20 lines and a second answer
+  that is only a note, with no switch to Sonnet 5. This is a reading of the token
+  numbers, not a measurement.
+- **The 300 good lines of the test calls are in `INDEX.txt`,** written by a one-off
+  script at the owner's word. 391 skills are left without keywords.
+
 ## Testing
 
 Unit tests in `skills/find-skill/test_skill_index.py`, on a temporary library. The
@@ -301,6 +398,13 @@ model call is one function; the tests replace it and never call a model.
 - Keywords: a rebuild keeps them for an unchanged skill and drops them when the
   description changed; `keywords` fills only empty skills, in batches; an answer with
   fewer than 20 keywords, an unknown name or a missing skill is refused and named.
+- A stopped answer (D79–D80), on streamed output written by hand in the test: the
+  lines of two answers are both accepted; the cut last line of the first answer is
+  dropped, also with 20 keywords; a later line for the same skill wins; a line that
+  is not JSON is skipped; no `result` line and `is_error` give a `ModelError`;
+  tokens, cost and stops come from the `result` line. The retry round asks only the
+  still empty skills, in batches of 25, once; no retry round when nothing is empty
+  or after a `ModelError`; the stop line is printed only for a stopped answer.
 - The search: a match by name, by description and by keyword; a word start matches
   ("postgres" finds "postgresql"); ranking as defined; at most 8 results; a
   description over 300 characters gives the name only; `none`; the "no keywords yet"
@@ -313,6 +417,10 @@ On the real library, after `keywords` has run:
   generated keywords it does not (D24). One topic, in words the skill's own text
   does not have.
 - Every skill has at least 20 keywords, except skills the output names.
+
+One real call for the streamed output (D79): `python skill_index.py --library <a
+temporary library of 2 skills> keywords`. Done when both skills are filled. About
+3,000 tokens.
 
 Headless checks from a new empty scratch folder, `claude -p --output-format json`
 with `MSYS_NO_PATHCONV=1` in Git Bash. They use the account's limit: run each check
@@ -351,6 +459,13 @@ type `/find-skill godot shaders`. Done when it shows matches and offers a copy.
   session and gives no `/find-skill` command (D15).
 - **Copying without asking.** Skills would pile up in projects without the owner's
   choice; each adds a list line to every session (D15).
+- **A keyword run without a retry round.** A batch can stop at the same skill in
+  every run, so the owner would start several runs by hand (D80).
+- **A mark for skills the safety filter blocks.** No such skill was seen in the test
+  calls, and the mark needs a new list format. It is the next step if a real run
+  shows them (D80).
+- **A way around the safety filter.** A prompt that hides the topic, or a model
+  chosen to avoid the filter (D81).
 
 ## Risks
 
@@ -362,3 +477,10 @@ type `/find-skill godot shaders`. Done when it shows matches and offers a copy.
   owner runs `/find-skill --keywords`; each search says how many wait.
 - **The keyword run costs more than planned.** About 10 calls for 929 skills; the
   first run's tokens are measured and recorded.
+- **Claude Code changes its streamed output.** The script reads that format; it was
+  checked on version 2.1.295 only. After a change a run fills 0 skills, and the unit
+  tests do not see it. The one real call of "Testing" does.
+- **The retry stops at the same skill again.** Up to 24 skills behind it in that
+  batch of 25 stay empty. The last line names them; a later run asks them again.
+- **A skill is blocked every time.** It stays empty, each run asks it again, and
+  each search counts it as waiting. None was seen in 4 calls, which is few.

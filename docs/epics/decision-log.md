@@ -691,3 +691,62 @@ Rejected: only a read error counts (a file deleted silently leaves an incomplete
 folder in the library); the owner excludes the library from Defender (a security
 setting changes, and flagged files land in the library); phase 5 stops (the owner
 wants the collection).
+
+## 2026-10-09 — The keyword run keeps stopped answers
+
+Epic: [skill-finder](skill-finder.md), "A stopped answer (D79–D81)" and "Measured
+2026-10-09"
+
+Understanding:
+
+- A fix for the keyword run of `skill_index.py`.
+- Sonnet 5.5's safety filter stops some answers; the script read only the last
+  answer of a call and lost the lines before the stop. The owner's two runs cost
+  $7.35 and left 691 of 2,199 skills empty.
+- It is for the owner, when he starts `/find-skill --keywords`.
+- Limits: the lowest token cost; no call starts on its own; the safety filter stays
+  as it is.
+- Success: a stopped answer loses no finished line, and one run ends with as few
+  empty skills as the filter allows.
+- Not in scope: a mark for blocked skills, another model, a new prompt, the search.
+
+Assumptions:
+
+- The retry round asks every empty skill, also one that got too few keywords.
+- No retry round after a failed call, e.g. at the session limit.
+- The retry size is 25, fixed in the script; no command option.
+- Tokens and cost come from the call's last line and cover every answer.
+- The last line of every answer but the last one is dropped as possibly cut.
+- The tests use text written by hand and call no model; one real call on a library
+  of 2 skills checks the streamed format.
+- `/goal` builds and tests it. The real run on the 391 empty skills is the owner's:
+  4 calls and up to 16 small ones, about $1–2, an estimate.
+
+### D79 — The keyword run reads every answer of a call
+
+**Short:** `ask_model` reads the streamed output (`--output-format stream-json
+--verbose`) and joins the text of all answers of the call; every answer but the last
+loses its last line, which may be cut. Measured 2026-10-09 on one stopped batch: 100
+of 100 skills, against 81 from the last answer alone. Rejected: the last answer
+only, as built (59 and 81 of 100 in two test calls, 0 of 100 in 12 of the owner's 32
+calls); smaller batches alone (more calls, and the lines before a stop are still
+lost).
+
+### D80 — One retry round, in batches of 25
+
+**Short:** After the batches of 100, one run asks the still empty skills once more,
+in batches of 25, then ends and names the skills still empty. The owner chose it on
+2026-10-09. Cost: these skills need a second call anyway; a small call adds about
+$0.02 of start-up, at most about $0.50 on a run over the whole library, an estimate.
+Rejected: no retry (a batch can stop at the same skill in every run, so several
+runs by hand); a mark for blocked skills that later runs and the search skip (no
+such skill was seen in 4 test calls; it needs a new list format; the next step if a
+real run shows them); retrying until nothing is empty (no limit on the cost).
+
+### D81 — The keyword run does not work around the safety filter
+
+**Short:** No prompt wording that hides a skill's topic and no choice of model made
+to avoid the filter; a skill the filter blocks every time stays without keywords and
+is found by its name and description. The script only keeps text that Claude Code
+delivered. Rejected: a reworded prompt; calling Sonnet 5 directly because the filter
+of Sonnet 5.5 stopped the answer.
