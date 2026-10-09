@@ -769,3 +769,13 @@ told about).
 already tells the agent to run one search per topic, and `search telegram` lists
 `telegram-bot-builder`; only `search telegram postgres`, two topics in one search,
 left it out. Rejected: places in the list of 8 kept for each query word.
+
+### D84 — Session text stays while `TODO.md` names one of its decisions
+
+**Short:** In `cut_log.py` a decision that `TODO.md` still names does not count as
+cut, so the session text above it stays until the item closes; the report line also
+counts the session texts it removed, e.g. `decision log: cut 0, 1 session text`. The
+owner confirmed it on 2026-10-09. Before, a decision written in short form from the
+start counted as cut at once: commit 994cd66 removed the session text of D74–D77 while
+their item was open, and the line said `cut 0`. Rejected: keep the rule as it is and
+only fix the report line.
