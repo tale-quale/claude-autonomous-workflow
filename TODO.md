@@ -14,5 +14,6 @@
   the collection's next release — skill_update.py, `update()`. Read from the code
   2026-10-08; not yet seen on the real library.
 - [phase 1] `move_done.py` moved the last item of `## Now` and took the blank line
-  before `## Discovered` with it: the heading now follows the item text directly —
-  TODO.md:28–29. Seen in this repo on 2026-10-09, in the run that moved the D82 item.
+  before `## Discovered` with it: the heading then followed the text of the item above directly.
+  Seen in this repo on 2026-10-09, in the run that moved the D82 item (commit
+  33d21b1). The next run moved the last open item, and the blank line was there again.
