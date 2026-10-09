@@ -45,8 +45,11 @@
 - 50 unit tests in `test_skill_index.py` now; 15 are new. No test calls a model.
 - Measured: one real call on a temporary library of 2 skills filled both, with
   3,339 tokens and $0.02. The answer was not stopped.
-- The run on the real library is the owner's; it was not started. 391 skills have
-  no keywords yet.
+- The owner ran it on the real library on 2026-10-09: all 391 empty skills are
+  filled, with 8 calls, 137,050 tokens and $1.08. The safety filter stopped 2 calls;
+  the retry round filled the 76 skills that batch 1 left empty. Numbers:
+  `docs/epics/skill-finder.md`, "Measured 2026-10-09 — the keyword run with the
+  retry round".
 
 ## 2026-10-08 — The skill library holds the collection's release v19.1.0
 

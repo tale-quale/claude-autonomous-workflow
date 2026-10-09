@@ -695,32 +695,6 @@ wants the collection).
 ## 2026-10-09 — The keyword run keeps stopped answers
 
 Epic: [skill-finder](skill-finder.md), "A stopped answer (D79–D81)" and "Measured
-2026-10-09"
-
-Understanding:
-
-- A fix for the keyword run of `skill_index.py`.
-- Sonnet 5.5's safety filter stops some answers; the script read only the last
-  answer of a call and lost the lines before the stop. The owner's two runs cost
-  $7.35 and left 691 of 2,199 skills empty.
-- It is for the owner, when he starts `/find-skill --keywords`.
-- Limits: the lowest token cost; no call starts on its own; the safety filter stays
-  as it is.
-- Success: a stopped answer loses no finished line, and one run ends with as few
-  empty skills as the filter allows.
-- Not in scope: a mark for blocked skills, another model, a new prompt, the search.
-
-Assumptions:
-
-- The retry round asks every empty skill, also one that got too few keywords.
-- No retry round after a failed call, e.g. at the session limit.
-- The retry size is 25, fixed in the script; no command option.
-- Tokens and cost come from the call's last line and cover every answer.
-- The last line of every answer but the last one is dropped as possibly cut.
-- The tests use text written by hand and call no model; one real call on a library
-  of 2 skills checks the streamed format.
-- `/goal` builds and tests it. The real run on the 391 empty skills is the owner's:
-  4 calls and up to 16 small ones, about $1–2, an estimate.
 
 ### D79 — The keyword run reads every answer of a call
 

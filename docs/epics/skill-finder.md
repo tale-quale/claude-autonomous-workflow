@@ -386,6 +386,31 @@ them without keywords.
 - **The 300 good lines of the test calls are in `INDEX.txt`,** written by a one-off
   script at the owner's word. 391 skills are left without keywords.
 
+## Measured 2026-10-09 — the keyword run with the retry round
+
+The owner's run on the real library, with the build of D79–D81. 391 skills had no
+keywords before it.
+
+- **All 391 skills are filled; none is still empty.** 8 calls, 137,050 tokens, $1.08.
+
+  | Call | Filled | Tokens | Cost | Stops |
+  |---|---|---|---|---|
+  | batch 1/4 | 24 of 100 | 24,289 | $0.22 | 2 |
+  | batch 2/4 | 100 of 100 | 27,960 | $0.22 | 0 |
+  | batch 3/4 | 100 of 100 | 29,789 | $0.24 | 0 |
+  | batch 4/4 | 91 of 91 | 19,403 | $0.14 | 0 |
+  | retry 1/4 | 25 of 25 | 14,347 | $0.11 | 2 |
+  | retry 2/4 | 25 of 25 | 9,069 | $0.06 | 0 |
+  | retry 3/4 | 25 of 25 | 9,011 | $0.06 | 0 |
+  | retry 4/4 | 1 of 1 | 3,182 | $0.01 | 0 |
+
+- **The four batches cost $0.82 and filled 315 skills.** The retry round cost $0.24
+  and filled the other 76.
+- **The safety filter stopped 2 calls, 2 times each.** Batch 1 kept 24 lines and
+  left 76 skills empty. Retry 1 was stopped too and still filled all 25.
+- **The estimate was 4 calls and up to 16 small ones, about $1–2.** The run needed 4
+  small ones.
+
 ## Testing
 
 Unit tests in `skills/find-skill/test_skill_index.py`, on a temporary library. The
