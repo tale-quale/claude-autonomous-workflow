@@ -5,8 +5,9 @@
 
 `search` prints at most 8 skills, best first, or `none`. `keywords` asks Sonnet for
 20 or more keywords for every skill that has none; it is the only command that calls
-a model. `--library <folder>` before the command names another library than
-~/.claude/skills-archive/.
+a model. It reads every answer of a call, also one the safety filter stopped, and
+asks the skills that are still empty once more, in batches of 25. `--library <folder>`
+before the command names another library than ~/.claude/skills-archive/.
 
 The list is kept in INDEX.txt inside the library. Its first line holds a fingerprint
 of every folder's name and its SKILL.md size and change time. Then one line per
@@ -35,6 +36,7 @@ MAX_DESCRIPTION = 300
 MIN_QUERY_WORD = 3
 MIN_KEYWORDS = 20
 BATCH_SIZE = 100
+RETRY_BATCH_SIZE = 25  # The retry round, for the skills the batches left empty (D80).
 WORD = re.compile(r"\w+")
 KEYWORD_NUMBER = re.compile(r"^\d+[.)]?\s+")  # Numbered keywords keep the model counting to the end.
 
@@ -216,25 +218,49 @@ def search_output(entries, query):
     return lines
 
 
+def read_stream(output, failure="the call gave no result line"):
+    """(answer, tokens, cost in USD, stops) from the streamed output of one call.
+
+    The answer is the text of every `assistant` line, in order. Every text but the
+    last non-empty one loses its last line: the safety filter may have cut it.
+    """
+    texts, result = [], None
+    for line in output.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        if event.get("type") == "assistant":
+            content = (event.get("message") or {}).get("content") or []
+            texts.append("".join(
+                part.get("text") or "" for part in content if isinstance(part, dict) and part.get("type") == "text"))
+        elif event.get("type") == "result":
+            result = event
+    if result is None:
+        raise ModelError(failure)
+    if result.get("is_error"):
+        raise ModelError(str(result.get("result") or result.get("subtype"))[:300])
+    texts = [text.strip() for text in texts if text.strip()]
+    whole = ["\n".join(text.splitlines()[:-1]) for text in texts[:-1]] + texts[-1:]
+    usage = result.get("usage") or {}
+    tokens = sum(usage.get(key, 0) for key in (
+        "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"))
+    return "\n".join(whole), tokens, result.get("total_cost_usd", 0.0), result.get("safety_stops") or 0
+
+
 def ask_model(prompt):
-    """One headless Sonnet call without tools. Returns (answer, tokens, cost in USD)."""
+    """One headless Sonnet call without tools. Returns (answer, tokens, cost in USD, stops)."""
     command = [
-        shutil.which("claude") or "claude", "-p", "--model", "sonnet", "--output-format", "json",
-        "--system-prompt", KEYWORDS_SYSTEM_PROMPT, "--tools", "", "--strict-mcp-config",
+        shutil.which("claude") or "claude", "-p", "--model", "sonnet", "--output-format", "stream-json",
+        "--verbose", "--system-prompt", KEYWORDS_SYSTEM_PROMPT, "--tools", "", "--strict-mcp-config",
         "--disable-slash-commands",
     ]
     with tempfile.TemporaryDirectory() as empty:
         done = subprocess.run(command, input=prompt, capture_output=True, encoding="utf-8", cwd=empty)
-    try:
-        reply = json.loads(done.stdout)
-    except ValueError:
-        raise ModelError((done.stderr or done.stdout).strip()[:300] or f"claude exited with {done.returncode}")
-    if reply.get("is_error") or not isinstance(reply.get("result"), str):
-        raise ModelError(str(reply.get("result") or reply.get("subtype"))[:300])
-    usage = reply.get("usage", {})
-    tokens = sum(usage.get(key, 0) for key in (
-        "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"))
-    return reply["result"], tokens, reply.get("total_cost_usd", 0.0)
+    failure = (done.stderr or done.stdout or "").strip()[:300] or f"claude exited with {done.returncode}"
+    return read_stream(done.stdout or "", failure)
 
 
 def parse_answer(answer, batch):
@@ -262,29 +288,40 @@ def parse_answer(answer, batch):
 
 
 def fill_keywords(library, ask=None, out=print):
-    """Fills every skill that has no keywords, in batches. Returns the names still empty."""
+    """Fills every skill that has no keywords, in batches. Returns the names still empty.
+
+    The skills that are empty after the batches are asked once more, in smaller ones.
+    """
     ask = ask or ask_model
     stamp, entries = load(library)
     index = Path(library) / INDEX_NAME
     empty = [entry for entry in entries if not entry.keywords]
-    batches = [empty[i:i + BATCH_SIZE] for i in range(0, len(empty), BATCH_SIZE)]
     total_tokens, total_cost = 0, 0.0
-    for number, batch in enumerate(batches, 1):
-        prompt = KEYWORDS_PROMPT + "\n".join(f"{entry.name}: {entry.description}" for entry in batch) + "\n"
-        try:
-            answer, tokens, cost = ask(prompt)
-        except ModelError as error:
-            out(f"batch {number}/{len(batches)}: stopped, the model call failed: {error}")
+    failed = False
+    for label, size in (("batch", BATCH_SIZE), ("retry", RETRY_BATCH_SIZE)):
+        waiting = [entry for entry in entries if not entry.keywords]
+        batches = [waiting[i:i + size] for i in range(0, len(waiting), size)]
+        for number, batch in enumerate(batches, 1):
+            prompt = KEYWORDS_PROMPT + "\n".join(f"{entry.name}: {entry.description}" for entry in batch) + "\n"
+            try:
+                answer, tokens, cost, stops = ask(prompt)
+            except ModelError as error:
+                out(f"{label} {number}/{len(batches)}: stopped, the model call failed: {error}")
+                failed = True
+                break
+            accepted, unknown = parse_answer(answer, batch)
+            entries = [entry._replace(keywords=accepted.get(entry.name, entry.keywords)) for entry in entries]
+            write_index(index, stamp, entries)
+            total_tokens += tokens
+            total_cost += cost
+            out(f"{label} {number}/{len(batches)}: {len(accepted)} of {len(batch)} skills filled, "
+                f"{tokens:,} tokens, ${cost:.2f}")
+            if stops:
+                out(f"  the safety filter stopped this answer {stops} {'time' if stops == 1 else 'times'}")
+            if unknown:
+                out(f"  refused, not in the batch: {', '.join(unknown)}")
+        if failed:
             break
-        accepted, unknown = parse_answer(answer, batch)
-        entries = [entry._replace(keywords=accepted.get(entry.name, entry.keywords)) for entry in entries]
-        write_index(index, stamp, entries)
-        total_tokens += tokens
-        total_cost += cost
-        out(f"batch {number}/{len(batches)}: {len(accepted)} of {len(batch)} skills filled, "
-            f"{tokens:,} tokens, ${cost:.2f}")
-        if unknown:
-            out(f"  refused, not in the batch: {', '.join(unknown)}")
     still_empty = [entry.name for entry in entries if not entry.keywords]
     out(f"{len(empty) - len(still_empty)} skills filled, {total_tokens:,} tokens, ${total_cost:.2f}")
     if still_empty:

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-10-09 — The keyword run keeps stopped answers and retries once
+
+`skills/find-skill/skill_index.py`. Decisions D79–D81; design:
+`docs/epics/skill-finder.md`, "A stopped answer (D79–D81)" and "Measured 2026-10-09".
+
+- The keyword run now reads the streamed output of a call. It keeps the lines of
+  every answer, also the ones written before the safety filter stopped an answer.
+  The cut last line of a stopped answer is dropped.
+- After the batches of 100, the run asks the still empty skills once more, in
+  batches of 25. There is no third round.
+- The output names the stops of a call and prints `retry` lines for the second
+  round.
+- The prompt, the check of an answer line and the search are unchanged.
+- 50 unit tests in `test_skill_index.py` now; 15 are new. No test calls a model.
+- Measured: one real call on a temporary library of 2 skills filled both, with
+  3,339 tokens and $0.02. The answer was not stopped.
+- The run on the real library is the owner's; it was not started. 391 skills have
+  no keywords yet.
+
 ## 2026-10-08 — The skill library holds the collection's release v19.1.0
 
 The first update of `~/.claude/skills-archive/`. Decisions D74–D78; numbers:

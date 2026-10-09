@@ -23,6 +23,9 @@
   **Done when:** all unit tests pass; the one real call fills both skills; the
   owner's run is recorded. Steps 1–4 done and step 5 open: the item stays unticked
   and says that it waits for the owner's run.
+  **Status 2026-10-09:** steps 1–4 are done: 50 unit tests pass, and the one real
+  call filled both skills (3,339 tokens, $0.02). The item waits for the owner's run,
+  step 5.
 
 ## Discovered
 

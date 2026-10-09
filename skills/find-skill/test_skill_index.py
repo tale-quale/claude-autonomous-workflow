@@ -8,6 +8,7 @@ touched, and the model call is replaced: no test calls a model.
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import sys
@@ -171,7 +172,10 @@ class ListTest(LibraryTest):
 
 class KeywordsTest(LibraryTest):
     def fill(self, answers):
-        """Runs `keywords` with a model that gives the next answer per call."""
+        """Runs `keywords` with a model that gives the next answer per call.
+
+        An answer is its text, a `(text, stops)` pair, or an error to raise.
+        """
         prompts, printed = [], []
         answers = iter(answers)
 
@@ -180,7 +184,8 @@ class KeywordsTest(LibraryTest):
             answer = next(answers)
             if isinstance(answer, Exception):
                 raise answer
-            return answer, 1000, 0.01
+            text, stops = answer if isinstance(answer, tuple) else (answer, 0)
+            return text, 1000, 0.01, stops
         still_empty = skill_index.fill_keywords(self.library, ask=ask, out=printed.append)
         return still_empty, prompts, printed
 
@@ -222,15 +227,15 @@ class KeywordsTest(LibraryTest):
     def test_too_few_keywords_refused_and_named(self):
         still_empty, _, printed = self.fill([
             answer_line("alpha", keywords("a", 19)) + "\n" + answer_line("beta", keywords("b")),
+            answer_line("alpha", keywords("a", 19)),
         ])
         self.assertEqual(still_empty, ["alpha"])
         self.assertIn("alpha: Alpha things. ()", self.lines())
         self.assertEqual(printed[-1], "1 skills still have no keywords: alpha")
 
     def test_repeated_keywords_count_once(self):
-        still_empty, _, _ = self.fill([
-            answer_line("alpha", keywords("a", 19) + ("a0", "A1")) + "\n" + answer_line("beta", keywords("b")),
-        ])
+        repeated = answer_line("alpha", keywords("a", 19) + ("a0", "A1"))
+        still_empty, _, _ = self.fill([repeated + "\n" + answer_line("beta", keywords("b")), repeated])
         self.assertEqual(still_empty, ["alpha"])
 
     def test_unknown_name_refused_and_named(self):
@@ -243,12 +248,12 @@ class KeywordsTest(LibraryTest):
         self.assertIn("  refused, not in the batch: gamma", printed)
 
     def test_missing_skill_stays_empty_and_is_named(self):
-        still_empty, _, printed = self.fill([answer_line("alpha", keywords("a"))])
+        still_empty, _, printed = self.fill([answer_line("alpha", keywords("a")), ""])
         self.assertEqual(still_empty, ["beta"])
         self.assertEqual(printed[-1], "1 skills still have no keywords: beta")
 
     def test_second_run_retries_empty_skills(self):
-        self.fill([answer_line("alpha", keywords("a"))])
+        self.fill([answer_line("alpha", keywords("a")), ""])
         still_empty, prompts, _ = self.fill([answer_line("beta", keywords("b"))])
         self.assertEqual(still_empty, [])
         self.assertNotIn("alpha: Alpha things.", prompts[0])
@@ -273,10 +278,162 @@ class KeywordsTest(LibraryTest):
             answer_line("alpha", keywords("a")),
             skill_index.ModelError("session limit reached"),
         ])
-        self.assertEqual(len(prompts), 2)
+        self.assertEqual(len(prompts), 2)  # no retry round after a failed call
         self.assertEqual(still_empty, ["beta", "gamma"])
         self.assertIn("session limit reached", printed[1])
         self.assertEqual(self.entries()[0].keywords, keywords("a"))
+
+
+def assistant(text):
+    return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+
+
+def result(**fields):
+    usage = {"input_tokens": 10, "cache_creation_input_tokens": 200, "cache_read_input_tokens": 3000,
+             "output_tokens": 40000}
+    return {"type": "result", "is_error": False, "usage": usage, "total_cost_usd": 0.25, **fields}
+
+
+def stream(*events):
+    """The streamed output of one call: one JSON object per line; a string is a raw line."""
+    return "\n".join(event if isinstance(event, str) else json.dumps(event) for event in events) + "\n"
+
+
+class StoppedAnswerTest(LibraryTest):
+    """D79: the streamed output of a call is written by hand; no model is called."""
+
+    def accepted(self, output):
+        answer = skill_index.read_stream(output)[0]
+        return skill_index.parse_answer(answer, self.entries())[0]
+
+    def test_lines_of_two_answers_are_both_accepted(self):
+        first = answer_line("alpha", keywords("a")) + "\naccounting: cut1, cu"
+        accepted = self.accepted(stream(assistant(first), assistant(answer_line("beta", keywords("b"))), result()))
+        self.assertEqual(accepted, {"alpha": keywords("a"), "beta": keywords("b")})
+
+    def test_cut_last_line_of_the_first_answer_is_dropped_also_with_20_keywords(self):
+        first = answer_line("alpha", keywords("a")) + "\n" + answer_line("beta", keywords("cut"))
+        accepted = self.accepted(stream(assistant(first), assistant("A note, no keyword lines."), result()))
+        self.assertEqual(accepted, {"alpha": keywords("a")})
+
+    def test_last_line_of_the_last_answer_is_kept(self):
+        last = answer_line("alpha", keywords("a")) + "\n" + answer_line("beta", keywords("b"))
+        self.assertEqual(self.accepted(stream(assistant(last), result())),
+                         {"alpha": keywords("a"), "beta": keywords("b")})
+
+    def test_empty_answer_after_a_stop_does_not_make_the_one_before_it_last(self):
+        first = answer_line("alpha", keywords("a")) + "\n" + answer_line("beta", keywords("cut"))
+        second = answer_line("beta", keywords("b")) + "\n"
+        accepted = self.accepted(stream(assistant(first), assistant(""), assistant(second), assistant(""), result()))
+        self.assertEqual(accepted, {"alpha": keywords("a"), "beta": keywords("b")})
+
+    def test_later_line_for_the_same_skill_wins(self):
+        first = answer_line("alpha", keywords("old")) + "\n" + answer_line("beta", keywords("b")) + "\ncut: c"
+        accepted = self.accepted(stream(assistant(first), assistant(answer_line("alpha", keywords("new"))), result()))
+        self.assertEqual(accepted, {"alpha": keywords("new"), "beta": keywords("b")})
+
+    def test_line_that_is_not_json_and_other_kinds_are_skipped(self):
+        output = stream(
+            "Warning: not JSON", {"type": "system", "subtype": "init"}, "[1, 2]", '"text"',
+            assistant(answer_line("alpha", keywords("a"))), {"type": "user", "message": {"content": "stopped"}},
+            {"type": "assistant", "message": {"content": [{"type": "thinking", "thinking": "beta: no"}]}},
+            result(),
+        )
+        self.assertEqual(skill_index.read_stream(output)[0], answer_line("alpha", keywords("a")))
+
+    def test_text_parts_of_one_answer_are_joined(self):
+        line = answer_line("alpha", keywords("a"))
+        parts = [{"type": "text", "text": line[:30]}, {"type": "tool_use", "name": "x"},
+                 {"type": "text", "text": line[30:]}]
+        output = stream({"type": "assistant", "message": {"content": parts}}, result())
+        self.assertEqual(skill_index.read_stream(output)[0], line)
+
+    def test_result_text_is_not_read(self):
+        output = stream(assistant(answer_line("alpha", keywords("a"))),
+                        result(result=answer_line("beta", keywords("b"))))
+        self.assertEqual(self.accepted(output), {"alpha": keywords("a")})
+
+    def test_no_result_line_gives_model_error(self):
+        with self.assertRaises(skill_index.ModelError):
+            skill_index.read_stream(stream(assistant(answer_line("alpha", keywords("a")))))
+        with self.assertRaisesRegex(skill_index.ModelError, "not logged in"):
+            skill_index.read_stream("", "not logged in")
+
+    def test_is_error_gives_model_error(self):
+        output = stream(assistant(answer_line("alpha", keywords("a"))),
+                        result(is_error=True, result="session limit reached"))
+        with self.assertRaisesRegex(skill_index.ModelError, "session limit reached"):
+            skill_index.read_stream(output)
+
+    def test_tokens_cost_and_stops_come_from_the_result_line(self):
+        _, tokens, cost, stops = skill_index.read_stream(stream(assistant("x"), result(safety_stops=2)))
+        self.assertEqual((tokens, cost, stops), (43210, 0.25, 2))
+        self.assertEqual(skill_index.read_stream(stream(assistant("x"), result()))[3], 0)
+
+
+class RetryRoundTest(LibraryTest):
+    """D80: one retry round for the skills the batches of 100 left empty."""
+
+    fill = KeywordsTest.fill
+
+    def test_retry_round_asks_only_the_still_empty_skills_in_batches_of_25_once(self):
+        self.assertEqual(skill_index.RETRY_BATCH_SIZE, 25)
+        for number in range(30):
+            add_skill(self.library, f"more-{number:02}", "More things.")
+        filled = "\n".join(answer_line(f"more-{number:02}", keywords("m")) for number in range(24))
+        still_empty, prompts, printed = self.fill([
+            answer_line("alpha", keywords("a")) + "\n" + answer_line("beta", keywords("b", 19)),
+            answer_line("beta", keywords("b")) + "\n" + filled,
+            "",
+        ])
+        self.assertEqual(len(prompts), 3)
+        asked = [[line.split(":")[0] for line in prompt.split("as `<skill name>: <description>`:\n\n")[1].splitlines()]
+                 for prompt in prompts]
+        self.assertEqual(len(asked[0]), 32)
+        self.assertEqual(asked[1], ["beta"] + [f"more-{number:02}" for number in range(24)])
+        self.assertEqual(asked[2], [f"more-{number:02}" for number in range(24, 30)])
+        self.assertEqual(printed[:3], [
+            "batch 1/1: 1 of 32 skills filled, 1,000 tokens, $0.01",
+            "retry 1/2: 25 of 25 skills filled, 1,000 tokens, $0.01",
+            "retry 2/2: 0 of 6 skills filled, 1,000 tokens, $0.01",
+        ])
+        self.assertEqual(printed[3], "26 skills filled, 3,000 tokens, $0.03")
+        self.assertEqual(still_empty, [f"more-{number:02}" for number in range(24, 30)])
+        self.assertTrue(printed[4].startswith("6 skills still have no keywords: more-24, "))
+
+    def test_no_retry_round_when_nothing_is_empty(self):
+        _, prompts, printed = self.fill([
+            answer_line("alpha", keywords("a")) + "\n" + answer_line("beta", keywords("b")),
+        ])
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(printed, ["batch 1/1: 2 of 2 skills filled, 1,000 tokens, $0.01",
+                                   "2 skills filled, 1,000 tokens, $0.01"])
+
+    def test_failed_model_call_in_the_retry_round_ends_the_run(self):
+        add_skill(self.library, "gamma", "Gamma things.")
+        original, skill_index.RETRY_BATCH_SIZE = skill_index.RETRY_BATCH_SIZE, 1
+        self.addCleanup(setattr, skill_index, "RETRY_BATCH_SIZE", original)
+        still_empty, prompts, printed = self.fill([
+            answer_line("alpha", keywords("a")),
+            skill_index.ModelError("session limit reached"),
+        ])
+        self.assertEqual(len(prompts), 2)
+        self.assertEqual(still_empty, ["beta", "gamma"])
+        self.assertEqual(printed[1], "retry 1/2: stopped, the model call failed: session limit reached")
+
+    def test_stop_line_is_printed_only_for_a_stopped_answer(self):
+        add_skill(self.library, "gamma", "Gamma things.")
+        _, _, printed = self.fill([
+            (answer_line("alpha", keywords("a")), 2),
+            (answer_line("beta", keywords("b")), 1),
+        ])
+        self.assertEqual(printed[:4], [
+            "batch 1/1: 1 of 3 skills filled, 1,000 tokens, $0.01",
+            "  the safety filter stopped this answer 2 times",
+            "retry 1/1: 1 of 2 skills filled, 1,000 tokens, $0.01",
+            "  the safety filter stopped this answer 1 time",
+        ])
+        self.assertFalse(any("safety filter" in line for line in printed[4:]))
 
 
 class SearchTest(LibraryTest):
