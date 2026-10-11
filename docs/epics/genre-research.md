@@ -398,7 +398,7 @@ review. The script is not committed.
 - The page loads no more reviews. Chrome's network log shows no request for reviews
   after the scroll reached the end. The page's own data names no next page for the
   review list. One app with a visible window gave 10 as well.
-- The statement in step 3 above, "the rest load by the page's own script", did not
+- The statement of D92, "the rest load by the page's own script", did not
   hold on this day.
 - The first start of Chrome failed: Selenium could not download the list of drivers
   (5 MB; 16 seconds with `curl`). The second try passed and took 38 seconds. Every
