@@ -28,43 +28,43 @@
   for the real `run` of the next item; tick both then. Pairing is decided: D91. Facts:
   `docs/epics/genre-research.md`, "Built 2026-10-10".
 
-- [ ] **[phase 6]** Chrome reads the App Store reviews when the feed gives none.
-  Design: `docs/epics/genre-research.md`, "One store is enough; Chrome reads the
-  reviews when the feed gives none"; D91 and D92 in `docs/epics/decision-log.md`.
-  Before the tagging item. The test set is the 7 apps of the first real run:
+- [ ] **[phase 6]** The App Store site's review address gives the reviews when the
+  feed gives none. Design: `docs/epics/genre-research.md`, "One store is enough; the
+  site's review address when the feed gives none"; D91 and D93 in
+  `docs/epics/decision-log.md`. Before the tagging item. It replaces the Chrome item
+  of D92: Chrome read 10 reviews per app, so its measurement did not pass. The test
+  set is the 7 apps of the first real run:
   `1482155847,553834731,1176027022,6449094229,1105855019,1195621598,1546690510`.
-  1. The `run` report prints failed sources of one kind and one reason once, with the
-     number of apps. `facts.json` keeps every one, and holds each app's number of
-     reviews per source: feed, web, Google Play.
-  2. "A failed feed, or no written reviews" as the design defines it: the saved App
-     Store page decides.
-  3. **Measure before step 4.** `pip install selenium`. With a script that is not
-     committed, open the "all reviews" page of each of the 7 apps in Chrome, without
-     a window and with a new empty profile, and scroll. Write under a new "Measured"
-     heading of that section, per app: the number of reviews, the seconds, and
-     whether every review has 1–5 stars, a date that reads as a date, and text.
-     **It passes** when each of the 6 apps with more than 100,000 ratings gives at
-     least 100 such reviews in at most 60 seconds. If it does not pass: build
-     nothing of steps 4–6, do not tick, report the numbers and wait for the owner —
-     D91 and D92 open again.
-  4. The fallback in `run`, steps 2–7 of "The browser fallback for App Store
-     reviews". One function runs the browser and returns the page; one function
-     reads the reviews from a page.
-  5. `skills/genre-research/testdata/`: one page saved in the measurement, cut down
-     to a few reviews, without author names.
-  6. Tests, no Chrome and no network: the reading of the saved page; the fallback
-     starts only for a failed feed; an app with no written reviews starts nothing
-     and is no failed source; no Selenium is a failed source with the install
-     command, and the run goes on; the limit per app keeps what was read; the limit
-     per run leaves the other apps as failed sources; a second `run` asks neither
-     the feed nor Chrome again; failed sources of one kind are printed once.
-  7. Bring "Built 2026-10-10" of the design and the script's first comment up to
-     date: standard library only, and Selenium for the fallback alone.
-  **Done when:** the tests pass; one real `run` on the test set gives App Store
-  reviews for every app that has written reviews, from the feed or from Chrome, and
-  the report says from which; a second `run` makes 0 requests and starts no Chrome.
-  If the feed answers again by then, check the fallback once on a new work folder
-  where one app's two first feed pages are replaced by an answer with no reviews.
+  **Built 2026-10-10, not committed, 33 tests pass:** the `run` report names failed
+  sources of one kind and one reason once, in the order of the apps; `facts.json`
+  holds every failed source and each app's `reviews_by_source`; the saved App Store
+  page decides between a failed feed and no written reviews.
+  1. In `run`, steps 2–8 of "The site's review address (D93)". One function reads
+     the reviews of one answer. One function waits, and the tests replace it.
+  2. The `run` line of reviews names the sources, as step 9 there gives it.
+  3. `skills/genre-research/testdata/`: one saved answer of the address, cut down to
+     a few reviews, without author names.
+  4. Tests, no network and no real waiting: the reading of the saved answer and the
+     800-character cut; the address is asked only for a feed order that failed, and
+     gives at most 100 most recent and 50 most helpful; an app with no written
+     reviews asks nothing and is no failed source; a review that both sources give
+     is counted once; an answer "capacity exceeded" is asked again and then read;
+     after 3 such answers the address is asked no more in that run, what was read is
+     kept, and the missing orders are failed sources printed once; a second `run`
+     asks neither the feed nor the address again; the line of reviews names the
+     sources.
+  5. Uninstall what the measurement installed:
+     `python -m pip uninstall -y selenium trio trio-websocket outcome sniffio sortedcontainers h11 wsproto websocket-client pysocks certifi urllib3 typing_extensions`,
+     and delete the folder `~/.cache/selenium`.
+  6. Bring "Built 2026-10-10" of the design and the script's first comment up to
+     date.
+  **Done when:** the tests pass; one real `run` on the test set, in the work folder
+  of the first real run, gives App Store reviews for each of the 7 apps, from the
+  feed or from the web, and the report says from which; a second `run` makes 0
+  requests. If the feed answers again by then, check once on a copy of that work
+  folder where one app's two first feed pages are replaced by an answer with no
+  reviews. If the address gives fewer than 100 reviews for one of the 6 big apps, do
+  not tick: report the numbers and wait for the owner.
 
 - [ ] **[phase 6]** `genre_research.py` tags the reviews with a low-cost model, counts
   them and writes the digest. Design: `docs/epics/genre-research.md`; D85 and D90 in

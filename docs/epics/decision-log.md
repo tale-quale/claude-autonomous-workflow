@@ -887,7 +887,8 @@ source and go on, as built (a run during a feed fault has Google Play reviews
 only); wait a day and decide then; Claude drives the browser (refused on token
 cost: about 260,000 tokens of raw reviews for 12 apps, sent again at each of about
 100 scroll steps, and against D85); a browser path for Google Play (its plain call
-answers).
+answers). Superseded by D93: the measurement on the 7 test apps did not pass, Chrome
+read 10 reviews per app and the page loads no more.
 
 Skeptic review, 2026-10-10, asked for by the owner; one helper, 28,806 tokens.
 Verdict REVISE, confirmed by the owner: every verdict below as proposed.
@@ -915,3 +916,51 @@ Verdict REVISE, confirmed by the owner: every verdict below as proposed.
    the owner's.
 9. Constraint Guardian: 14 failed sources in one line were about 350 tokens —
    accepted: one kind is printed once with the number of apps.
+
+## 2026-10-11 — Genre research: the App Store site's review address for a silent feed
+
+Epic: [genre-research](genre-research.md), "One store is enough; the site's review
+address when the feed gives none". Handed over by `/goal` from the Chrome item of
+phase 6: the measurement of D92 did not pass.
+
+Understanding, confirmed by the owner on 2026-10-11:
+
+- When Apple's feed gives no reviews for an app, the script reads them from the App
+  Store site's own review address.
+- It exists because the feed has been silent since 2026-10-10, and Chrome read only
+  10 reviews per app.
+- It is for a genre-research run: every app with written reviews gets App Store
+  reviews.
+- A run in which the feed answers does not change.
+- Plain requests only: no browser, no Selenium, no key. Claude's reading does not
+  grow.
+- Success: one real `run` on the 7 test apps gives App Store reviews for every app
+  that has written ones.
+- Not goals: the site's address as the first source; a search for an app's Google
+  Play page.
+
+Assumptions, confirmed with the design: D91 stays as decided; the build item
+uninstalls Selenium and the 12 packages that came with it; a feed order counts as
+failed when its first page fails in any way; a review that both sources give is
+counted once; the address keeps `l=en-US`; no new measurement before the build; the
+tests use one saved answer without author names, no network and no real waiting; the
+Chrome item of `TODO.md` is replaced by a new item, with its steps 1 and 2 recorded
+as built.
+
+### D93 — The App Store site's review address reads the reviews when the feed gives none
+
+**Short:** `run` asks Apple's feed first, as built. For each feed order whose first
+page fails, it asks the App Store site's own review address with plain requests: 100
+most recent and 50 most helpful, 20 a call, one call at a time and half a second
+apart, saved with the orders `web-mostrecent` and `web-mosthelpful` and counted as
+`web`. On HTTP 429 it waits 5 seconds and asks again, up to 3 times, then asks the
+address no more in that run; what was read is kept, and the rest are failed sources.
+An order with `web` reviews is not asked again in that work folder. D91 stays: one
+store is enough. "Standard library only" is whole again, and Selenium is
+uninstalled. Measured 2026-10-10: 159–160 reviews for each of the 6 big test apps and
+111 for the small one, 55 seconds for all 7. Token cost: 0 for Claude. Rejected: the
+site's address first and the feed as the fallback (about 96 calls in every run to an
+address measured for one hour, and no thumbs-up count); the site's address alone
+(when it fails, a run has no App Store reviews); Chrome through Selenium, D92 (10
+reviews per app); name the failed feed and go on (3 of 7 test apps then have no
+reviews); wait for the feed (13 of 14 first pages still empty).
