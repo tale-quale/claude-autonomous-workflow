@@ -753,3 +753,83 @@ owner confirmed it on 2026-10-09. Before, a decision written in short form from 
 start counted as cut at once: commit 994cd66 removed the session text of D74–D77 while
 their item was open, and the line said `cut 0`. Rejected: keep the rule as it is and
 only fix the report line.
+
+## 2026-10-10 — Genre research for mobile projects
+
+Epic: [genre-research](genre-research.md)
+
+Understanding, confirmed by the owner on 2026-10-10:
+
+- A skill, `/genre-research`, studies one mobile genre from 1–3 store links.
+- It exists so that a project is shaped by what players love, hate and pay for.
+- It is for the owner, at the start of a mobile game or app, or later on an existing one.
+- Token cost is the key limit: a script and a low-cost model do the heavy reading.
+- Success: one run gives a research epic with evidence, and at most 12 rule lines for
+  the project's `CLAUDE.md`.
+- Not goals: real income numbers, ad research, tracking over time, design decisions
+  made by the skill.
+
+Assumptions, confirmed with the design: one Python script on the standard library,
+tested on saved store answers; one country per run, the US store by default; about 12
+apps and about 250 reviews per app; a winner is in Apple's top-income chart of the
+genre or has very many ratings, a loser is older than 12 months with few ratings or a
+score under 4.0; Claude gives 2–3 search phrases for the sub-genre; work data goes to
+`~/.claude/genre-research/`, outside git; a manual run commits without push; an app
+in one store only is still studied; this is phase 6, and its build needs no library
+skill.
+
+### D85 — A low-cost model tags the reviews; Claude reads counts and quotes
+
+**Short:** The script sends about 3,000 reviews to a low-cost model through
+OpenRouter, one app per batch; the model tags each review with themes, and the script
+counts per app, per star group and for winners against losers, and keeps quotes with
+their app. Every review stays bound to its app, as the owner asked. Claude reads
+about 43,000 tokens per run; with no key or network the script stops, and Claude
+never reads the raw reviews instead. Rejected: Claude reads a cut sample of about 500
+reviews (refused on token cost: about 70,000 tokens that every later call of a
+brainstorming session sends again); a Claude helper reads the sample (15,000–30,000
+tokens to start, and the same shallow sample).
+
+### D86 — The script builds the set of apps and stops once for the owner
+
+**Short:** From the owner's links the script proposes about 5 winners and 5 losers,
+found through similar apps, store search and Apple's genre charts; Claude shows one
+line per app and waits, and the owner removes or adds apps before anything paid
+runs. Rejected: only the owner's links (he must find the losers himself); no stop (a
+wrong app in the set costs the whole run, and store categories are broad).
+
+### D87 — A manual run writes the facts and shows the rules
+
+**Short:** On an existing project the skill writes `docs/epics/genre-research.md`,
+shows a `CLAUDE.md` block of at most 12 lines and waits for the owner's yes; a
+finding that contradicts an existing design goes to `## Discovered` as a fact. Inside
+a first `/brainstorming` the block is part of the step 3 confirmation. Rejected: the
+skill writes the rules itself (rules of a running project change unseen); facts only
+(always one more session).
+
+### D88 — A video is 4 still frames of the Google Play trailer
+
+**Short:** Next to 5 small screenshots and the icon per app, the script downloads
+the cover and 3 middle frames that YouTube offers for each Google Play trailer,
+about 900 tokens per app; Claude sees no motion and hears no sound. Rejected: real
+frames cut from every video of both stores (35,000–45,000 tokens more per run, the
+tool `yt-dlp`, fragile downloads); no video (nothing on what trailers sell).
+
+### D89 — The skill lives in this repo and starts only by the owner's command
+
+**Short:** `skills/genre-research/` is the fourth linked skill; its frontmatter hides
+it from the model's skill list, so it costs no tokens in other sessions, and
+`/brainstorming` asks once for store links on a new mobile project and then reads the
+skill's file. The agent's default, confirmed with the design. Rejected: a listed
+skill (a line in every session of every project); a library skill (the library is
+not in git and follows a foreign collection); brainstorming starts the research
+itself (paid work started on its own).
+
+### D90 — The tagging model is Haiku on OpenRouter, not Jev
+
+**Short:** Decided by the model after the confirmation: the script calls
+`anthropic/claude-haiku-5.5` on OpenRouter's chat endpoint, $0.10 and $0.50 per
+million tokens on 2026-10-10, about $0.10 per run; one constant sets it. The
+confirmed design named the model of `judge.py`, but `typesafe/jev-1.13` answers typed
+yes-or-no questions and cannot tag text. Rejected: `claude -p` with Haiku (it uses
+the owner's session limit).

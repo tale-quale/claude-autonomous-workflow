@@ -77,3 +77,15 @@ The library follows its source collection, and the owner's own changes survive.
 
 **Done when:** one run brings the library to the newest release, `imagen` keeps the
 owner's description, and the 9 skills the collection removed are still there.
+
+## Phase 6 — Genre research for mobile projects
+
+A mobile game or app starts from what players of its genre love, hate and pay for.
+
+- `/genre-research <store links>` studies about 12 apps of one genre in both stores;
+  a script and a low-cost model read the reviews, and Claude reads only counts, quotes
+  and small pictures — [genre-research](docs/epics/genre-research.md)
+
+**Done when:** one real run writes a research epic with evidence for a test genre,
+Claude's new reading in that run stays under 50,000 tokens, and a new session's skill
+list does not hold the skill.
