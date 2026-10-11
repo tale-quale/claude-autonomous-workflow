@@ -950,3 +950,42 @@ reasoning on as well, 50 of 50, at about $0.35 for 3,312 reviews and $0.53 for
 5,000. Step 3, a stronger model, was not tried: step 2 passed.
 `anthropic/claude-sonnet-5.5` costs 20 times as much per token. It replaces "up to
 30 theme names" of D85 and the cost of about $0.16 a run of D90 and D95.
+
+## 2026-10-11 — Queue triage: five findings of phases 1 and 6
+
+### D99 — The blank line that moves away with the last item of `## Now` stays as it is
+
+**Short:** Dropped by the owner: `move_done.py` does not change. D35 decided the same
+defect on 2026-10-03: it is about looks only and misleads no agent or script. The
+sighting of 2026-10-09 (commit 33d21b1) adds no new fact, and the blank line was back
+after the next run. Rejected: the script restores one blank line before each `## `
+heading (the cost of D35, spent on looks).
+
+### D100 — The Git Bash fault with a slash argument stays a rule of the agent's memory
+
+**Short:** Dropped by the owner: no workflow file changes. Git Bash turns the argument
+`/genre-research` of `claude -p` into a file path; the same command passes from
+PowerShell. It is a fact about the agent's shell in hand-run headless checks. The
+agent's memory of this project holds the rule, and `genre-research.md` records the
+lost run. Rejected: a line in `CLAUDE.md` or in a skill (text that sessions load, for
+a fault of test runs in this repo only).
+
+### D101 — The `digest:` line counts a picture at width × height / 375 tokens
+
+**Short:** `PIXELS_PER_TOKEN` in `genre_research.py` goes from 750 to 375, and the
+design names the same number. Measured 2026-10-11, one run: the line gave about
+27,739 tokens for 140 pictures; the reading session grew by 65,156 tokens for them
+and a digest of about 10,000, so the pictures cost about 55,000. Only the printed
+estimate changes; no code decides by it. Rejected: leaving 750 (the line reports half
+of the cost that counts against the limit of D95); fewer pictures (the owner's
+decision after D96, not part of this fix).
+
+### D102 — `run` keeps its time limit of 10 minutes and its second start
+
+**Short:** Dropped by the owner: nothing changes. `run` took 14 minutes 20 seconds for
+3,312 reviews with reasoning on; the shell tool allows no limit above 10 minutes. The
+skill starts `run` again and it goes on: each batch's tags are written through a
+temporary file, so saved tags stay whole. The loss is the batches on their way, at
+most 4: about 2 cents (estimate, from $0.39 for about 67 batches) and one more call.
+Rejected: more model calls at once (not tested against the provider's limits); a
+background run (more steps in the skill text, for 2 cents).
