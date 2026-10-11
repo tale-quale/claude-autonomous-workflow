@@ -858,20 +858,29 @@ def read_key():
 
 
 def ask_model(key, prompt, max_tokens):
-    """The one model call: (the answer's text, the tokens in, the tokens out, the cost in dollars)."""
+    """The one model call: (the answer's text, the tokens in, the tokens out, the cost in dollars).
+
+    The model's own reasoning is switched off: with it, the theme call spent all its
+    tokens on reasoning and gave no text, and every token of it is paid like an answer.
+    """
     body = json.dumps({"model": MODEL, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens,
-                       "temperature": 0, "usage": {"include": True}}).encode("utf-8")
+                       "temperature": 0, "usage": {"include": True}, "reasoning": {"enabled": False}}).encode("utf-8")
     request = urllib.request.Request(MODEL_URL, data=body, headers={"Authorization": f"Bearer {key}",
                                                                     "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=MODEL_TIMEOUT) as reply:
             answer = json.loads(reply.read())
+        if answer.get("error"):  # OpenRouter can name an error in an answer with HTTP 200.
+            raise SourceError(f"the model answers an error: {one_line(str(at(answer, 'error', 'message')))[:100]}")
         usage = answer.get("usage") or {}
         tokens_in, tokens_out = usage.get("prompt_tokens") or 0, usage.get("completion_tokens") or 0
         cost = usage.get("cost")
         if not isinstance(cost, (int, float)):  # The price list, when the answer names no cost.
             cost = (tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1_000_000
-        return answer["choices"][0]["message"]["content"], tokens_in, tokens_out, cost
+        text = answer["choices"][0]["message"]["content"]
+        if not isinstance(text, str) or not text.strip():
+            raise SourceError(f"the model gave no text (it stopped for: {answer['choices'][0].get('finish_reason')})")
+        return text, tokens_in, tokens_out, cost
     except urllib.error.HTTPError as error:
         raise SourceError(f"the model answers HTTP {error.code}")
     except (OSError, http.client.HTTPException) as error:

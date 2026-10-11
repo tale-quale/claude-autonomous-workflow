@@ -1256,6 +1256,54 @@ class ReadTest(unittest.TestCase):
         few = [review for review in chosen if review["id"] not in ids]
         self.assertEqual((len(few), sum(1 for review in few if review["stars"] <= 3)), (per_app, 3))  # 5 stars fill up.
 
+    def model_answer(self, reply):
+        """`ask_model` with the endpoint replaced: (what it returns or raises, the request it sent)."""
+        sent = []
+
+        class Reply(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        def urlopen(request, timeout=None):
+            sent.append(request)
+            return Reply(json.dumps(reply).encode("utf-8"))
+        with mock.patch.object(genre_research.urllib.request, "urlopen", urlopen):
+            try:
+                return genre_research.ask_model("the-key", "the prompt", 600), sent[0]
+            except genre_research.SourceError as error:
+                return error, sent[0]
+
+    def test_the_model_call(self):
+        reply = {"choices": [{"message": {"content": '["a"]', "reasoning": None}, "finish_reason": "stop"}],
+                 "usage": {"prompt_tokens": 20094, "completion_tokens": 244, "cost": 0.0021314}}
+        answer, request = self.model_answer(reply)
+        self.assertEqual(answer, ('["a"]', 20094, 244, 0.0021314))  # The cost is the one the answer names.
+        self.assertEqual(request.full_url, "https://openrouter.ai/api/v1/chat/completions")
+        self.assertEqual(request.get_header("Authorization"), "Bearer the-key")
+        body = json.loads(request.data)
+        self.assertEqual((body["model"], body["max_tokens"], body["messages"]),
+                         ("anthropic/claude-haiku-5.5", 600, [{"role": "user", "content": "the prompt"}]))
+        self.assertEqual(body["reasoning"], {"enabled": False})  # Reasoning is paid, and it took the whole answer.
+
+        del reply["usage"]["cost"]
+        answer, _ = self.model_answer(reply)
+        self.assertEqual(answer[1:3], (20094, 244))
+        self.assertAlmostEqual(answer[3], (20094 * 0.10 + 244 * 0.50) / 1_000_000)  # The price list.
+
+    def test_a_model_answer_with_no_text_is_a_failed_call(self):
+        reply = {"choices": [{"message": {"content": None, "reasoning": "Let me think"}, "finish_reason": "length"}],
+                 "usage": {"prompt_tokens": 20096, "completion_tokens": 600, "cost": 0.0023096}}
+        answer, _ = self.model_answer(reply)
+        self.assertIsInstance(answer, genre_research.SourceError)
+        self.assertEqual(str(answer), "the model gave no text (it stopped for: length)")
+        answer, _ = self.model_answer({"error": {"message": "No credits", "code": 402}})
+        self.assertEqual(str(answer), "the model answers an error: No credits")
+        answer, _ = self.model_answer({"choices": []})
+        self.assertEqual(str(answer), "the model's answer cannot be read")
+
     def test_the_size_of_a_picture(self):
         self.assertEqual(genre_research.picture_size(saved("trailer-frame.jpg")), (480, 360))
         png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (392).to_bytes(4, "big") + (696).to_bytes(4, "big")

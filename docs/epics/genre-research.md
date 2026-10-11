@@ -309,14 +309,14 @@ Measured 2026-10-11, the same 7 apps in the work folder of the first real run:
 
 ## Built 2026-10-11 — themes, tags, counts and the digest
 
-`run` goes on after the fetch. No real model was called yet: the tests use a fake
-one, and the first real run measures the cost. What the code settles where the
-design left it open:
+`run` goes on after the fetch. The tests use a fake model; the first real run stands
+under "Measured 2026-10-11" below. What the code settles where the design left it
+open:
 
 - **Two functions.** `gather` is the fetch, as before. `run` is `gather`, then the
   model part. The key is read in one place, `read_key`, and only for `run`.
 - **The model call** is `ask_model`: the answer's text, the tokens in and out, the
-  cost. The cost is the one OpenRouter names in its answer; without it, the price
+  cost. It switches the model's own reasoning off (the first real run). The cost is the one OpenRouter names in its answer; without it, the price
   list. Each answer may hold at most 600 tokens for the themes and 6,000 for a batch.
 - **The theme sample** takes the first reviews of each app in their saved order:
   half with 3 stars or fewer, and the other half fills up when one is short. An app
@@ -374,6 +374,90 @@ Measured 2026-10-11, 5 headless runs from a new empty folder:
   23,761 tokens: the skill text is about 1,450 tokens, only when it is used.
 - One run did not count: Git Bash turned `/genre-research` into a file path before
   `claude` got it. The same run from PowerShell passed.
+
+## Measured 2026-10-11 — the first real run: not passed
+
+The test genre of the design: the Royal Match link, the phrases "match 3", "match 3
+puzzle" and "match 3 story", the proposed set of 20 as it was: the link, 10 chart
+winners, 3 losers, 6 search winners. The script part ran in full. The hand check did
+not pass, and the reading step was not measured. The `TODO.md` item is not ticked.
+
+**The script**
+
+- `find`: 15 seconds, 588 candidates, no failed source.
+- The fetch: 288 requests in about 45 seconds, no failed source. 120 pictures and 20
+  trailer frames; 5 apps have a trailer. 12 of the 20 apps are in the App Store
+  only.
+- 3,312 reviews: feed 2,527, web 0, Google Play 785. The estimate was 5,000. The 12
+  apps with no Google Play page have 150 at most; the 3 losers have 110, 111 and
+  131; two search winners have 29 and 4 App Store reviews.
+- **The first `run` stopped at the theme call.** The model reasons by itself: it
+  spent all 600 tokens of its answer on reasoning and gave no text, twice. Fixed in
+  the model call: reasoning is switched off. The same call then gave 32 themes in
+  244 tokens.
+- The tagging: 2 minutes 35 seconds, 73 model calls, 30 themes. 3,193 reviews were
+  tagged and 119 were not, in 3 batches: the model's answer could not be read, in
+  both tries. A second `run` took 17 seconds and 4 calls and tagged all 3,312. A
+  single call for one of those batches gave a readable answer, so the fault comes
+  and goes.
+- **Cost: $0.12** for 79 calls, 534,316 tokens in and 142,283 out. That is 161
+  tokens in and 43 out per review. The line before the model calls expected $0.08:
+  it counts 30 tokens out per review, and the model writes every field, the empty
+  ones too. About $0.01 more went to 5 calls that looked for the faults; they are
+  not in the count.
+- `digest: 39,987 chars (~9,997 tokens), 140 pictures (~27,739 tokens)`: about
+  37,700 tokens, under the limit of 100,000.
+- An error that OpenRouter names inside an answer with HTTP 200 is now reported by
+  its message, and an answer with no text by the reason the model stopped for.
+
+**The hand check: not passed.** 50 tagged reviews, 5 from each of 10 apps, spread
+evenly over each app's reviews: 5 chart winners, the 3 losers, 2 search winners.
+Reviews with no wrong tag: **23 of 50** when every tag that the text does not
+support counts, **29 of 50** when a doubtful tag passes. Needed: 45.
+
+- Short praise gets a theme it does not name: "Having fun" and "Great game to pass
+  time" are tagged as liking `difficulty`; "Like it. Cannot get passed level 27" as
+  liking `ads`; 5 reviews of that kind in the 50.
+- The model adds themes of its own list that the text does not hold: `moves limit`,
+  `lost lives`, `currency and gold`, `reward reduction`, `card collection`, `not
+  like the ad`, `lost progress`. About 15 reviews of the 50.
+- `quit` is set for "I am going to delete it" and for "I stop spending": 3 reviews.
+- The 7 reviews with no content got no tags, which is right. Long reviews with a
+  clear complaint are mostly right.
+- The 30 themes overlap: 6 are about ads (`ads`, `ad length`, `ad freezes crashes`,
+  `fraudulent ads`, `misleading ads`, `ad frequency`, next to `not like the ad`), 5
+  about difficulty, 2 about lives.
+- Not tried: reasoning switched on, a stricter instruction, fewer themes, smaller
+  batches, another model. Each is a design choice.
+
+**The reading step: not measured.** A new headless session in the scratch folder
+followed the skill from step 4. It read the skill and the digest, then sent 141
+reads in one message; all 140 pictures came back with no tool error. Then the
+account's session limit ended it, before the model answered. By the project rule
+this run counts as failed, not as a result. So there is no research epic, no
+`CLAUDE.md` block and no count of `pictures only` findings. Not known: whether one
+request may hold 140 pictures. The session held 34,393 tokens before the pictures,
+with 22,531 at its start. It was not started again: its epic would rest on the tags
+above.
+
+**The first measurement of D96**, from that digest; it rests on the same tags:
+
+| Theme | Losers' low-star reviews that dislike it | Winners' | Gap |
+|---|---|---|---|
+| bugs and crashes | 34% | 18% | +16 |
+| lost progress | 19% | 4% | +15 |
+| pay to win | 4% | 30% | -26 |
+| prices and purchases | 14% | 28% | -14 |
+| ads | 8% | 16% | -8 |
+| unfair difficulty changes | 2% | 9% | -8 |
+| reward reduction | 0% | 8% | -8 |
+| difficulty | 4% | 11% | -7 |
+| moves limit | 7% | 13% | -6 |
+| updates and new content | 7% | 13% | -6 |
+
+Reviews with 3 stars or fewer: losers 134, winners 1,532; not `weak`. The second
+measurement, the pictures: 27,739 tokens for 140 pictures; the findings were not
+counted.
 
 ## One store is enough; the site's review address when the feed gives none
 

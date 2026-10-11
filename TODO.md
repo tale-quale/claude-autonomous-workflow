@@ -29,6 +29,14 @@
   fewer than 100,000 tokens in all; both measurements of D96 are written down; at least 45 of the 50 reviews have no wrong tag.
   If a number fails, do not tick this item: report the numbers and wait for the
   owner.
+  **Status 2026-10-11: not ticked, it waits for the owner.** The script part ran:
+  3,312 reviews of 20 apps, $0.12, `digest:` about 37,700 tokens. The hand check did
+  not pass: 23 of 50 reviews have no wrong tag by a strict count, 29 by a lenient
+  one; 45 are needed. The reading step is not measured: its headless session ended
+  at the account's session limit, so there is no epic, no `CLAUDE.md` block and no
+  second measurement of D96. Steps 3 and the first half of 4 are written; step 5 is
+  open. Facts: `docs/epics/genre-research.md`, "Measured 2026-10-11 — the first real
+  run: not passed".
 
 ## Discovered
 
@@ -45,3 +53,12 @@
   before `## Discovered` with it: the heading then followed the text of the item above directly.
   Seen in this repo on 2026-10-09, in the run that moved the D82 item (commit
   33d21b1). The next run moved the last open item, and the blank line was there again.
+- [phase 6] The line before the model calls expected $0.08 where the first real run
+  cost $0.12 — genre_research.py, `TOKENS_OUT_PER_REVIEW`. It counts 30 tokens out per
+  review; the model wrote 43, the empty fields too. Measured 2026-10-11.
+- [phase 6] Git Bash turns the argument `/genre-research` of `claude -p` into the file
+  path `C:/Program Files/Git/genre-research`, so the session gets no slash command. One
+  headless check was lost to it on 2026-10-11; the same command passed from PowerShell.
+- [phase 6] One request with 140 pictures: not known whether the model accepts it. The
+  headless session of the first real run sent 141 reads in one message and got 140
+  pictures back; the session limit ended it before the model answered. 2026-10-11.
