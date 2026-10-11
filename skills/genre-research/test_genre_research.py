@@ -935,7 +935,7 @@ class ModelTest(WorkTest):
         digest = self.digest()
         self.assertLessEqual(len(digest), 40_000)
         self.assertEqual(genre_research.picture_size(saved("trailer-frame.jpg")), (480, 360))
-        tokens = round(22 * 480 * 360 / 750)  # 18 pictures and 4 trailer frames, all the saved frame.
+        tokens = round(22 * 480 * 360 / 375)  # 18 pictures and 4 trailer frames, all the saved frame.
         self.assertEqual(first[9], f"digest: {len(digest):,} chars (~{round(len(digest) / 4):,} tokens), "
                                    f"22 pictures (~{tokens:,} tokens)")
         self.assertEqual(len(first), 10)

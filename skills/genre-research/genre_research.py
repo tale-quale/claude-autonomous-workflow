@@ -132,7 +132,7 @@ LEADING_THEMES = 10  # Themes that get quotes.
 QUOTES, QUOTE_CHARS = 3, 200  # Per leading theme and group; the length of one.
 TOP_THEMES = 5  # Likes and dislikes of each app.
 SAID = 40  # Wishes, and things that players say about themselves.
-PIXELS_PER_TOKEN = 750  # A picture costs Claude about width x height / 750 tokens.
+PIXELS_PER_TOKEN = 375  # A picture costs Claude about width x height / 375 tokens.
 DEFAULT_PICTURE = (392, 696)  # For a picture whose size cannot be read.
 
 PLAY_BLOCK = re.compile(r"AF_initDataCallback\(\{key: 'ds:\d+', hash: '\d+', data:(.*?), sideChannel: \{\}\}\);</script>",
@@ -1156,7 +1156,7 @@ def picture_size(data):
 
 
 def picture_tokens(work, fetched):
-    """(the number of pictures, about how many tokens they cost Claude): width x height / 750 each."""
+    """(the number of pictures, about how many tokens they cost Claude): width x height / 375 each."""
     count, tokens = 0, 0
     for facts, _ in fetched:
         for name in facts["pictures"] + facts["trailer"]:

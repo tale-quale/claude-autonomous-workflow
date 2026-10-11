@@ -867,3 +867,18 @@ Search it by keyword and read only the matching item. Never read it whole.
   the hand check with 23 of 50. Facts: `docs/epics/genre-research.md`, the two
   "Measured 2026-10-11" sections.
 
+- [x] **[phase 6]** The `digest:` line counts a picture at width × height / 375 tokens.
+  D101 in `docs/epics/decision-log.md`; it builds on D95 and D96.
+  1. In `skills/genre-research/genre_research.py`: `PIXELS_PER_TOKEN = 375`. The
+     number 750 in its comment and in the docstring of `picture_tokens` becomes 375.
+     Change nothing else.
+  2. In `skills/genre-research/test_genre_research.py`: the expected picture tokens
+     of the `digest:` line use 375, not 750.
+  3. In `docs/epics/genre-research.md`, the line "A picture costs about width ×
+     height / 750 tokens": 375, a 392×696 screenshot about 728, a 480×360 frame about
+     461, and the words "measured 2026-10-11". The two "Measured 2026-10-11" sections
+     stay as they are.
+  4. Write the `CHANGELOG.md` entry.
+  **Done when:** `python skills/genre-research/test_genre_research.py` passes, and
+  `genre_research.py` holds no `750`. No real run and no headless run.
+

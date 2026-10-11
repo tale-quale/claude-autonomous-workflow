@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-10-11 — The `digest:` line counts a picture at its measured cost
+
+`skills/genre-research/genre_research.py`. Decision D101; design:
+`docs/epics/genre-research.md`.
+
+- The `digest:` line of `run` now counts a picture at width × height / 375 tokens.
+  Before, it used 750 and reported about half of the real cost: about 27,739 tokens
+  for 140 pictures that cost about 55,000 in the reading session.
+- Only the printed estimate changes. No code decides by it.
+- 71 tests in `test_genre_research.py`; 1 expects the new number. No real run and
+  no headless run.
+
 ## 2026-10-11 — `/genre-research`: what players of a mobile genre love, hate and pay for
 
 `skills/genre-research/`. Decisions D85–D98; design: `docs/epics/genre-research.md`.
