@@ -1,0 +1,104 @@
+{
+ "resultCount": 3,
+ "results": [
+  {
+   "wrapperType": "artist",
+   "artistType": "Software Artist",
+   "artistName": "Dream Games",
+   "artistLinkUrl": "https://apps.apple.com/us/developer/dream-games/id1482155846?uo=4",
+   "artistId": 1482155846
+  },
+  {
+   "isGameCenterEnabled": false,
+   "screenshotUrls": [
+    "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/87/18/10/8718109c-4eeb-a3b0-be97-62706c895025/edede7e9-6c2e-401d-804d-32d96e7b4641_iphone-8.jpg/392x696bb.jpg"
+   ],
+   "kind": "software",
+   "artistViewUrl": "https://apps.apple.com/us/developer/dream-games/id1482155846?uo=4",
+   "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/24/de/aa/24deaa83-7e15-c811-cc29-5f8dca26bbf9/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/100x100bb.jpg",
+   "sellerUrl": "https://www.dreamgames.com",
+   "fileSizeBytes": "334434304",
+   "formattedPrice": "Free",
+   "userRatingCountForCurrentVersion": 3852357,
+   "trackContentRating": "12+",
+   "averageUserRatingForCurrentVersion": 4.69048,
+   "averageUserRating": 4.69048,
+   "artistId": 1482155846,
+   "artistName": "Dream Games",
+   "genres": [
+    "Games",
+    "Casual",
+    "Puzzle"
+   ],
+   "price": 0.0,
+   "primaryGenreName": "Games",
+   "primaryGenreId": 6014,
+   "trackId": 1482155847,
+   "trackName": "Royal Match",
+   "sellerName": "Dream Games Dijital Teknolojiler A.S.",
+   "genreIds": [
+    "6014",
+    "7003",
+    "7012"
+   ],
+   "releaseDate": "2021-02-25T08:00:00Z",
+   "currentVersionReleaseDate": "2026-09-28T07:08:56Z",
+   "version": "38911",
+   "wrapperType": "software",
+   "currency": "USD",
+   "description": "King Robert needs your help to restore Royal Castle’s former glory. Break the obstacles and combine ",
+   "trackCensoredName": "Royal Match",
+   "trackViewUrl": "https://apps.apple.com/us/app/royal-match/id1482155847?uo=4",
+   "contentAdvisoryRating": "12+",
+   "minimumOsVersion": "15.0",
+   "bundleId": "com.dreamgames.royalmatch",
+   "userRatingCount": 3852357
+  },
+  {
+   "isGameCenterEnabled": false,
+   "screenshotUrls": [
+    "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/39/e4/63/39e4631f-ae63-d2bc-8dee-d0dcd0b8e227/STK_SS_6-5_EN_02.png/320x480bb.jpg"
+   ],
+   "kind": "software",
+   "artistViewUrl": "https://apps.apple.com/us/developer/dream-games/id1482155846?uo=4",
+   "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/fc/ca/e0/fccae0ce-7543-a0e0-0651-7910437510bb/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/100x100bb.jpg",
+   "sellerUrl": "https://www.dreamgames.com",
+   "fileSizeBytes": "321520640",
+   "formattedPrice": "Free",
+   "userRatingCountForCurrentVersion": 1147092,
+   "trackContentRating": "12+",
+   "averageUserRatingForCurrentVersion": 4.71257,
+   "averageUserRating": 4.71257,
+   "artistId": 1482155846,
+   "artistName": "Dream Games",
+   "genres": [
+    "Games",
+    "Puzzle",
+    "Casual"
+   ],
+   "price": 0.0,
+   "primaryGenreName": "Games",
+   "primaryGenreId": 6014,
+   "trackId": 1606549505,
+   "trackName": "Royal Kingdom",
+   "sellerName": "Dream Games Dijital Teknolojiler A.S.",
+   "genreIds": [
+    "6014",
+    "7012",
+    "7003"
+   ],
+   "releaseDate": "2024-11-21T08:00:00Z",
+   "currentVersionReleaseDate": "2026-10-05T08:00:37Z",
+   "version": "33931",
+   "wrapperType": "software",
+   "currency": "USD",
+   "description": "From the creators of Royal Match comes a brand new match 3 puzzle adventure in Royal Kingdom, starri",
+   "trackCensoredName": "Royal Kingdom",
+   "trackViewUrl": "https://apps.apple.com/us/app/royal-kingdom/id1606549505?uo=4",
+   "contentAdvisoryRating": "12+",
+   "minimumOsVersion": "13.0",
+   "bundleId": "com.dreamgames.royalkingdom",
+   "userRatingCount": 1147092
+  }
+ ]
+}

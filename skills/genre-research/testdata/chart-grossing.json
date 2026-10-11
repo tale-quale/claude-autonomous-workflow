@@ -1,0 +1,116 @@
+{
+ "feed": {
+  "entry": [
+   {
+    "im:name": {
+     "label": "Royal Match"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/royal-match/id1482155847?uo=2",
+     "attributes": {
+      "im:id": "1482155847",
+      "im:bundleId": "com.dreamgames.royalmatch"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2021-02-25T00:00:00-07:00",
+     "attributes": {
+      "label": "February 25, 2021"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Candy Crush Saga"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/candy-crush-saga/id553834731?uo=2",
+     "attributes": {
+      "im:id": "553834731",
+      "im:bundleId": "com.midasplayer.apps.candycrushsaga"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2012-11-14T06:41:32-07:00",
+     "attributes": {
+      "label": "November 14, 2012"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Gossip Harbor®: Merge & Story"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/gossip-harbor-merge-story/id1623318294?uo=2",
+     "attributes": {
+      "im:id": "1623318294",
+      "im:bundleId": "com.mergegame.icookie"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2022-07-07T00:00:00-07:00",
+     "attributes": {
+      "label": "July 7, 2022"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Royal Kingdom"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/royal-kingdom/id1606549505?uo=2",
+     "attributes": {
+      "im:id": "1606549505",
+      "im:bundleId": "com.dreamgames.royalkingdom"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2024-11-21T00:00:00-07:00",
+     "attributes": {
+      "label": "November 21, 2024"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   }
+  ],
+  "title": {
+   "label": "iTunes Store: Top Grossing"
+  },
+  "updated": {
+   "label": "2026-10-10T20:01:16-07:00"
+  }
+ }
+}

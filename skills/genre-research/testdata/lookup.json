@@ -1,0 +1,55 @@
+{
+ "resultCount": 1,
+ "results": [
+  {
+   "screenshotUrls": [
+    "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/87/18/10/8718109c-4eeb-a3b0-be97-62706c895025/edede7e9-6c2e-401d-804d-32d96e7b4641_iphone-8.jpg/392x696bb.jpg",
+    "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/06/8b/2a/068b2a83-9836-32fd-582c-be7b71e92c42/8a9faf28-7d4a-4fda-b041-58bb23805549_dining_room.jpg/392x696bb.jpg",
+    "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e1/3a/77/e13a77a8-7f4b-e90d-1462-2fb97781227f/7e33d9b3-9323-40f8-a631-60d44884338f_bird.jpg/392x696bb.jpg",
+    "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e0/79/0d/e0790d64-8463-d474-d695-ddb2dc252526/5d092e2d-bf50-423b-bb69-29df18b23542_garden.jpg/392x696bb.jpg",
+    "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3b/19/93/3b1993b7-92ce-5353-6269-15f942217586/f8ac570a-bb40-467b-8586-7846389a1901_1242x2208_07.png/392x696bb.png"
+   ],
+   "isGameCenterEnabled": false,
+   "artistViewUrl": "https://apps.apple.com/us/developer/dream-games/id1482155846?uo=4",
+   "artworkUrl100": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/24/de/aa/24deaa83-7e15-c811-cc29-5f8dca26bbf9/AppIcon-0-0-1x_U007emarketing-0-8-0-85-220.png/100x100bb.jpg",
+   "kind": "software",
+   "averageUserRatingForCurrentVersion": 4.69048,
+   "fileSizeBytes": "334434304",
+   "formattedPrice": "Free",
+   "userRatingCountForCurrentVersion": 3852357,
+   "trackContentRating": "12+",
+   "sellerUrl": "https://www.dreamgames.com",
+   "contentAdvisoryRating": "12+",
+   "averageUserRating": 4.69048,
+   "trackCensoredName": "Royal Match",
+   "trackViewUrl": "https://apps.apple.com/us/app/royal-match/id1482155847?uo=4",
+   "artistId": 1482155846,
+   "artistName": "Dream Games",
+   "genres": [
+    "Games",
+    "Casual",
+    "Puzzle"
+   ],
+   "price": 0.0,
+   "bundleId": "com.dreamgames.royalmatch",
+   "trackName": "Royal Match",
+   "trackId": 1482155847,
+   "releaseDate": "2021-02-25T08:00:00Z",
+   "genreIds": [
+    "6014",
+    "7003",
+    "7012"
+   ],
+   "primaryGenreName": "Games",
+   "primaryGenreId": 6014,
+   "sellerName": "Dream Games Dijital Teknolojiler A.S.",
+   "currentVersionReleaseDate": "2026-09-28T07:08:56Z",
+   "version": "38911",
+   "wrapperType": "software",
+   "currency": "USD",
+   "description": "King Robert needs your help to restore Royal Castle’s former glory. Break the obstacles and combine amazing power-ups to beat joyful and challenging levels! Keep unlocking wonderful areas by playing fun match-3 levels! Come along now and join the fun!\n\nOnce you play, you will come for Royal Match every day!\n\nRoyal Match features:\n• A new unique taste in match-3 levels with amusing obstacles and fun levels!\n• Collect loads of coins in bonus levels!\n• Lots of powerful boosters await for you to unl",
+   "minimumOsVersion": "15.0",
+   "userRatingCount": 3852357
+  }
+ ]
+}

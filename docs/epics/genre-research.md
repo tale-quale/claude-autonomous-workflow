@@ -232,8 +232,23 @@ no model is called yet. What the code settles where the design left it open:
   kind that failed for one app only keeps its full name. The failed sources stand in
   the order of the apps; before, the order changed from run to run, and one test
   failed in about 1 run of 17. `facts.json` keeps every failed source, and
-  `reviews_by_source` of each app: `feed`, `web`, `Google Play`. Nothing writes a
-  `web` review yet.
+  `reviews_by_source` of each app: `feed`, `web`, `Google Play`.
+- **The site's review address**, built 2026-10-11 (D93). What the code settles:
+  - The answers are saved as `raw/<id>/web-reviews-<feed order>-<call>.json`. The
+    first saved answer of an order is the sign that the order has `web` reviews: then
+    neither the feed nor the site is asked for it again.
+  - Each call takes its offset from the `next` of the answer before it.
+  - A `web` review has `thumbs: null`.
+  - "Up to 3 times" is 3 answers HTTP 429 to one call: the first try and 2 more, 5
+    seconds apart. Then the address is closed for that run. `http_get` does not try
+    such a call a second time by itself.
+  - A missing order names both failures: the feed's first page and the site's call,
+    `App Store web reviews of <app>, <order> call <N>`. An order that the site gave
+    in full is no failed source, whatever the feed answered.
+  - An order that the site gave in part is finished by the next `run`: the saved
+    calls stay, the feed is not asked.
+  - The first call for an app with written reviews fails with "the answer holds no
+    reviews" when it holds none, like the feed's first page.
 - A developer's number of apps comes from
   `https://itunes.apple.com/lookup?id=<developer id>&entity=software&country=us&limit=200`.
 - A review's text is its title, a line break and its body, cut at 800 characters.
@@ -255,12 +270,25 @@ Measured 2026-10-10 on the test app:
   it as a failed source and went on with the Google Play reviews: 400 from 4 apps.
 - Royal Match has no trailer on Google Play today; Toon Blast has one.
 
+Measured 2026-10-11, the same 7 apps in the work folder of the first real run:
+
+- Apple's feed answers again. One `run`: 20 requests in 6 seconds, no failed source,
+  `reviews: 1,405 from 7 apps: feed 1,005, web 0, Google Play 400`. The 6 big apps
+  have 149–150 App Store reviews each, the small one 107. A second `run` made 0
+  requests.
+- The check on a copy of that folder: the two first feed pages of Candy Crush Saga
+  were replaced by an answer with no reviews. One `run`: 9 requests in 13 seconds, no
+  failed source, `feed 855, web 150, Google Play 400`. Candy Crush Saga got 100 most
+  recent and 50 most helpful reviews from the site, each with 1–5 stars, a date and
+  text. The 9 requests are 8 calls and one that was asked again. A second `run` made
+  0 requests.
+- One of 6 single calls to the address that morning got HTTP 429, with a second or
+  more between two calls.
+
 ## One store is enough; the site's review address when the feed gives none
 
 Status: confirmed by the owner 2026-10-11. Decisions: D91 and D93; D93 replaces D92.
-Steps: `TODO.md ## Now`. Built: the report line for failed sources, the reviews per
-source in `facts.json`, and "A failed feed, or no written reviews". The site's review
-address is not built yet.
+Built 2026-10-11, all of it; the facts stand under "Built 2026-10-10" above.
 
 ### Why
 
@@ -340,6 +368,11 @@ The address, with its facts, stands under "Measured 2026-10-10" below:
 - The rule "Python standard library only" is whole again. Selenium, installed on
   2026-10-10 for the measurement, is uninstalled with the 12 packages that came with
   it; all 13 were new that day.
+  - Done 2026-10-11 for Selenium and 9 packages. Three of the 13 were not new:
+    `certifi`, `urllib3` and `typing_extensions` were on this PC before, and the
+    Selenium install made them newer. `requests` needs the first two; Twisted and
+    `aiosqlite` need the third. The owner keeps them. `pip check` finds nothing
+    broken. The folder `~/.cache/selenium` is deleted.
 - Google Play needs no second path: its plain review call answers.
 - The address keeps `l=en-US`, as measured; the country is the run's country.
 - `facts.json` holds each app's number of reviews per source: the feed, the web, Google
@@ -403,7 +436,8 @@ review. The script is not committed.
 - The first start of Chrome failed: Selenium could not download the list of drivers
   (5 MB; 16 seconds with `curl`). The second try passed and took 38 seconds. Every
   later start took about 1.5 seconds.
-- Selenium is installed on this PC now (`pip install selenium`); nothing uses it.
+- Selenium was installed on this PC for this (`pip install selenium`); it was
+  uninstalled on 2026-10-11.
 
 Facts found in the same hour; no decision is taken on them:
 

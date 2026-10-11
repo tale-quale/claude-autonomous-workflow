@@ -1,0 +1,38 @@
+{
+ "next": "/v1/catalog/us/apps/1482155847/reviews?l=en-US&offset=20",
+ "data": [
+  {
+   "id": "13232085094",
+   "type": "user-reviews",
+   "attributes": {
+    "date": "2025-10-06T16:31:25Z",
+    "isEdited": false,
+    "rating": 5,
+    "review": "So I skipped to the negative reviews because I was trying to see what the point of the cauldron game was. The algorithm to it because I cannot seem to figure it out other than just simply guessing the order of the colors which is a complete waste of them! And all I keep seeing is complaints about ads! There are ZERO ads in this game! I don’t even have the poster ads! Someone even came here to review this game because of its ad being so long in another game! Which is true! Royal match ads are very long in other games but that’s irrelevant in an actual review for the RM game play! It’s confusing people & making them think this game has ads & it does not! And no game actually looks like it does in ads! It will even tell you that in small print at the bottom of the screen if you pay attention. This game advertises “Kings Nightmare” in its ads. And no, it still doesn’t 100% look the same but that’s what the ad is. The packages you can buy in this game with real money aren’t that expensive and you get right much with them. It does cost a lot of in game coins if you lose a level & want to play on. So if you don’t have coins you basically do have to spend money if you want to keep playing. I’ve learned that all match games are like candy crush as that’s the original match game. All merge games are like Travel Town. It’s a good game. Good way to pass time. If anyone knows what that cauldron game is leave it in a review!",
+    "title": "Great Game!"
+   }
+  },
+  {
+   "id": "10226422367",
+   "type": "user-reviews",
+   "attributes": {
+    "date": "2023-08-06T14:43:00Z",
+    "isEdited": false,
+    "rating": 5,
+    "review": "In my opinion, this is the best game that I have on my phone, and I have quite a few. The ads don’t lie for the most part, because I can play with no wifi, which I always like with games, it is very relaxing, and there is actually a decent amount of those King’s Nightmare levels, which so many other games lie about in advertisements. It is a match three game, which is not talked about in most of their ads, but because of the amount of King’s Nightmare levels, I can’t complain! But most importantly, there are absolutely ZERO ads. None! Not even for rewards or anything. The levels are fairly easy, but some are more challenging, like a good game should have. Make sure if you download to join a team with high activity. This will get you into exclusive team events with lots of rewards and the team will give you lives. I would give this game five stars, but have a few suggestions. 1. Occasionally you can obtain a power up that gives you twice the rewards, but only for certain events and challenges. It would be more fun if 2x power up gave you twice the amount of everything you earn when you complete a level, including coins and stars. 2. Sometimes I will play a level with internet connection, but when I exit and re-enter the tab to continue the level after losing the connection, it will refresh. This is very annoying because i often lose the butlers gift, and the super light ball, which takes a while to build up. Maybe some kind of pause feature or even a “Resume Level” option would be nice so I’m not constantly losing my stuff. Other than these slight issues, great game! Definitely worth the download!",
+    "title": "Best Game on my Phone"
+   }
+  },
+  {
+   "id": "14648334107",
+   "type": "user-reviews",
+   "attributes": {
+    "date": "2026-10-10T04:08:26Z",
+    "isEdited": false,
+    "rating": 5,
+    "review": "Very fun game to play",
+    "title": "Review"
+   }
+  }
+ ]
+}

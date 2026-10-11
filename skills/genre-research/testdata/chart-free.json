@@ -1,0 +1,116 @@
+{
+ "feed": {
+  "entry": [
+   {
+    "im:name": {
+     "label": "Meowdoku!"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/meowdoku/id6761760135?uo=2",
+     "attributes": {
+      "im:id": "6761760135",
+      "im:bundleId": "com.oakever.meowdoku"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-05-19T00:00:00-07:00",
+     "attributes": {
+      "label": "May 19, 2026"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Block Out! - Color Sort Puzzle"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/block-out-color-sort-puzzle/id6752672568?uo=2",
+     "attributes": {
+      "im:id": "6752672568",
+      "im:bundleId": "com.grandgames.catblockjam"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2025-10-31T00:00:00-07:00",
+     "attributes": {
+      "label": "October 31, 2025"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Magic Sort!"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/magic-sort/id6499209744?uo=2",
+     "attributes": {
+      "im:id": "6499209744",
+      "im:bundleId": "com.grandgames.magicsort"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2024-05-28T00:00:00-07:00",
+     "attributes": {
+      "label": "May 28, 2024"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   },
+   {
+    "im:name": {
+     "label": "Rotate Rings"
+    },
+    "id": {
+     "label": "https://apps.apple.com/us/app/rotate-rings/id6793924927?uo=2",
+     "attributes": {
+      "im:id": "6793924927",
+      "im:bundleId": "com.nebula.rotaterings.ios"
+     }
+    },
+    "im:releaseDate": {
+     "label": "2026-08-05T00:00:00-07:00",
+     "attributes": {
+      "label": "August 5, 2026"
+     }
+    },
+    "category": {
+     "attributes": {
+      "im:id": "6014",
+      "term": "Games",
+      "scheme": "https://apps.apple.com/us/genre/ios-games/id6014?uo=2",
+      "label": "Games"
+     }
+    }
+   }
+  ],
+  "title": {
+   "label": "iTunes Store: Top Free Applications in Puzzle"
+  },
+  "updated": {
+   "label": "2026-10-10T20:01:18-07:00"
+  }
+ }
+}

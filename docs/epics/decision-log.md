@@ -840,27 +840,6 @@ the owner's session limit).
 ## 2026-10-10 — Genre research: one store is enough, and Chrome for a silent feed
 
 Epic: [genre-research](genre-research.md), "One store is enough; Chrome reads the
-reviews when the feed gives none". Handed over by `/goal` from the first item of
-phase 6.
-
-Understanding, confirmed by the owner on 2026-10-10:
-
-- The research is about a genre: what players like and dislike, why they play and
-  pay, learned through reviews.
-- The same app in both stores is not needed for that.
-- App Store reviews must arrive even when Apple's feed gives none.
-- Claude's reading must not grow; the script does the work.
-- Success: every app of the test set that has written reviews gets App Store reviews,
-  from the feed or from Chrome.
-- Not goals: a Google Play search, a browser path for Google Play, Claude driving a
-  browser.
-
-Assumptions, confirmed with the design: the fallback is for the App Store only; one
-Chrome per run, without a window, with a new empty profile, one app after another;
-60 seconds per app and 5 minutes per `run`; reviews in the page's own order, marked
-`web`; Selenium is loaded only when the fallback starts, and the owner installs it
-once; the tests replace the browser; a measurement on the 7 apps of the test set
-comes before the build.
 
 ### D91 — One store is enough: no search for an app's Google Play page
 
@@ -892,33 +871,6 @@ cost: about 260,000 tokens of raw reviews for 12 apps, sent again at each of abo
 100 scroll steps, and against D85); a browser path for Google Play (its plain call
 answers). Superseded by D93: the measurement on the 7 test apps did not pass, Chrome
 read 10 reviews per app and the page loads no more.
-
-Skeptic review, 2026-10-10, asked for by the owner; one helper, 28,806 tokens.
-Verdict REVISE, confirmed by the owner: every verdict below as proposed.
-
-1. One test on one app at one moment proves little — accepted: the measurement runs
-   on all 7 apps of the test set.
-2. "One store is enough" holds only if the fallback works — accepted: a failed
-   measurement opens D91 again.
-3. Mixed sources can distort the counts — accepted: reviews per source per app in
-   `facts.json` and in the digest's app table. The model's bill may differ —
-   rejected: the script prints the expected cost from the real lengths, cut at 800
-   characters.
-4. An empty feed and an app with no written reviews look the same — accepted: the
-   app's store page decides.
-5. Nothing says what happens when the feed answers again — accepted: an app with
-   `web` reviews is not asked again in that work folder.
-6. The pass rule does not judge the fields, and the reading has no test — accepted:
-   stars, date and text are checked, and one saved page tests the reading. The path
-   can sit broken for months — rejected: true of every source; a failed source is
-   named.
-7. A hanging browser and the 10-minute limit — accepted: 60 seconds per app, 5
-   minutes per run, partial results saved, Chrome always closed, any start failure
-   is a failed source.
-8. Constraint Guardian: which Chrome profile — accepted: a new empty profile, never
-   the owner's.
-9. Constraint Guardian: 14 failed sources in one line were about 350 tokens —
-   accepted: one kind is printed once with the number of apps.
 
 ## 2026-10-11 — Genre research: the App Store site's review address for a silent feed
 
