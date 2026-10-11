@@ -1,7 +1,7 @@
 # Genre research for mobile projects
 
 Status: confirmed by the owner 2026-10-10. Decisions:
-[decision-log.md](decision-log.md), D85–D90. Steps: `TODO.md ## Now`.
+[decision-log.md](decision-log.md), D85–D92. Steps: `TODO.md ## Now`.
 
 ## Problem
 
@@ -150,7 +150,7 @@ that session.
 - The frontmatter holds `disable-model-invocation: true`: the model's skill list does
   not show the skill, and `/genre-research` still works. Brainstorming reaches it by
   reading its file.
-- Python standard library only.
+- Python standard library only; Selenium for the browser fallback alone (D92).
 - The key is the user variable `OPENROUTER_API_KEY`, the one `judge.py` uses. With no
   key or no network the script says why and stops. Claude never reads the raw
   reviews instead (D85).
@@ -201,6 +201,154 @@ One test app, Royal Match: App Store id `1482155847`, Google Play
   tokens in, $0.50 out. `typesafe/jev-1.13`, the model of `judge.py`, answers typed
   yes-or-no questions on its own endpoint and cannot tag text.
 - This PC has `ffmpeg` and no `yt-dlp`.
+
+## Built 2026-10-10 — `find` and the fetch
+
+`skills/genre-research/genre_research.py` holds `find` and the fetch part of `run`;
+no model is called yet. What the code settles where the design left it open:
+
+- **The link's genre.** A game has up to two genres under "Games" (Royal Match:
+  Casual and Puzzle). `find` reads the charts of each of them; the line shows the
+  app's best top-income place, or `free #N` for a top-free place.
+- **The order inside the set.** Winners and losers that the similar apps or a search
+  phrase found come first, since a chart holds the whole store genre. Then winners by
+  chart place, losers by the number of ratings. The lines after the proposed set are
+  the next winners and losers in turn, up to 20 lines. `apps.json` holds the shown
+  apps only; `--add <link>` names any other app.
+- **An app's id** is its App Store id, or its Google Play package when the App Store
+  does not have it. Each line starts with it, for `--apps`.
+- **The Google Play page of an App Store app** is looked for under the app's App
+  Store bundle id. No other pairing is built (D91).
+- **Work folder:** `apps.json`, `facts.json` (one record per app, the failed
+  sources), `reviews/<id>.json`, `pictures/<id>/`, and `raw/` with every answer as it
+  came. An answer that cannot be read is renamed to `.bad` and fetched again by the
+  next `run`. HTTP 404 is kept as "not there" and is not asked again.
+- **An empty review feed** of an app that has ratings is a failed source, and the
+  next `run` asks again.
+- A developer's number of apps comes from
+  `https://itunes.apple.com/lookup?id=<developer id>&entity=software&country=us&limit=200`.
+- A review's text is its title, a line break and its body, cut at 800 characters.
+  The author's name is not kept.
+
+Measured 2026-10-10 on the test app:
+
+- `find` with the one phrase "match 3": 33 seconds, 243 candidates, 139 winners and
+  **1 loser**. With three phrases ("match 3", "match 3 puzzle", "match 3 story"): 272
+  candidates and 9 losers. Losers come from the search only; charts and similar apps
+  hold none.
+- `run` on 7 apps: 99 requests in 22 seconds; a second `run` made 0 requests.
+- 3 of the 7 apps were not found on Google Play under their bundle id: Candy Crush
+  Saga (`com.midasplayer.apps.candycrushsaga`, on Google Play
+  `com.king.candycrushsaga`), Gardenscapes and Homescapes. They got no Google Play
+  reviews and no trailer frames.
+- Apple's review feed answered with 50 reviews a page at 20:01 and with no reviews at
+  all from 21:22 on, for every app and country tried, with HTTP 200. The `run` named
+  it as a failed source and went on with the Google Play reviews: 400 from 4 apps.
+- Royal Match has no trailer on Google Play today; Toon Blast has one.
+
+## One store is enough; Chrome reads the reviews when the feed gives none
+
+Status: confirmed by the owner 2026-10-10, after a Skeptic review. Decisions: D91 and
+D92. Steps: `TODO.md ## Now`. Nothing of this section is built yet.
+
+### Why
+
+- The goal, in the owner's words: understand what users like and dislike in a genre,
+  and why they play and pay, through reviews. The same app in both stores is not
+  needed for that.
+- 3 of 7 apps of the test run have another name on Google Play than their App Store
+  bundle id (measured above).
+- Apple's review feed gave no reviews from 21:22 on 2026-10-10, to plain requests and
+  to the owner's Chrome alike. Without it a run has Google Play reviews only, about
+  100 per paired app.
+
+### Pairing stays as built (D91)
+
+- The script looks for an App Store app's Google Play page under the app's bundle id
+  only. An app that is not there is studied in the App Store alone, and the `run`
+  report names it, as today.
+- What such an app does not get: about 100 Google Play reviews, the number of
+  installs, and the 4 trailer frames (D88 takes trailers from Google Play only). In
+  the test run these were Candy Crush Saga, Gardenscapes and Homescapes, three of the
+  five proposed winners.
+- Ruled out: **a Google Play search by the app's name**
+  (`https://play.google.com/store/search?q=<name>&c=apps&hl=en&gl=US`, 1.2 MB of
+  HTML). Measured: it names the right package first for the three apps above, and
+  other apps for an app that is not on Google Play. It is one more unofficial source
+  and can pair an app with a wrong one; the goal does not need the pair.
+- This holds only while App Store reviews arrive. If the measurement below fails,
+  D91 opens again together with D92.
+
+### A failed feed, or no written reviews
+
+An app can have ratings and no written review. Its App Store page, which `run`
+fetches anyway, shows a few reviews when any exist (8 for the test app).
+
+- The feed gives no reviews and the page shows none: the app has no written reviews.
+  No failed source, no Chrome.
+- The feed gives no reviews and the page shows some, or the page could not be read
+  and the app has ratings: the feed is a failed source, and the fallback starts.
+
+### The browser fallback for App Store reviews (D92)
+
+1. `run` asks Apple's review feed first, as built.
+2. After all plain requests, for the apps whose feed failed, the script starts Chrome
+   once: without a window, through Selenium, with a new empty profile. It never uses
+   the owner's own Chrome profile.
+3. For one app after another Chrome opens
+   `https://apps.apple.com/<country>/app/id<id>?see-all=reviews&platform=iphone` and
+   scrolls until the page holds 150 reviews or no more load. Measured: a plain
+   request of that page holds 10 reviews; the rest load by the page's own script.
+4. The script reads stars, date, title and text of each review from the page and
+   saves them as the app's App Store reviews, with the order `web`. The 800-character
+   cut and the bond of each review to its app stay. Claude reads none of it (D85).
+5. Limits: 60 seconds per app and 5 minutes of Chrome per `run`. What Chrome read of
+   an app within its limit is saved, and the app is done. An app that Chrome did not
+   reach stays a failed source, and the next `run` goes on with it. Chrome is closed
+   at the end in every case.
+6. An app with saved `web` reviews is not asked again in that work folder, neither
+   the feed nor Chrome. So no review is counted twice.
+7. Selenium is loaded only when the fallback starts. Any failure to start — no
+   Selenium, no Chrome, no driver — leaves the feeds as failed sources with the
+   reason, and the run goes on. With no Selenium the report names
+   `pip install selenium`.
+
+- The rule "Python standard library only" becomes: standard library only, and
+  Selenium for this fallback alone. This PC has Chrome; it has no Selenium yet.
+- Google Play gets no browser path: its plain review call answers.
+- The reviews come in the page's own order, not as "100 most recent and 50 most
+  helpful". The page may show no thumbs-up count; then the review has none.
+- `facts.json` holds each app's number of reviews per source: the feed, the web
+  page, Google Play. The app table of the digest shows them, so a gap between
+  winners and losers can be checked against a gap between sources.
+- The `run` report prints failed sources of one kind and one reason once, with the
+  number of apps. Measured: with the feed down, 14 names in one line were about 350
+  tokens. `facts.json` keeps every failed source.
+- **A measurement comes before the fallback is built:** Chrome on all 7 apps of the
+  test set in one go. It passes when each of the 6 apps with more than 100,000
+  ratings gives at least 100 reviews in at most 60 seconds, and every review has 1–5
+  stars, a date that reads as a date, and text. If it fails, the fallback is not
+  built, and the owner decides again.
+- Tests: one function runs the browser and returns the page; the tests replace it,
+  and no test starts Chrome. One page saved in the measurement, cut down to a few
+  reviews and without author names, tests the reading of the fields.
+
+Token cost: 0 new tokens of Claude's reading per run and per session; the `run`
+report grows by about one line. Ruled out on token cost: **Claude drives the
+browser** — about 260,000 tokens of raw reviews for 12 apps (estimate), sent again at
+each of about 100 scroll steps, and against D85.
+
+Other options the owner did not take: name the failed source and go on, as built;
+wait a day and see whether the feed answers again.
+
+### Risks
+
+- Apple may limit its web page as it limits the feed. The measurement on 7 apps
+  guards the build, not a later run; then the source is named as failed.
+- The page's markup can change without notice, like every source here. The scrolling
+  has no test.
+- Selenium downloads its own driver for Chrome on first use and after a Chrome
+  update; that needs the network and can fail behind an antivirus.
 
 ## Error handling
 

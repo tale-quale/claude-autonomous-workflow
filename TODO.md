@@ -22,6 +22,49 @@
   on the real stores prints 15–20 candidate lines with a proposed set that holds
   winners and losers; `run` on that set fetches the data of every app and prints the
   number of reviews, and a second `run` fetches nothing again.
+  **Status 2026-10-10:** steps 1–4 are built, 31 tests pass, the real `find` and both
+  `run`s behave as asked; not committed. Not ticked: Apple's review feed gave no
+  reviews from 21:22 on, so the real `run` fetched Google Play reviews only. It waits
+  for the real `run` of the next item; tick both then. Pairing is decided: D91. Facts:
+  `docs/epics/genre-research.md`, "Built 2026-10-10".
+
+- [ ] **[phase 6]** Chrome reads the App Store reviews when the feed gives none.
+  Design: `docs/epics/genre-research.md`, "One store is enough; Chrome reads the
+  reviews when the feed gives none"; D91 and D92 in `docs/epics/decision-log.md`.
+  Before the tagging item. The test set is the 7 apps of the first real run:
+  `1482155847,553834731,1176027022,6449094229,1105855019,1195621598,1546690510`.
+  1. The `run` report prints failed sources of one kind and one reason once, with the
+     number of apps. `facts.json` keeps every one, and holds each app's number of
+     reviews per source: feed, web, Google Play.
+  2. "A failed feed, or no written reviews" as the design defines it: the saved App
+     Store page decides.
+  3. **Measure before step 4.** `pip install selenium`. With a script that is not
+     committed, open the "all reviews" page of each of the 7 apps in Chrome, without
+     a window and with a new empty profile, and scroll. Write under a new "Measured"
+     heading of that section, per app: the number of reviews, the seconds, and
+     whether every review has 1–5 stars, a date that reads as a date, and text.
+     **It passes** when each of the 6 apps with more than 100,000 ratings gives at
+     least 100 such reviews in at most 60 seconds. If it does not pass: build
+     nothing of steps 4–6, do not tick, report the numbers and wait for the owner —
+     D91 and D92 open again.
+  4. The fallback in `run`, steps 2–7 of "The browser fallback for App Store
+     reviews". One function runs the browser and returns the page; one function
+     reads the reviews from a page.
+  5. `skills/genre-research/testdata/`: one page saved in the measurement, cut down
+     to a few reviews, without author names.
+  6. Tests, no Chrome and no network: the reading of the saved page; the fallback
+     starts only for a failed feed; an app with no written reviews starts nothing
+     and is no failed source; no Selenium is a failed source with the install
+     command, and the run goes on; the limit per app keeps what was read; the limit
+     per run leaves the other apps as failed sources; a second `run` asks neither
+     the feed nor Chrome again; failed sources of one kind are printed once.
+  7. Bring "Built 2026-10-10" of the design and the script's first comment up to
+     date: standard library only, and Selenium for the fallback alone.
+  **Done when:** the tests pass; one real `run` on the test set gives App Store
+  reviews for every app that has written reviews, from the feed or from Chrome, and
+  the report says from which; a second `run` makes 0 requests and starts no Chrome.
+  If the feed answers again by then, check the fallback once on a new work folder
+  where one app's two first feed pages are replaced by an answer with no reviews.
 
 - [ ] **[phase 6]** `genre_research.py` tags the reviews with a low-cost model, counts
   them and writes the digest. Design: `docs/epics/genre-research.md`; D85 and D90 in
@@ -37,6 +80,8 @@
      `digest: N chars (~T tokens), M pictures (~P tokens)`.
   4. Tests: the remaining cases of "Testing" and "Error handling". The tests replace
      the model function; no real model, no network.
+  5. The app table of the digest shows each app's number of reviews per source, from
+     `facts.json` (D92).
   **Done when:** the tests pass, and no test reads `OPENROUTER_API_KEY`.
 
 - [ ] **[phase 6]** The skill text, its link, and the paragraph in `/brainstorming`.
