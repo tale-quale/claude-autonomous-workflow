@@ -21,7 +21,7 @@ On a new PC, also apply the settings of
 sends the project line, the text of the entries and the proposals to OpenRouter.
 
 `/genre-research <store links>` needs that variable too. Each run sends the public
-store reviews of about 20 apps to OpenRouter, for about $0.16 (estimate). Design:
+store reviews of about 20 apps to OpenRouter, for about $0.40 (measured). Design:
 [docs/epics/genre-research.md](docs/epics/genre-research.md).
 
 Design: [docs/epics/workflow-repo.md](docs/epics/workflow-repo.md).

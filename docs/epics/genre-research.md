@@ -1,7 +1,7 @@
 # Genre research for mobile projects
 
 Status: confirmed by the owner 2026-10-10. Decisions:
-[decision-log.md](decision-log.md), D85–D97. Steps: `TODO.md ## Now`.
+[decision-log.md](decision-log.md), D85–D98. Steps: `TODO.md ## Now`.
 
 ## Problem
 
@@ -57,8 +57,8 @@ small pictures only (D85).
    - Before any model call the script prints the number of reviews and the expected
      cost.
    - **Themes.** One call reads a sample of 300 reviews, the same number from each
-     app, half with 3 stars or fewer. It returns up to 30 short theme names for this
-     genre. Ten themes are always in the list: ads, prices and purchases, difficulty,
+     app, half with 3 stars or fewer. It returns up to 20 short theme names for this
+     genre (D98; before, 30). Ten themes are always in the list: ads, prices and purchases, difficulty,
      bugs and crashes, lost progress, art and visuals, story and characters, social
      features, updates and new content, "not like the ad".
    - **Tags.** Batches of 50 reviews, one app per batch, up to 4 calls at once. For
@@ -155,7 +155,7 @@ that session.
   key or no network the script says why and stops. Claude never reads the raw
   reviews instead (D85).
 - The model is `anthropic/claude-haiku-5.5` on OpenRouter's chat endpoint, one
-  constant in the script (D90).
+  constant in the script (D90). Its reasoning is on, at medium effort (D98).
 - Work data — raw answers, reviews, tags, pictures, the digest — goes to
   `~/.claude/genre-research/<project folder>-<date>-<time>/`, outside git.
 
@@ -165,8 +165,8 @@ Cost, estimated 2026-10-10:
 |---|---|
 | Every session of every project | 0 |
 | A `/brainstorming` session | about 45 tokens, the new paragraph |
-| One run, Claude's new reading | about 53,000–65,000 tokens for 20 apps: 10,000 text, 36,000 screenshots, 8,000–18,000 trailer frames; the limit is 100,000 (D95) |
-| One run, OpenRouter | about $0.16: 5,000 reviews, about 830,000 tokens in and 150,000 out |
+| One run, Claude's new reading | measured 2026-10-11: 65,156 tokens for the digest and 140 pictures of 20 apps; the limit is 100,000 (D95). The estimate was 53,000–65,000 |
+| One run, OpenRouter | measured 2026-10-11: $0.39 for 3,312 reviews, 444,017 tokens in and 686,387 out with reasoning (D98); about $0.60 for 5,000 reviews. The estimate without reasoning was $0.16 |
 | Every session of the researched project | 200–250 tokens, the `CLAUDE.md` block |
 
 ## Facts measured 2026-10-10
@@ -316,8 +316,9 @@ open:
 - **Two functions.** `gather` is the fetch, as before. `run` is `gather`, then the
   model part. The key is read in one place, `read_key`, and only for `run`.
 - **The model call** is `ask_model`: the answer's text, the tokens in and out, the
-  cost. It switches the model's own reasoning off (the first real run). The cost is the one OpenRouter names in its answer; without it, the price
-  list. Each answer may hold at most 600 tokens for the themes and 6,000 for a batch.
+  cost. The model reasons at medium effort (D98). The cost is the one OpenRouter
+  names in its answer; without it, the price list. Each answer may hold at most
+  8,000 tokens for the themes and 24,000 for a batch, the reasoning too.
 - **The theme sample** takes the first reviews of each app in their saved order:
   half with 3 stars or fewer, and the other half fills up when one is short. An app
   with no reviews takes no share. The fixed 10 themes stand first; a theme the model
@@ -376,6 +377,8 @@ Measured 2026-10-11, 5 headless runs from a new empty folder:
   `claude` got it. The same run from PowerShell passed.
 
 ## Measured 2026-10-11 — the first real run: not passed
+
+The second run, with the setting of D98, passed: see the next section.
 
 The test genre of the design: the Royal Match link, the phrases "match 3", "match 3
 puzzle" and "match 3 story", the proposed set of 20 as it was: the link, 10 chart
@@ -458,6 +461,83 @@ above.
 Reviews with 3 stars or fewer: losers 134, winners 1,532; not `weak`. The second
 measurement, the pictures: 27,739 tokens for 140 pictures; the findings were not
 counted.
+
+## Measured 2026-10-11 — the second real run: passed
+
+The same 20 apps and the same fetched data, with the setting of D98: reasoning on,
+strict instructions, at most 20 themes. The tags of the first run were set aside.
+
+**Three steps on the 50 reviews of the hand check**, before the full run:
+
+| Step | Reviews with no wrong tag, of 50 | Cost for 3,312 reviews |
+|---|---|---|
+| The first run: no reasoning, 30 themes | 23 strict, 29 lenient | $0.12 |
+| 1. Strict instructions, 20 themes, no reasoning | 39 | about $0.10 |
+| 2. The same with reasoning at medium effort | 50 | about $0.35 |
+| 3. A stronger model | not tried: step 2 passed | 20 times the price per token |
+
+**The full run**
+
+- 14 minutes 20 seconds, 71 model calls, 19 themes, all 3,312 reviews tagged, no
+  failed source. The 9 themes of the model: lives and moves limits, music and sound,
+  customer support, boosters and power-ups, card collection, board layout, relaxing
+  gameplay, timers, streaks.
+- **Cost: $0.39**: 444,017 tokens in and 686,387 out, 207 out per review with the
+  reasoning. The line before the model calls expected $0.35.
+- `digest: 39,922 chars (~9,980 tokens), 140 pictures (~27,739 tokens)`.
+- **The hand check passed**: of the same 50 reviews, 48 have no wrong tag by a
+  strict count and 50 by a lenient one; 45 are needed. The two doubtful ones: `quit`
+  for "Time to delete this app", and a liked `boosters and power-ups` that the review
+  only mentions.
+- The run is longer than the 10 minutes that the skill gives it. The skill then
+  starts it again, and the second start goes on.
+
+**The reading step**, a new headless session in the scratch folder, from step 4:
+
+- It read the skill, then the digest and all 140 pictures in one message. The model
+  accepted the 140 pictures in one request.
+- The session held 28,525 tokens before that message and 93,681 after it: **65,156
+  tokens for the digest and the pictures**. The `digest:` line said about 37,700. So
+  a picture costs about twice what width × height / 750 gives. It is under the limit
+  of 100,000 (D95). The whole session ended at 122,613 tokens, with 22,531 at its
+  start; it took 7 minutes and $1.95 of the account's usage.
+- It wrote `docs/epics/genre-research.md` in the scratch folder: 244 lines, the app
+  list, the limits and all 15 sections. It showed a `CLAUDE.md` block of 11 lines and
+  stopped. It found no design to contradict, so no `## Discovered` entry.
+- One more turn added the marks of D96; that turn cost about 263,000 tokens of
+  cached reading. The first message had lost its second half: PowerShell cut it at a
+  double quote.
+
+**The first measurement of D96: do losers' reviews add something?**
+
+| Theme | Losers' low-star reviews that dislike it | Winners' | Gap |
+|---|---|---|---|
+| bugs and crashes | 35% | 18% | +17 |
+| story and characters | 7% | 1% | +5 |
+| lost progress | 11% | 6% | +5 |
+| prices and purchases | 16% | 38% | -22 |
+| not like the ad | 2% | 10% | -9 |
+| ads | 5% | 13% | -8 |
+| difficulty | 21% | 28% | -7 |
+| updates and new content | 3% | 10% | -6 |
+| boosters and power-ups | 2% | 6% | -5 |
+| art and visuals | 0% | 3% | -3 |
+
+Reviews with 3 stars or fewer: losers 134, winners 1,532; not `weak`. The losers are
+3 small apps. They fail on bugs; the winners' unhappy players write about money.
+
+**The second measurement of D96: what do the pictures give?**
+
+| Section of the epic | Findings `pictures only` | `also in the text` |
+|---|---|---|
+| 2. What attracts | 4 | 4 |
+| 7. Visuals | 20 | 1 |
+
+24 of the 29 findings of these two sections come from the pictures alone. The
+pictures were 140, and about 55,000 of the 65,156 tokens that the session read.
+
+The owner's decision on both measurements is open: top-income apps alone or with
+losers; 5 screenshots per app, fewer, or none.
 
 ## One store is enough; the site's review address when the feed gives none
 

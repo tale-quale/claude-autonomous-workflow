@@ -961,7 +961,9 @@ class ModelTest(WorkTest):
         self.assertEqual({name: sorted(found) for name, found in sizes.items()},
                          {"Royal Match": [35, 50, 50, 50, 50], "Toy Winner": [35, 50, 50, 50, 50],
                           "Small One": [40, 50, 50]})
-        self.assertIn("\n6 art and visuals\n", self.model.tag_prompts()[0])  # The themes, by number.
+        self.assertIn("\n6 art and visuals: graphics, art style, animation, how the app looks\n",
+                      self.model.tag_prompts()[0])  # The themes by number; a fixed one with what it covers.
+        self.assertIn("\n11 boosters\n", self.model.tag_prompts()[0])
         tags = json.loads((self.work / "tags" / "301.json").read_text(encoding="utf-8"))
         self.assertEqual(len(tags), APPLE_REVIEWS)
         for review in self.reviews("301"):
@@ -1220,11 +1222,11 @@ class DigestTest(unittest.TestCase):
 class ReadTest(unittest.TestCase):
     """What the script reads from the model's answers, and from pictures."""
 
-    def test_the_themes_are_the_fixed_ones_and_at_most_30(self):
+    def test_the_themes_are_the_fixed_ones_and_at_most_20(self):
         answer = json.dumps(["Boosters ", "ads", "boosters", 7, ""] + [f"theme {number}" for number in range(40)])
         themes = genre_research.read_themes("Sure!\n" + answer)
         self.assertEqual(themes[:11], list(genre_research.FIXED_THEMES) + ["boosters"])
-        self.assertEqual((len(themes), themes[-1]), (30, "theme 18"))
+        self.assertEqual((len(themes), themes[-1]), (20, "theme 8"))
         with self.assertRaises(ValueError):
             genre_research.read_themes("I have no themes.")
 
@@ -1286,7 +1288,7 @@ class ReadTest(unittest.TestCase):
         body = json.loads(request.data)
         self.assertEqual((body["model"], body["max_tokens"], body["messages"]),
                          ("anthropic/claude-haiku-5.5", 600, [{"role": "user", "content": "the prompt"}]))
-        self.assertEqual(body["reasoning"], {"enabled": False})  # Reasoning is paid, and it took the whole answer.
+        self.assertEqual(body["reasoning"], {"effort": "medium"})  # The model reasons before it tags (D98).
 
         del reply["usage"]["cost"]
         answer, _ = self.model_answer(reply)
@@ -1303,6 +1305,21 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(str(answer), "the model answers an error: No credits")
         answer, _ = self.model_answer({"choices": []})
         self.assertEqual(str(answer), "the model's answer cannot be read")
+
+    def test_the_instructions_for_the_model(self):
+        themes = genre_research.themes_prompt([tagged(1, text="Too many ads\nI quit")])
+        self.assertTrue(themes.startswith("Below are 1 store reviews"))
+        self.assertIn("- not like the ad: the app is not what its own advertisement shows\n", themes)
+        self.assertIn("Give at most 10 more themes", themes)
+        self.assertIn("never a part or a kind of another theme", themes)
+        self.assertTrue(themes.endswith("\n\n#1 | 1 stars | Too many ads / I quit"))  # One line per review.
+        tags = genre_research.tags_prompt("My App", [tagged(5, text="Great")], ["ads", "boosters"])
+        self.assertTrue(tags.startswith('Tag each of the 1 store reviews of the app "My App" below.'))
+        for rule in ("only when the review praises it in its own words", "Never guess",
+                     "both lists stay empty", "A plan or a threat to leave is not enough",
+                     "take the one theme that fits best"):
+            self.assertIn(rule, tags)
+        self.assertTrue(tags.endswith("Answer with one JSON array of 1 objects and nothing else.\n\n#1 | 5 stars | Great"))
 
     def test_the_size_of_a_picture(self):
         self.assertEqual(genre_research.picture_size(saved("trailer-frame.jpg")), (480, 360))

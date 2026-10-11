@@ -833,3 +833,37 @@ Search it by keyword and read only the matching item. Never read it whole.
   `/genre-research` with no link asks for one. If the list holds the skill, do not
   tick this item: report it and wait for the owner.
 
+- [x] **[phase 6]** One real run, measured. Design: `docs/epics/genre-research.md`,
+  "Testing"; D85 in `docs/epics/decision-log.md`. After the three items above. It
+  needs the user variable `OPENROUTER_API_KEY`: without the key, do not tick this
+  item, report that it waits for the key. Expected cost: about $0.16 on OpenRouter and
+  about 53,000–65,000 tokens of new reading (D95).
+  1. In a new scratch folder with `git init`, follow the skill for
+     `https://apps.apple.com/us/app/royal-match/id1482155847` with the phrases
+     "match 3", "match 3 puzzle" and "match 3 story". Take the proposed set of 20 as
+     it is; this is a test.
+  2. Hand check: read 50 tagged reviews of the run, 5 from each of 10 apps, with
+     their tags. Count the reviews with a wrong tag.
+  3. Write into the design, under a new "Measured" heading: the cost, the time of
+     `run`, the `digest:` line, the failed sources, the untagged reviews and the
+     result of the hand check.
+  4. The two measurements of D96. In the research epic, mark each finding of "What
+     attracts" and "Visuals" as `pictures only` or `also in the text`. Under
+     "Measured" write: the table "Losers against winners' low-star reviews" with the
+     number of reviews on each side and whether it is `weak`; the picture tokens of
+     the `digest:` line; the number of findings of each kind. The final report shows
+     both results to the owner in a few lines. His decision on them is not part of
+     this item.
+  5. `CHANGELOG.md` entry; `PLAN.md` status of phase 6.
+  **Done when:** the run wrote a research epic with all 15 sections in the scratch
+  folder and showed a `CLAUDE.md` block of at most 12 lines; the `digest:` line gives
+  fewer than 100,000 tokens in all; both measurements of D96 are written down; at least 45 of the 50 reviews have no wrong tag.
+  If a number fails, do not tick this item: report the numbers and wait for the
+  owner.
+  **Status 2026-10-11: passed in the second real run**, with the setting of D98
+  (reasoning on, strict instructions, at most 20 themes): $0.39, 48 of 50 reviews
+  with no wrong tag, an epic of 244 lines with all 15 sections, a `CLAUDE.md` block
+  of 11 lines, 65,156 tokens for the digest and the pictures. The first run failed
+  the hand check with 23 of 50. Facts: `docs/epics/genre-research.md`, the two
+  "Measured 2026-10-11" sections.
+

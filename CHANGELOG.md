@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-10-11 — `/genre-research`: what players of a mobile genre love, hate and pay for
+
+`skills/genre-research/`. Decisions D85–D98; design: `docs/epics/genre-research.md`.
+
+- `/genre-research <store links>` studies up to 20 apps of one genre and writes a
+  research epic, a `CLAUDE.md` block and `## Discovered` entries into the project.
+  `/brainstorming` offers it once for a new mobile game or app.
+- `genre_research.py find` proposes the set: the links, 10 apps of the top-income
+  chart, at most 3 losers, and winners from the keyword search. `run` fetches store
+  facts, pictures and about 250 reviews per app, from Apple's review feed, the App
+  Store site's review address when the feed fails, and Google Play.
+- `run` then lets `anthropic/claude-haiku-5.5` on OpenRouter, with reasoning on, name
+  up to 20 themes and tag every review. The script counts the tags and writes a
+  digest of at most 40,000 characters. Claude reads the digest and the pictures,
+  never the reviews.
+- The skill stays out of the model's skill list: a session starts with the same
+  22,305 tokens before and after the link.
+- Measured on one real run, 20 match-3 apps and 3,312 reviews: $0.39 on OpenRouter,
+  14 minutes of tagging, 65,156 tokens of Claude's reading for the digest and 140
+  pictures. A hand check of 50 tagged reviews found 48 with no wrong tag.
+- The first real run failed that check with 23 of 50: the model had no reasoning
+  and loose instructions (D98).
+- 71 tests in `test_genre_research.py`; none uses the network, a real model or the
+  key. `link.ps1` and `test_link.py` know the fourth skill.
+
 ## 2026-10-09 — The update report names every library folder the collection lacks
 
 `skills/find-skill/skill_update.py`. Decision D82; design:

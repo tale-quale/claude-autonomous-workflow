@@ -758,26 +758,6 @@ only fix the report line.
 
 Epic: [genre-research](genre-research.md)
 
-Understanding, confirmed by the owner on 2026-10-10:
-
-- A skill, `/genre-research`, studies one mobile genre from 1–3 store links.
-- It exists so that a project is shaped by what players love, hate and pay for.
-- It is for the owner, at the start of a mobile game or app, or later on an existing one.
-- Token cost is the key limit: a script and a low-cost model do the heavy reading.
-- Success: one run gives a research epic with evidence, and at most 12 rule lines for
-  the project's `CLAUDE.md`.
-- Not goals: real income numbers, ad research, tracking over time, design decisions
-  made by the skill.
-
-Assumptions, confirmed with the design: one Python script on the standard library,
-tested on saved store answers; one country per run, the US store by default; about 12
-apps and about 250 reviews per app; a winner is in Apple's top-income chart of the
-genre or has very many ratings, a loser is older than 12 months with few ratings or a
-score under 4.0; Claude gives 2–3 search phrases for the sub-genre; work data goes to
-`~/.claude/genre-research/`, outside git; a manual run commits without push; an app
-in one store only is still studied; this is phase 6, and its build needs no library
-skill.
-
 ### D85 — A low-cost model tags the reviews; Claude reads counts and quotes
 
 **Short:** The script sends about 3,000 reviews to a low-cost model through
@@ -897,35 +877,6 @@ reviews); wait for the feed (13 of 14 first pages still empty).
 ## 2026-10-11 — Genre research: the set of 20, the higher limit, two measurements
 
 Epic: [genre-research](genre-research.md), "The set of 20: top-income apps, every
-loser the store shows, the search for the rest". Raised by the owner in the session
-of D93.
-
-Understanding, confirmed by the owner on 2026-10-11:
-
-- The research must show for sure what works in a genre and what does not, for later
-  design work. The results of the script's work matter most.
-- `find` proposes 20 apps instead of about 12, and all are studied in full.
-- At least 10 of them are top-income apps; the store's keyword search fills the
-  rest.
-- A loser has a score under 4.0 and is older than 3 months. The number of ratings
-  plays no role.
-- The first real run measures two things: whether losers' reviews add something, and
-  what the pictures give. The pictures are there for the visual styles and approaches
-  of the best apps.
-- After that run the owner decides on losers and on the pictures.
-- Not goals: a set from plain search order; a filter by the number of ratings; 50
-  apps.
-
-Assumptions, confirmed with the design: the rule of the 5 most rated apps goes; among
-chart winners those found by a phrase or by the similar apps come first; with too
-many losers those with the most ratings stay; "older than 3 months" is more than 91
-days; a loser with no written reviews is left out; an app with no mark stays out of
-the list; pictures per app stay at the icon, 5 screenshots and 4 trailer frames; the
-digest keeps its 40,000 characters; a group under 20 reviews stays `weak`. Read by
-Claude from the owner's words, not asked again: "the sites with that information"
-are the stores' own top-income charts, of which the script has Apple's; paid data
-sites stay ruled out. The value of the pictures is measured in the first real run,
-not in a look at saved screenshots now.
 
 ### D94 — The set is 20 apps: 10 top-income apps, every loser the store shows, the search for the rest
 
@@ -980,3 +931,22 @@ places) should be included in the analysis." Read by Claude, not asked again: "m
 reviews" is the store's number of ratings, the only number `find` has before the
 fetch. Measured after the change: the link, 10 chart winners, 3 losers with 285, 108
 and 94 ratings, and 6 search winners.
+
+### D98 — The tagging model reasons, its instructions are strict, and a genre has at most 20 themes
+
+**Short:** The model call keeps `anthropic/claude-haiku-5.5` and switches its
+reasoning on, at medium effort. The instructions say: a theme only when the review
+names it in its own words, empty lists for praise or blame with no reason, one theme
+for one complaint, `quit` only for a player who has left. The 10 fixed themes carry a
+short meaning, and the theme call may add at most 10 more that do not overlap: 20 in
+all, not 30. Decided by the owner on 2026-10-11, after the first real run failed its
+hand check (23 of 50 reviews with no wrong tag; 45 needed). His words: "Do step by
+step each of 1, 2 and 3. If 1 didn't help - try 2, if 2 not good enough - try 3.
+And reasoning should be switched on [...] quality defines the results. Medium
+quality is not acceptable. Need exceptional quality with reasonable price per
+project (I'm ok to spend $2-5 for this skill per project)". Measured on the same 50
+reviews: step 1, the strict instructions and fewer themes, 39 of 50; step 2,
+reasoning on as well, 50 of 50, at about $0.35 for 3,312 reviews and $0.53 for
+5,000. Step 3, a stronger model, was not tried: step 2 passed.
+`anthropic/claude-sonnet-5.5` costs 20 times as much per token. It replaces "up to
+30 theme names" of D85 and the cost of about $0.16 a run of D90 and D95.

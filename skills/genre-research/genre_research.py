@@ -20,8 +20,9 @@ App Store reviews come from Apple's review feed. For an order whose first feed p
 failed, the App Store site's review address gives the reviews instead: one call at a
 time, half a second apart.
 
-Then `run` calls the model, `anthropic/claude-haiku-5.5` on OpenRouter, with the key
-of the user variable OPENROUTER_API_KEY: one call names the themes of the genre, then
+Then `run` calls the model, `anthropic/claude-haiku-5.5` on OpenRouter with its
+reasoning on, with the key of the user variable OPENROUTER_API_KEY: one call names up
+to 10 themes of the genre next to the 10 fixed ones, then
 batches of 50 reviews, one app per batch, get their tags. Every finished batch is
 kept, so a second `run` calls the model only for what is missing. The script counts
 the tags as shares per app, per star group and for winners against losers, and writes
@@ -96,18 +97,30 @@ CHARS_PER_TOKEN = 4
 BATCH_SIZE = 50
 BATCH_TOKENS = 700  # The instruction and the theme list of one batch.
 SAMPLE_SHARE = 0.1  # The theme call reads about a tenth of the reviews once more.
-TOKENS_OUT_PER_REVIEW = 30
+TOKENS_OUT_PER_REVIEW = 190  # With the model's reasoning; measured 2026-10-11.
 
 MODEL = "anthropic/claude-haiku-5.5"  # The tagging model, on OpenRouter.
 MODEL_URL = "https://openrouter.ai/api/v1/chat/completions"
 KEY_VAR = "OPENROUTER_API_KEY"
-MODEL_TIMEOUT = 120
+MODEL_TIMEOUT = 300  # A batch with reasoning takes up to about a minute.
 MODEL_CALLS = 4  # At once.
 MODEL_TRIES = 2  # A call whose answer cannot be read is tried once more.
-THEME_TOKENS, TAG_TOKENS = 600, 6000  # The most that one answer may hold.
-FIXED_THEMES = ("ads", "prices and purchases", "difficulty", "bugs and crashes", "lost progress", "art and visuals",
-                "story and characters", "social features", "updates and new content", "not like the ad")
-MAX_THEMES = 30
+THEME_TOKENS, TAG_TOKENS = 8000, 24000  # The most that one answer may hold, its reasoning too.
+THEME_MEANS = {  # The fixed themes, and what each one covers; the model reads both.
+    "ads": "advertising shown inside the app: how many ads, how long, forced ads",
+    "prices and purchases": "prices, in-app purchases, having to pay to go on",
+    "difficulty": "how hard or how easy the levels are",
+    "bugs and crashes": "errors, freezes, crashes, things that do not work",
+    "lost progress": "saved progress, items or purchases that disappeared",
+    "art and visuals": "graphics, art style, animation, how the app looks",
+    "story and characters": "the story, the characters, the world of the app",
+    "social features": "teams, friends, chat, playing with or against other people",
+    "updates and new content": "what an update changed, new levels and events, or the lack of them",
+    "not like the ad": "the app is not what its own advertisement shows",
+}
+FIXED_THEMES = tuple(THEME_MEANS)
+MAX_THEMES = 20
+REASONING = {"effort": "medium"}  # The model's own reasoning. It is paid like an answer, and the tags need it (D98).
 SAMPLE = 300  # Reviews that the theme call reads.
 LOW_STARS = 3  # A low-star review has so many stars or fewer.
 STAR_GROUPS = (("1-2", 1, 2), ("3", 3, 3), ("4-5", 4, 5))
@@ -860,11 +873,12 @@ def read_key():
 def ask_model(key, prompt, max_tokens):
     """The one model call: (the answer's text, the tokens in, the tokens out, the cost in dollars).
 
-    The model's own reasoning is switched off: with it, the theme call spent all its
-    tokens on reasoning and gave no text, and every token of it is paid like an answer.
+    The model reasons before it answers (`REASONING`): without it about half of the
+    reviews got a wrong tag. Its reasoning is paid like an answer and counts in
+    `max_tokens`, so the limits are wide: with 600 tokens the theme call gave no text.
     """
     body = json.dumps({"model": MODEL, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens,
-                       "temperature": 0, "usage": {"include": True}, "reasoning": {"enabled": False}}).encode("utf-8")
+                       "temperature": 0, "usage": {"include": True}, "reasoning": REASONING}).encode("utf-8")
     request = urllib.request.Request(MODEL_URL, data=body, headers={"Authorization": f"Bearer {key}",
                                                                     "Content-Type": "application/json"})
     try:
@@ -939,10 +953,14 @@ def sample(fetched):
 
 
 def themes_prompt(reviews):
+    known = "\n".join(f"- {theme}: {THEME_MEANS[theme]}" for theme in FIXED_THEMES)
     return (f"Below are {len(reviews)} store reviews of mobile apps of one genre. Name the themes that the players "
             f"write about: what they like, dislike, ask for, or leave the app for.\n"
-            f"These themes are known already: {', '.join(FIXED_THEMES)}.\n"
-            f"Give at most {MAX_THEMES - len(FIXED_THEMES)} more themes of this genre, each 1 to 4 words, lower case. "
+            f"These themes are known already:\n{known}\n"
+            f"Give at most {MAX_THEMES - len(FIXED_THEMES)} more themes of this genre, the ones that the most reviews "
+            f"name. Each is 1 to 4 words, lower case, and clear without an explanation. Each must be clearly apart from "
+            f"the known themes and from the other new ones: never a part or a kind of another theme, such as "
+            f'"ad length" next to "ads". Fewer themes are better than themes that overlap. '
             f"Answer with one JSON array of strings and nothing else.\n\n{review_lines(reviews)}")
 
 
@@ -980,16 +998,26 @@ def find_themes(work, fetched, key, model, usage):
 
 
 def tags_prompt(name, reviews, themes):
-    numbered = "\n".join(f"{number} {theme}" for number, theme in enumerate(themes, 1))
+    numbered = "\n".join(f"{number} {theme}" + (f": {THEME_MEANS[theme]}" if theme in THEME_MEANS else "")
+                         for number, theme in enumerate(themes, 1))
     return (f'Tag each of the {len(reviews)} store reviews of the app "{name}" below. The themes, by number:\n{numbered}\n\n'
-            'For each review give one JSON object: {"n": the review\'s number, "like": [numbers of the themes the '
-            'player likes], "dislike": [numbers of the themes the player dislikes], "quit": true, "wish": "...", '
-            '"share": true, "self": "..."}.\n'
-            '"quit": only when the player stopped playing or deleted the app. "wish": what the player asks for, at '
-            'most 8 words. "share": only when the player recommends the app or plays it with others. "self": what '
-            'the player says about themself, such as age, job, or when and where they play, at most 8 words.\n'
-            'Leave out "quit", "wish", "share" and "self" when the review does not say it. Use only what the review '
-            f"says. Answer with one JSON array of {len(reviews)} objects and nothing else.\n\n{review_lines(reviews)}")
+            'For each review give one JSON object: {"n": the review\'s number, "like": [theme numbers], '
+            '"dislike": [theme numbers], "quit": true, "wish": "...", "share": true, "self": "..."}.\n'
+            "The rules:\n"
+            '- "like" holds a theme only when the review praises it in its own words; "dislike" only when the review '
+            "complains about it in its own words. Never guess, and never add a theme because it is likely.\n"
+            '- Praise or blame with no reason, such as "great game", "having fun" or "I hate it", names no theme: '
+            "both lists stay empty. Many short reviews get empty lists.\n"
+            "- A theme that the review only mentions, with no praise and no complaint, goes into neither list.\n"
+            "- For one complaint take the one theme that fits best, not every theme near it.\n"
+            '- "quit": true only when the review says that the player has stopped playing or has deleted the app. '
+            "A plan or a threat to leave is not enough.\n"
+            '- "wish": only when the review asks the makers for something; what it asks for, at most 8 words.\n'
+            '- "share": true only when the review says that the player recommends the app or plays it with other people.\n'
+            '- "self": only what the player says about themself, such as age, job, family, how long or when and where '
+            "they play; at most 8 words.\n"
+            '- Leave out "quit", "wish", "share" and "self" when the review does not say it.\n'
+            f"Answer with one JSON array of {len(reviews)} objects and nothing else.\n\n{review_lines(reviews)}")
 
 
 def read_tags(answer, count, themes):
