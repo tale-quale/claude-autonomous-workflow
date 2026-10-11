@@ -204,8 +204,8 @@ One test app, Royal Match: App Store id `1482155847`, Google Play
 
 ## Built 2026-10-10 — `find` and the fetch
 
-`skills/genre-research/genre_research.py` holds `find` and the fetch part of `run`;
-no model is called yet. What the code settles where the design left it open:
+`skills/genre-research/genre_research.py` holds `find` and the fetch part of `run`.
+What the code settles where the design left it open:
 
 - **The link's genre.** A game has up to two genres under "Games" (Royal Match:
   Casual and Puzzle). `find` reads the charts of each of them; the line shows the
@@ -306,6 +306,53 @@ Measured 2026-10-11, the same 7 apps in the work folder of the first real run:
   0 requests.
 - One of 6 single calls to the address that morning got HTTP 429, with a second or
   more between two calls.
+
+## Built 2026-10-11 — themes, tags, counts and the digest
+
+`run` goes on after the fetch. No real model was called yet: the tests use a fake
+one, and the first real run measures the cost. What the code settles where the
+design left it open:
+
+- **Two functions.** `gather` is the fetch, as before. `run` is `gather`, then the
+  model part. The key is read in one place, `read_key`, and only for `run`.
+- **The model call** is `ask_model`: the answer's text, the tokens in and out, the
+  cost. The cost is the one OpenRouter names in its answer; without it, the price
+  list. Each answer may hold at most 600 tokens for the themes and 6,000 for a batch.
+- **The theme sample** takes the first reviews of each app in their saved order:
+  half with 3 stars or fewer, and the other half fills up when one is short. An app
+  with no reviews takes no share. The fixed 10 themes stand first; a theme the model
+  names twice, or one of the fixed ones, is dropped. Saved as `tags/themes.json`.
+- **What the model reads.** One line per review: `#<number> | <stars> stars |
+  <text>`. The batch names its app and lists the themes by number. The answer is one
+  JSON list with `n`, `like`, `dislike`, `quit`, `wish`, `share` and `self`.
+- **Tags are saved per review**, in `tags/<app id>.json`, under the store and the
+  review's id. So a second `run` asks the model only for reviews with no tags, also
+  when a failed source gave its reviews later.
+- **Untagged.** A call that fails counts like an answer that cannot be read: it is
+  tried once more. A review that a readable answer leaves out stays untagged. The
+  next `run` asks again for every untagged review.
+- **The stops.** No key: `run` stops after the fetch. The theme call failed twice:
+  `run` stops and sends no batch. Every batch failed: `run` stops. Each time it says
+  why, ends with exit code 1, and the fetched data stays.
+- **The cost of all runs** of a work folder is kept in `tags/usage.json`. The
+  shares are kept in `counts.json`.
+- **The digest**, in this order: the app table, with the place, the lowest and
+  highest purchase price, and the reviews per source; the groups; the themes, the
+  biggest gap first; "Losers against winners' low-star reviews"; each app's top 5
+  likes and dislikes; the quotes; the wishes; players about themselves; the store
+  texts; the pictures. A theme that nobody names is left out of the theme table.
+- **The quotes take the room that is left** under 40,000 characters. The leading
+  themes are the 10 most named ones. Each theme gets its first quote before any gets
+  a second; the review with the most thumbs-up comes first. A digest that is still
+  too long gets store texts of 200, 100 and then 0 characters, and is cut as the last
+  resort. Measured on made-up apps: 20 apps leave about 17,000 characters for quotes,
+  30 apps about 9,000, 40 apps none.
+- **The picture tokens** come from the real size of each saved picture: PNG, JPEG
+  or WebP; 392×696 when the size cannot be read.
+- **The lines of `run` after the fetch:** `themes: N`; `tagged: A of B reviews, C
+  model calls now; untagged: D (the reason)`; `cost: $X in all, … tokens in and … out;
+  this run $Y`; `digest file: <path>`; `digest: N chars (~T tokens), M pictures (~P
+  tokens)`. The failed sources stand 5 lines above, before the reviews.
 
 ## One store is enough; the site's review address when the feed gives none
 

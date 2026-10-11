@@ -1,4 +1,4 @@
-"""Genre research: finds the apps of a genre and fetches their store data.
+"""Genre research: finds the apps of a genre, fetches their store data, and lets a low-cost model tag the reviews.
 
     python genre_research.py find <link>... [--term "<phrase>"]... [--country us] [--work <folder>]
     python genre_research.py run <work folder> --apps <id>,<id>... [--add <link>...]
@@ -14,11 +14,19 @@ the search in the store's order. It prints at most 30 lines, writes `apps.json` 
 
 `run` fetches the store facts, the pictures and the reviews of the chosen apps into
 the work folder, then prints the number of reviews and the expected cost. Every answer
-is kept, so a second `run` fetches only what is missing. No model is called yet.
+is kept, so a second `run` fetches only what is missing.
 
 App Store reviews come from Apple's review feed. For an order whose first feed page
 failed, the App Store site's review address gives the reviews instead: one call at a
 time, half a second apart.
+
+Then `run` calls the model, `anthropic/claude-haiku-5.5` on OpenRouter, with the key
+of the user variable OPENROUTER_API_KEY: one call names the themes of the genre, then
+batches of 50 reviews, one app per batch, get their tags. Every finished batch is
+kept, so a second `run` calls the model only for what is missing. The script counts
+the tags as shares per app, per star group and for winners against losers, and writes
+`digest.md`, at most 40,000 characters: the one text that Claude reads. With no key
+`run` stops after the fetch and says so.
 
 Python standard library only. Design: docs/epics/genre-research.md.
 """
@@ -30,6 +38,8 @@ import http.client
 import json
 import os
 import re
+import statistics
+import struct
 import sys
 import threading
 import time
@@ -87,6 +97,30 @@ BATCH_SIZE = 50
 BATCH_TOKENS = 700  # The instruction and the theme list of one batch.
 SAMPLE_SHARE = 0.1  # The theme call reads about a tenth of the reviews once more.
 TOKENS_OUT_PER_REVIEW = 30
+
+MODEL = "anthropic/claude-haiku-5.5"  # The tagging model, on OpenRouter.
+MODEL_URL = "https://openrouter.ai/api/v1/chat/completions"
+KEY_VAR = "OPENROUTER_API_KEY"
+MODEL_TIMEOUT = 120
+MODEL_CALLS = 4  # At once.
+MODEL_TRIES = 2  # A call whose answer cannot be read is tried once more.
+THEME_TOKENS, TAG_TOKENS = 600, 6000  # The most that one answer may hold.
+FIXED_THEMES = ("ads", "prices and purchases", "difficulty", "bugs and crashes", "lost progress", "art and visuals",
+                "story and characters", "social features", "updates and new content", "not like the ad")
+MAX_THEMES = 30
+SAMPLE = 300  # Reviews that the theme call reads.
+LOW_STARS = 3  # A low-star review has so many stars or fewer.
+STAR_GROUPS = (("1-2", 1, 2), ("3", 3, 3), ("4-5", 4, 5))
+WEAK = 20  # A group with fewer tagged reviews is marked `weak`.
+GAP_ROWS = 10  # Themes in the table "Losers against winners' low-star reviews".
+DIGEST_CHARS = 40_000
+STORE_TEXT_CHARS = 400
+LEADING_THEMES = 10  # Themes that get quotes.
+QUOTES, QUOTE_CHARS = 3, 200  # Per leading theme and group; the length of one.
+TOP_THEMES = 5  # Likes and dislikes of each app.
+SAID = 40  # Wishes, and things that players say about themselves.
+PIXELS_PER_TOKEN = 750  # A picture costs Claude about width x height / 750 tokens.
+DEFAULT_PICTURE = (392, 696)  # For a picture whose size cannot be read.
 
 PLAY_BLOCK = re.compile(r"AF_initDataCallback\(\{key: 'ds:\d+', hash: '\d+', data:(.*?), sideChannel: \{\}\}\);</script>",
                         re.S)
@@ -524,11 +558,16 @@ def propose(links, candidates):
     return shown
 
 
-def line_of(app):
-    """One candidate line: id, name, score, ratings, chart place or search place, release year, mark, set."""
-    chart = f"#{app['chart'][0]} {app['chart'][1]}" if app.get("chart") and not app.get("by_search") else \
+def place_of(app):
+    """The app's place in the top-income chart, in the search, or in the top-free chart."""
+    return f"#{app['chart'][0]} {app['chart'][1]}" if app.get("chart") and not app.get("by_search") else \
         f"search #{app['search']}" if app.get("search") else \
         f"free #{app['free'][0]} {app['free'][1]}" if app.get("free") else "-"
+
+
+def line_of(app):
+    """One candidate line: id, name, score, ratings, chart place or search place, release year, mark, set."""
+    chart = place_of(app)
     part = "link" if app.get("link") else "yes" if app.get("proposed") else "no"
     return (f"{app['id']:<12} {app['name'][:32]:<32} {app['score']:>4.1f} {app['ratings']:>10,}  {chart:<18} "
             f"{app['released'][:4] or '-':<4}  {app['mark'] or '-':<6}  {part}")
@@ -757,8 +796,11 @@ def expected_cost(reviews):
     return (tokens_in * PRICE_IN + count * TOKENS_OUT_PER_REVIEW * PRICE_OUT) / 1_000_000
 
 
-def run(folder, ids, links=(), out=print, fetch=None, today=None):
-    """Fetches the chosen apps into the work folder and prints the number of reviews and the expected cost."""
+def gather(folder, ids, links=(), out=print, fetch=None, today=None):
+    """Fetches the chosen apps into the work folder and prints the number of reviews and the expected cost.
+
+    Returns (the work folder, the plan of apps.json, [(facts, reviews)] of the chosen apps).
+    """
     work = Work(folder, fetch)
     try:
         plan = json.loads((work.folder / "apps.json").read_text(encoding="utf-8"))
@@ -805,17 +847,531 @@ def run(folder, ids, links=(), out=print, fetch=None, today=None):
     out(f"reviews: {total:,} from {sum(1 for _, reviews in fetched if reviews)} apps: feed {count['feed']:,}, "
         f"web {count['web']:,}, Google Play {count['Google Play']:,}; "
         f"expected cost: about ${expected_cost([reviews for _, reviews in fetched]):.2f}")
+    return work, plan, fetched
+
+
+# --- The model: themes and tags ---
+
+def read_key():
+    """The OpenRouter key of the user, or None."""
+    return os.environ.get(KEY_VAR) or None
+
+
+def ask_model(key, prompt, max_tokens):
+    """The one model call: (the answer's text, the tokens in, the tokens out, the cost in dollars)."""
+    body = json.dumps({"model": MODEL, "messages": [{"role": "user", "content": prompt}], "max_tokens": max_tokens,
+                       "temperature": 0, "usage": {"include": True}}).encode("utf-8")
+    request = urllib.request.Request(MODEL_URL, data=body, headers={"Authorization": f"Bearer {key}",
+                                                                    "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=MODEL_TIMEOUT) as reply:
+            answer = json.loads(reply.read())
+        usage = answer.get("usage") or {}
+        tokens_in, tokens_out = usage.get("prompt_tokens") or 0, usage.get("completion_tokens") or 0
+        cost = usage.get("cost")
+        if not isinstance(cost, (int, float)):  # The price list, when the answer names no cost.
+            cost = (tokens_in * PRICE_IN + tokens_out * PRICE_OUT) / 1_000_000
+        return answer["choices"][0]["message"]["content"], tokens_in, tokens_out, cost
+    except urllib.error.HTTPError as error:
+        raise SourceError(f"the model answers HTTP {error.code}")
+    except (OSError, http.client.HTTPException) as error:
+        raise SourceError(f"the model does not answer: {str(error) or type(error).__name__}")
+    except UNREADABLE:
+        raise SourceError("the model's answer cannot be read")
+
+
+class Usage:
+    """What the model calls of this work folder cost, in all and in this run. Kept in tags/usage.json."""
+
+    def __init__(self, work):
+        self.work, self.now = work, {"calls": 0, "tokens_in": 0, "tokens_out": 0, "cost": 0.0}
+        try:
+            self.all = json.loads((work.folder / "tags" / "usage.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            self.all = dict(self.now)
+
+    def add(self, tokens_in, tokens_out, cost):
+        with self.work.lock:
+            for total in (self.now, self.all):
+                total["calls"] += 1
+                total["tokens_in"] += tokens_in
+                total["tokens_out"] += tokens_out
+                total["cost"] += cost
+            self.work.write_json("tags/usage.json", self.all)
+
+
+def one_line(text):
+    return " / ".join(part.strip() for part in text.splitlines() if part.strip())
+
+
+def review_lines(reviews):
+    """The reviews as the model reads them: one numbered line each."""
+    return "\n".join(f"#{number} | {review['stars']} stars | {one_line(review['text'])}"
+                     for number, review in enumerate(reviews, 1))
+
+
+def read_list(answer):
+    """The JSON list of a model's answer, whatever stands around it."""
+    return json.JSONDecoder().raw_decode(answer[answer.index("["):])[0]
+
+
+def sample(fetched):
+    """About 300 reviews for the theme call: the same number from each app, half with 3 stars or fewer."""
+    with_reviews = [reviews for _, reviews in fetched if reviews]
+    quota = max(2, SAMPLE // max(1, len(with_reviews)))
+    chosen = []
+    for reviews in with_reviews:
+        low = [review for review in reviews if review["stars"] <= LOW_STARS]
+        high = [review for review in reviews if review["stars"] > LOW_STARS]
+        part = low[:quota // 2] + high[:quota - quota // 2]
+        rest = low[quota // 2:] + high[quota - quota // 2:]  # When one half is short, the other fills it.
+        chosen += part + rest[:quota - len(part)]
+    return chosen
+
+
+def themes_prompt(reviews):
+    return (f"Below are {len(reviews)} store reviews of mobile apps of one genre. Name the themes that the players "
+            f"write about: what they like, dislike, ask for, or leave the app for.\n"
+            f"These themes are known already: {', '.join(FIXED_THEMES)}.\n"
+            f"Give at most {MAX_THEMES - len(FIXED_THEMES)} more themes of this genre, each 1 to 4 words, lower case. "
+            f"Answer with one JSON array of strings and nothing else.\n\n{review_lines(reviews)}")
+
+
+def read_themes(answer):
+    """The fixed themes, then the model's own, at most 30 in all."""
+    themes = list(FIXED_THEMES)
+    for name in read_list(answer):
+        name = one_line(name).strip().lower()[:40] if isinstance(name, str) else ""
+        if name and name not in themes and len(themes) < MAX_THEMES:
+            themes.append(name)
+    return themes
+
+
+def find_themes(work, fetched, key, model, usage):
+    """The themes of this genre: one model call, tried once more when its answer cannot be read. Saved."""
+    try:
+        return json.loads((work.folder / "tags" / "themes.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    prompt = themes_prompt(sample(fetched))
+    for _ in range(MODEL_TRIES):
+        try:
+            answer, tokens_in, tokens_out, cost = model(key, prompt, THEME_TOKENS)
+            usage.add(tokens_in, tokens_out, cost)
+            themes = read_themes(answer)
+        except SourceError as error:
+            problem = str(error)
+            continue
+        except UNREADABLE:
+            problem = "the model's answer cannot be read"
+            continue
+        work.write_json("tags/themes.json", themes)
+        return themes
+    raise ResearchError(f"the theme call failed: {problem}. Nothing is tagged; the fetched data stays for the next `run`.")
+
+
+def tags_prompt(name, reviews, themes):
+    numbered = "\n".join(f"{number} {theme}" for number, theme in enumerate(themes, 1))
+    return (f'Tag each of the {len(reviews)} store reviews of the app "{name}" below. The themes, by number:\n{numbered}\n\n'
+            'For each review give one JSON object: {"n": the review\'s number, "like": [numbers of the themes the '
+            'player likes], "dislike": [numbers of the themes the player dislikes], "quit": true, "wish": "...", '
+            '"share": true, "self": "..."}.\n'
+            '"quit": only when the player stopped playing or deleted the app. "wish": what the player asks for, at '
+            'most 8 words. "share": only when the player recommends the app or plays it with others. "self": what '
+            'the player says about themself, such as age, job, or when and where they play, at most 8 words.\n'
+            'Leave out "quit", "wish", "share" and "self" when the review does not say it. Use only what the review '
+            f"says. Answer with one JSON array of {len(reviews)} objects and nothing else.\n\n{review_lines(reviews)}")
+
+
+def read_tags(answer, count, themes):
+    """{review number: its tags} of a batch's answer. An answer with no tag at all cannot be read."""
+    def names(numbers):
+        found = [themes[number - 1] for number in numbers or []
+                 if isinstance(number, int) and not isinstance(number, bool) and 1 <= number <= len(themes)]
+        return list(dict.fromkeys(found))
+
+    def words(value):
+        return one_line(value)[:80] if isinstance(value, str) else ""
+    tags = {}
+    for entry in read_list(answer):
+        number = entry.get("n")
+        if isinstance(number, int) and 1 <= number <= count:
+            tags[number] = {"like": names(entry.get("like")), "dislike": names(entry.get("dislike")),
+                            "quit": entry.get("quit") is True, "wish": words(entry.get("wish")),
+                            "share": entry.get("share") is True, "self": words(entry.get("self"))}
+    if not tags:
+        raise ValueError("no tags")
+    return tags
+
+
+def review_key(review):
+    return f"{review['store']}|{review['id']}"
+
+
+def tag_reviews(work, fetched, themes, key, model, usage):
+    """Tags every review that has no saved tags: batches of 50, one app per batch, up to 4 calls at once.
+
+    A batch whose answer cannot be read is tried once more. Every finished batch is saved
+    in tags/<app id>.json. Each review gets `tags`, or None when it stays untagged.
+    Returns the problems of the batches that failed.
+    """
+    saved, jobs = {}, []
+    for facts, reviews in fetched:
+        try:
+            saved[facts["id"]] = json.loads((work.folder / "tags" / f"{facts['id']}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saved[facts["id"]] = {}
+        missing = [review for review in reviews if review_key(review) not in saved[facts["id"]]]
+        jobs += [(facts, missing[start:start + BATCH_SIZE]) for start in range(0, len(missing), BATCH_SIZE)]
+
+    def tag(job):
+        facts, batch = job
+        prompt = tags_prompt(facts["name"], batch, themes)
+        for _ in range(MODEL_TRIES):
+            try:
+                answer, tokens_in, tokens_out, cost = model(key, prompt, TAG_TOKENS)
+                usage.add(tokens_in, tokens_out, cost)
+                tags = read_tags(answer, len(batch), themes)
+            except SourceError as error:
+                problem = str(error)
+                continue
+            except UNREADABLE:
+                problem = "the model's answer cannot be read"
+                continue
+            with work.lock:
+                saved[facts["id"]].update({review_key(batch[number - 1]): found for number, found in tags.items()})
+                work.write_json(f"tags/{facts['id']}.json", saved[facts["id"]])
+            return None
+        return problem
+    with concurrent.futures.ThreadPoolExecutor(MODEL_CALLS) as pool:
+        problems = [problem for problem in pool.map(tag, jobs) if problem]
+    if jobs and len(problems) == len(jobs):
+        raise ResearchError(f"every model call failed: {problems[0]}. The fetched data stays for the next `run`.")
+    for facts, reviews in fetched:
+        for review in reviews:
+            review["tags"] = saved[facts["id"]].get(review_key(review))
+    return problems
+
+
+# --- Counts ---
+
+def shares(reviews, themes):
+    """The shares of one group of reviews, of its tagged reviews. Fewer than 20 of them: `weak`."""
+    tagged = [review["tags"] for review in reviews if review.get("tags")]
+
+    def share(test):
+        return round(sum(1 for tags in tagged if test(tags)) / len(tagged), 3) if tagged else 0.0
+    return {"reviews": len(tagged), "weak": len(tagged) < WEAK,
+            "like": {theme: share(lambda tags: theme in tags["like"]) for theme in themes},
+            "dislike": {theme: share(lambda tags: theme in tags["dislike"]) for theme in themes},
+            "quit": share(lambda tags: tags["quit"]), "share": share(lambda tags: tags["share"])}
+
+
+def count_groups(fetched, themes):
+    """The shares per app, per star group, for winners against losers, and for both among the low-star reviews."""
+    def of(test):
+        return shares([review for facts, reviews in fetched for review in reviews if test(facts, review)], themes)
+    return {"apps": {facts["id"]: shares(reviews, themes) for facts, reviews in fetched},
+            "stars": {name: of(lambda facts, review: low <= review["stars"] <= high) for name, low, high in STAR_GROUPS},
+            "marks": {mark: of(lambda facts, review: facts["mark"] == mark) for mark in ("winner", "loser")},
+            "low": {mark: of(lambda facts, review: facts["mark"] == mark and review["stars"] <= LOW_STARS)
+                    for mark in ("winner", "loser")}}
+
+
+def low_star_gaps(groups, themes):
+    """The table "Losers against winners' low-star reviews": (theme, losers' share, winners' share, gap) of the 10
+    themes with the biggest gap in the share of dislikes, those where the losers are higher first."""
+    losers, winners = groups["low"]["loser"]["dislike"], groups["low"]["winner"]["dislike"]
+    rows = [(theme, losers[theme], winners[theme], round(losers[theme] - winners[theme], 3)) for theme in themes]
+    rows = sorted(rows, key=lambda row: -abs(row[3]))[:GAP_ROWS]
+    return sorted(rows, key=lambda row: (row[3] <= 0, -abs(row[3])))
+
+
+# --- The digest ---
+
+def picture_size(data):
+    """(width, height) of a PNG, JPEG or WebP picture, or None."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) >= 24:
+        return struct.unpack(">II", data[16:24])
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP" and len(data) >= 30:
+        if data[12:16] == b"VP8X":
+            return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+        if data[12:16] == b"VP8 ":
+            width, height = struct.unpack("<HH", data[26:30])
+            return width & 0x3FFF, height & 0x3FFF
+        if data[12:16] == b"VP8L":
+            bits = int.from_bytes(data[21:25], "little")
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    if data[:2] == b"\xff\xd8":
+        place = 2
+        while place + 9 <= len(data) and data[place] == 0xFF:
+            marker = data[place + 1]
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):  # A frame header: it holds the size.
+                height, width = struct.unpack(">HH", data[place + 5:place + 9])
+                return width, height
+            if marker == 0xFF:  # A fill byte.
+                place += 1
+            elif marker in (0x01, 0xD8) or 0xD0 <= marker <= 0xD7:  # A marker with no length.
+                place += 2
+            else:
+                place += 2 + struct.unpack(">H", data[place + 2:place + 4])[0]
+    return None
+
+
+def picture_tokens(work, fetched):
+    """(the number of pictures, about how many tokens they cost Claude): width x height / 750 each."""
+    count, tokens = 0, 0
+    for facts, _ in fetched:
+        for name in facts["pictures"] + facts["trailer"]:
+            try:
+                size = picture_size((work.folder / name).read_bytes()[:65536])
+            except OSError:
+                continue
+            width, height = size or DEFAULT_PICTURE
+            count, tokens = count + 1, tokens + width * height / PIXELS_PER_TOKEN
+    return count, round(tokens)
+
+
+def cell(value):
+    return str("-" if value in (None, "") else value).replace("|", "/").replace("\n", " ")
+
+
+def table(head, rows):
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    return "\n".join(lines + ["| " + " | ".join(cell(value) for value in row) + " |" for row in rows])
+
+
+def percent(share):
+    return f"{share:.0%}"
+
+
+def purchases_of(facts):
+    """The in-app purchases in a few characters: the lowest and the highest price, and how many the store names."""
+    apple, google = facts["apple"] or {}, facts["google"] or {}
+    prices = []
+    for _, price in apple.get("purchases") or []:
+        found = re.search(r"\d+(?:\.\d+)?", price.replace(",", ""))
+        if found:
+            prices.append((float(found.group(0)), price))
+    if prices:
+        return f"{min(prices)[1]} to {max(prices)[1]} ({len(prices)})"
+    return google.get("purchases")
+
+
+def app_row(facts, reviews, place):
+    apple, google = facts["apple"] or {}, facts["google"] or {}
+    side, by = apple or google, facts["reviews_by_source"]
+    price = side.get("price")
+    developer = side.get("developer") or ""
+    return [facts["name"], facts["mark"], " + ".join(facts["stores"]), side.get("score"), f"{side.get('ratings') or 0:,}",
+            place, (side.get("released") or "")[:4], (side.get("updated") or "")[:7],
+            "Free" if price == 0 else price, purchases_of(facts), apple.get("size_mb"), google.get("installs"),
+            f"{developer} ({apple['developer_apps']})" if apple.get("developer_apps") else developer,
+            f"{by['feed']} / {by['web']} / {by['Google Play']}", sum(1 for review in reviews if review.get("tags"))]
+
+
+def median_of(values):
+    values = [value for value in values if isinstance(value, (int, float)) and value]
+    return round(statistics.median(values), 1) if values else None
+
+
+def group_rows(fetched, groups):
+    rows = []
+    for mark in ("winner", "loser"):
+        sides = [facts["apple"] or facts["google"] or {} for facts, _ in fetched if facts["mark"] == mark]
+        group = groups["marks"][mark]
+        year = median_of([int(side["released"][:4]) for side in sides if (side.get("released") or "")[:4].isdigit()])
+        rows.append([mark + "s", len(sides), f"{group['reviews']}{' weak' if group['weak'] else ''}",
+                     median_of([side.get("score") for side in sides]),
+                     format(round(median_of([side.get("ratings") for side in sides]) or 0), ","),
+                     round(year) if year else None, median_of([side.get("size_mb") for side in sides]),
+                     median_of([side.get("developer_apps") for side in sides]),
+                     percent(group["quit"]), percent(group["share"])])
+    for name, _, _ in STAR_GROUPS:
+        group = groups["stars"][name]
+        rows.append([f"{name} stars", None, f"{group['reviews']}{' weak' if group['weak'] else ''}", None, None, None,
+                     None, None, percent(group["quit"]), percent(group["share"])])
+    return rows
+
+
+def theme_rows(groups, themes):
+    """The themes, those with the biggest gap between winners and losers first. A theme that nobody names is left out."""
+    winners, losers, stars = groups["marks"]["winner"], groups["marks"]["loser"], groups["stars"]
+
+    def gap(theme):
+        return max(abs(winners[kind][theme] - losers[kind][theme]) for kind in ("like", "dislike"))
+
+    def named(theme):
+        return any(group[kind][theme] for group in (winners, losers, *stars.values()) for kind in ("like", "dislike"))
+    return [[theme, percent(winners["like"][theme]), percent(losers["like"][theme]), percent(winners["dislike"][theme]),
+             percent(losers["dislike"][theme]), percent(stars["1-2"]["dislike"][theme]),
+             percent(stars["3"]["dislike"][theme]), percent(stars["4-5"]["like"][theme])]
+            for theme in sorted(filter(named, themes), key=lambda theme: -gap(theme))]
+
+
+def top_line(facts, group):
+    """One app's top 5 likes and dislikes."""
+    def top(kind):
+        best = sorted(((share, theme) for theme, share in group[kind].items() if share), key=lambda pair: -pair[0])
+        return ", ".join(f"{theme} {percent(share)}" for share, theme in best[:TOP_THEMES]) or "-"
+    return (f"- {facts['name']} ({group['reviews']} reviews{', weak' if group['weak'] else ''}; quit "
+            f"{percent(group['quit'])}, recommend {percent(group['share'])}): likes {top('like')}; dislikes {top('dislike')}")
+
+
+def quote_lines(fetched, groups, themes, room):
+    """Up to 3 quotes per leading theme and group, at most 200 characters each, as many as `room` characters hold.
+
+    The leading themes are the most named ones. Every theme gets its first quote before any gets a second.
+    """
+    def named(theme):
+        return sum(group[kind][theme] * group["reviews"] for group in groups["marks"].values() for kind in ("like", "dislike"))
+    leading = sorted(themes, key=lambda theme: -named(theme))[:LEADING_THEMES]
+    found, used = {}, set()
+    for kind, word in (("dislike", "disliked"), ("like", "liked")):
+        for theme in leading:
+            for mark in ("loser", "winner"):
+                having = [(review, facts) for facts, reviews in fetched if facts["mark"] == mark for review in reviews
+                          if review.get("tags") and theme in review["tags"][kind]]
+                having.sort(key=lambda pair: -(pair[0]["thumbs"] or 0))
+                found[theme, word, mark] = having
+    lines, size = {}, 0
+    for rank in range(QUOTES):
+        for (theme, word, mark), having in found.items():
+            pick = next(((review, facts) for review, facts in having if review_key(review) not in used), None)
+            if pick is None:
+                continue
+            review, facts = pick
+            text = one_line(review["text"])
+            text = text if len(text) <= QUOTE_CHARS else text[:QUOTE_CHARS - 1] + "…"
+            line = f'- {mark}: "{text}" ({facts["name"]}, {review["stars"]} stars)'
+            head = f"**{theme}, {word}**"
+            cost = len(line) + 1 + (0 if (theme, word) in lines else len(head) + 1)
+            if size + cost > room:
+                continue
+            used.add(review_key(review))
+            lines.setdefault((theme, word), []).append(line)
+            size += cost
+    return [text for (theme, word), quotes in lines.items() for text in [f"**{theme}, {word}**"] + quotes]
+
+
+def said_lines(fetched, field):
+    """Up to 40 different things of one kind that the players say, from each app in turn."""
+    per_app = []
+    for facts, reviews in fetched:
+        per_app.append([(review["tags"][field], facts["name"]) for review in reviews
+                        if review.get("tags") and review["tags"][field]])
+    lines, seen = [], set()
+    for number in range(max((len(said) for said in per_app), default=0)):
+        for said in per_app:
+            if number < len(said) and said[number][0].casefold() not in seen and len(lines) < SAID:
+                seen.add(said[number][0].casefold())
+                lines.append(f"- {said[number][0]} ({said[number][1]})")
+    return lines
+
+
+def build_digest(plan, fetched, themes, groups, failed, text_chars=STORE_TEXT_CHARS):
+    """The digest: what Claude reads instead of the reviews. At most 40,000 characters."""
+    places = {app["id"]: place_of(app) for app in plan["apps"]}
+    total = sum(len(reviews) for _, reviews in fetched)
+    tagged = sum(1 for _, reviews in fetched for review in reviews if review.get("tags"))
+    low = groups["low"]
+    parts = [
+        f"# Genre research digest\n\nDate {plan['date']}, country {plan['country']}, {len(fetched)} apps, {total:,} reviews, "
+        f"{tagged:,} tagged, {total - tagged:,} untagged. Every share is a share of the tagged reviews of its group. "
+        f"`weak`: fewer than {WEAK} reviews.\n\nFailed sources: {'; '.join(failed) or 'none'}",
+        "## Apps\n\n" + table(
+            ["App", "Mark", "Stores", "Score", "Ratings", "Place", "Released", "Updated", "Price", "Purchases", "Size MB",
+             "Installs", "Developer (apps)", "Reviews: feed / web / Google Play", "Tagged"],
+            [app_row(facts, reviews, places.get(facts["id"], "-")) for facts, reviews in fetched]),
+        "## Groups\n\n" + table(
+            ["Group", "Apps", "Tagged reviews", "Median score", "Median ratings", "Median release year", "Median size MB",
+             "Median apps of the developer", "Quit", "Recommend"], group_rows(fetched, groups)),
+        "## Themes, the biggest gap between winners and losers first\n\n" + table(
+            ["Theme", "Winners like", "Losers like", "Winners dislike", "Losers dislike", "1-2 stars dislike",
+             "3 stars dislike", "4-5 stars like"], theme_rows(groups, themes)),
+        f"## Losers against winners' low-star reviews{' (weak)' if low['loser']['weak'] else ''}\n\n"
+        f"Reviews with {LOW_STARS} stars or fewer: losers {low['loser']['reviews']}, winners {low['winner']['reviews']}. "
+        f"The share of them that dislikes the theme.\n\n" + table(
+            ["Theme", "Losers", "Winners", "Gap"],
+            [[theme, percent(losers), percent(winners), f"{gap * 100:+.0f}"] for theme, losers, winners, gap
+             in low_star_gaps(groups, themes)]),
+        "## Each app's top likes and dislikes\n\n" + "\n".join(
+            top_line(facts, groups["apps"][facts["id"]]) for facts, _ in fetched),
+    ]
+    tail = [
+        "## Wishes\n\n" + ("\n".join(said_lines(fetched, "wish")) or "none"),
+        "## Players about themselves\n\n" + ("\n".join(said_lines(fetched, "self")) or "none"),
+        "## Store texts\n\n" + "\n".join(store_text(facts, text_chars) for facts, _ in fetched),
+        "## Pictures\n\n" + "\n".join(
+            f"- {facts['name']} ({facts['mark'] or '-'}): {', '.join(facts['pictures'] + facts['trailer']) or 'none'}"
+            for facts, _ in fetched),
+    ]
+    head = "## Quotes\n\n"
+    room = DIGEST_CHARS - sum(len(part) + 2 for part in parts + tail) - len(head) - 2
+    quotes = quote_lines(fetched, groups, themes, room)
+    return "\n\n".join(parts + ([head + "\n".join(quotes)] if quotes else []) + tail) + "\n"
+
+
+def store_text(facts, chars):
+    """Title, subtitle and the first characters of an app's store text."""
+    apple, google = facts["apple"] or {}, facts["google"] or {}
+    title = apple.get("title") or google.get("name") or facts["name"]
+    subtitle = apple.get("subtitle") or google.get("summary") or ""
+    text = " ".join((apple.get("text") or google.get("text") or "").split())[:chars]
+    return f"- **{one_line(title)}** — {one_line(subtitle) or '-'}" + (f": {text}" if text else "")
+
+
+def write_digest(work, plan, fetched, themes, groups):
+    """Writes digest.md; a digest that is too long gets shorter store texts, and is cut as the last resort."""
+    for chars in (STORE_TEXT_CHARS, 200, 100, 0):
+        digest = build_digest(plan, fetched, themes, groups, work.failed, chars)
+        if len(digest) <= DIGEST_CHARS:
+            break
+    else:
+        note = f"\n\n(cut at {DIGEST_CHARS:,} characters)\n"
+        digest = digest[:DIGEST_CHARS - len(note)] + note
+    path = work.folder / "digest.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(digest, encoding="utf-8", newline="\n")
+    return path, len(digest)
+
+
+def run(folder, ids, links=(), out=print, fetch=None, today=None, key=None, model=None):
+    """Fetches the chosen apps, tags their reviews with the model, counts them and writes the digest."""
+    work, plan, fetched = gather(folder, ids, links, out, fetch, today)
+    if not key:
+        raise ResearchError(f"no model call: the user variable {KEY_VAR} is not set. "
+                            f"The fetched data stays for the next `run`.")
+    if not any(reviews for _, reviews in fetched):
+        raise ResearchError("no model call: no review was fetched.")
+    model, usage = model or ask_model, Usage(work)
+    themes = find_themes(work, fetched, key, model, usage)
+    problems = tag_reviews(work, fetched, themes, key, model, usage)
+    groups = count_groups(fetched, themes)
+    work.write_json("counts.json", {"themes": themes, **groups})
+    path, size = write_digest(work, plan, fetched, themes, groups)
+    total = sum(len(reviews) for _, reviews in fetched)
+    untagged = sum(1 for _, reviews in fetched for review in reviews if not review["tags"])
+    reasons = f" ({'; '.join(dict.fromkeys(problems))})" if problems else ""
+    out(f"themes: {len(themes)}")
+    out(f"tagged: {total - untagged:,} of {total:,} reviews, {usage.now['calls']} model calls now; "
+        f"untagged: {untagged:,}{reasons}")
+    out(f"cost: ${usage.all['cost']:.2f} in all, {usage.all['tokens_in']:,} tokens in and {usage.all['tokens_out']:,} out; "
+        f"this run ${usage.now['cost']:.2f}")
+    out(f"digest file: {path}")
+    pictures, tokens = picture_tokens(work, fetched)
+    out(f"digest: {size:,} chars (~{round(size / CHARS_PER_TOKEN):,} tokens), {pictures} pictures (~{tokens:,} tokens)")
 
 
 def main(argv, fetch=None):
-    parser = argparse.ArgumentParser(description="Genre research: find the apps of a genre and fetch their store data.")
+    parser = argparse.ArgumentParser(description="Genre research: find the apps of a genre, fetch and tag their reviews.")
     commands = parser.add_subparsers(dest="command", required=True)
     finder = commands.add_parser("find", help="propose the apps to study")
     finder.add_argument("links", nargs="+", metavar="link")
     finder.add_argument("--term", action="append", default=[], metavar="phrase")
     finder.add_argument("--country", default="us")
     finder.add_argument("--work", metavar="folder")
-    runner = commands.add_parser("run", help="fetch the chosen apps")
+    runner = commands.add_parser("run", help="fetch the chosen apps, tag their reviews and write the digest")
     runner.add_argument("work", metavar="folder")
     runner.add_argument("--apps", required=True, nargs="+", metavar="id")
     runner.add_argument("--add", action="extend", nargs="+", default=[], metavar="link")
@@ -830,7 +1386,7 @@ def main(argv, fetch=None):
             find(args.links, args.term, args.country.lower(), args.work or default_work(now), now.date(), out, fetch)
         else:
             ids = [app_id for part in args.apps for app_id in part.split(",") if app_id]
-            run(args.work, ids, args.add, out, fetch)
+            run(args.work, ids, args.add, out, fetch, key=read_key())
     except (ResearchError, OSError) as error:
         print(f"The research stopped: {error}", file=sys.stderr)
         return 1

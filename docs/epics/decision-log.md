@@ -875,32 +875,6 @@ read 10 reviews per app and the page loads no more.
 ## 2026-10-11 — Genre research: the App Store site's review address for a silent feed
 
 Epic: [genre-research](genre-research.md), "One store is enough; the site's review
-address when the feed gives none". Handed over by `/goal` from the Chrome item of
-phase 6: the measurement of D92 did not pass.
-
-Understanding, confirmed by the owner on 2026-10-11:
-
-- When Apple's feed gives no reviews for an app, the script reads them from the App
-  Store site's own review address.
-- It exists because the feed has been silent since 2026-10-10, and Chrome read only
-  10 reviews per app.
-- It is for a genre-research run: every app with written reviews gets App Store
-  reviews.
-- A run in which the feed answers does not change.
-- Plain requests only: no browser, no Selenium, no key. Claude's reading does not
-  grow.
-- Success: one real `run` on the 7 test apps gives App Store reviews for every app
-  that has written ones.
-- Not goals: the site's address as the first source; a search for an app's Google
-  Play page.
-
-Assumptions, confirmed with the design: D91 stays as decided; the build item
-uninstalls Selenium and the 12 packages that came with it; a feed order counts as
-failed when its first page fails in any way; a review that both sources give is
-counted once; the address keeps `l=en-US`; no new measurement before the build; the
-tests use one saved answer without author names, no network and no real waiting; the
-Chrome item of `TODO.md` is replaced by a new item, with its steps 1 and 2 recorded
-as built.
 
 ### D93 — The App Store site's review address reads the reviews when the feed gives none
 

@@ -1,21 +1,23 @@
 """Tests for genre_research.py: the cases of docs/epics/genre-research.md, "Testing" and
-"Error handling", that need no model.
+"Error handling". A fake model stands in for the real one, and no test reads the key.
 
     python test_genre_research.py
 
 Every answer comes from the saved store answers in testdata/, cut down from the test
-app of the design. The network call is replaced: no test uses the network, and the
-work folders are temporary.
+app of the design. The network call and the model call are replaced: no test uses
+the network or a real model, and the work folders are temporary.
 """
 
 import contextlib
 import datetime
 import io
+import itertools
 import json
 import os
 import re
 import sys
 import tempfile
+import threading
 import unittest
 import urllib.parse
 from pathlib import Path
@@ -415,6 +417,10 @@ class WorkTest(unittest.TestCase):
         no_waiting = mock.patch.object(genre_research, "wait", side_effect=self.waits.append)
         no_waiting.start()
         self.addCleanup(no_waiting.stop)
+        for name, what in (("ask_model", "the real model"), ("read_key", "the user's key")):
+            guard = mock.patch.object(genre_research, name, side_effect=AssertionError(what))
+            guard.start()
+            self.addCleanup(guard.stop)
 
     def find(self, links=(LINK,), terms=("match 3",)):
         lines = []
@@ -423,7 +429,7 @@ class WorkTest(unittest.TestCase):
 
     def run_apps(self, ids, links=()):
         lines = []
-        genre_research.run(self.work, ids, links, lines.append, self.net, TODAY)
+        genre_research.gather(self.work, ids, links, lines.append, self.net, TODAY)
         return lines
 
     def plan(self):
@@ -677,7 +683,7 @@ class RunTest(WorkTest):
         def fetch(url, data=None):
             return b"<html>Sign in</html>" if "details?id=com.test.app201" in url else answer(url, data)
         lines = []
-        genre_research.run(self.work, ["201"], (), lines.append, fetch, TODAY)
+        genre_research.gather(self.work, ["201"], (), lines.append, fetch, TODAY)
         self.assertEqual(lines[0], "apps: 1, both stores 0, App Store only 1: Toy Winner")
         self.assertEqual(lines[3], "failed sources: 1: Google Play page of Toy Winner (the answer cannot be read)")
         self.assertEqual(len(self.reviews("201")), APPLE_REVIEWS)
@@ -693,7 +699,7 @@ class RunTest(WorkTest):
                 return empty
             return answer(url, data)
         lines = []
-        genre_research.run(self.work, ids, (), lines.append, fetch, TODAY)
+        genre_research.gather(self.work, ids, (), lines.append, fetch, TODAY)
         return lines
 
     def failed(self):
@@ -858,6 +864,403 @@ class RunTest(WorkTest):
         with self.assertRaisesRegex(genre_research.ResearchError, "no app with the id 203, 999"):
             self.run_apps([ROYAL, "203", "999"])
         self.assertEqual(len(self.net.calls), calls)
+
+
+class Model:
+    """The fake model: names three themes, and tags each review from its stars. It keeps every prompt."""
+
+    def __init__(self):
+        self.prompts = []
+        self.lock = threading.Lock()
+        self.fails = None  # A problem: every call fails with it.
+        self.tags_fail = None  # A problem: every tag call fails with it.
+        self.unreadable = []  # A part of a prompt; such a call gets an answer that cannot be read.
+        self.once = []  # A part of a prompt; the first such call gets an answer that cannot be read.
+
+    def tag_prompts(self):
+        return [prompt for prompt in self.prompts if prompt.startswith("Tag each")]
+
+    def __call__(self, key, prompt, max_tokens):
+        if key != "test-key":
+            raise AssertionError("the model is called with another key")
+        with self.lock:
+            self.prompts.append(prompt)
+            first = [part for part in self.once if part in prompt]
+            self.once = [part for part in self.once if part not in first]
+        theme_call = prompt.startswith("Below are")
+        if self.fails or self.tags_fail and not theme_call:
+            raise genre_research.SourceError(self.fails or self.tags_fail)
+        if first or any(part in prompt for part in self.unreadable):
+            return "I am sorry, I cannot tag these reviews.", 100, 10, 0.01
+        if theme_call:
+            return 'Here are the themes:\n["boosters", "Ads", "levels"]', 5000, 20, 0.02
+        tags = []
+        for number, stars in re.findall(r"^#(\d+) \| (\d) stars \| ", prompt, re.M):
+            # 4 and 5 stars like the art (theme 6), the rest dislike the ads (theme 1); 1 star quits, 5 stars share.
+            tags.append({"n": int(number), "like": [6]} if int(stars) >= 4 else {"n": int(number), "dislike": [1]})
+            if stars == "1":
+                tags[-1].update(quit=True, wish="fewer ads please")
+            if stars == "5":
+                tags[-1].update(share=True, self="I play with my kids")
+        return "```json\n" + json.dumps(tags) + "\n```", 3000, 900, 0.01
+
+
+class ModelTest(WorkTest):
+    """`run` after the fetch: themes, tags, counts and the digest, with the fake model."""
+
+    def setUp(self):
+        super().setUp()
+        self.model = Model()
+
+    def run_all(self, ids, key="test-key"):
+        lines = []
+        genre_research.run(self.work, ids, (), lines.append, self.net, TODAY, key, self.model)
+        return lines
+
+    def digest(self):
+        return (self.work / "digest.md").read_text(encoding="utf-8")
+
+    def test_the_last_lines_and_a_second_run_that_calls_no_model(self):
+        self.find()
+        first = self.run_all([ROYAL, "201", "301"])
+        total = 2 * (APPLE_REVIEWS + PLAY_REVIEWS) + APPLE_REVIEWS
+        self.assertEqual(first[5], "themes: 12")  # The 10 fixed ones and 2 of the model's 3: "Ads" is there already.
+        self.assertEqual(json.loads((self.work / "tags" / "themes.json").read_text(encoding="utf-8")),
+                         list(genre_research.FIXED_THEMES) + ["boosters", "levels"])
+        # The theme call reads 300 reviews; then 5, 5 and 3 batches.
+        self.assertEqual(len(re.findall(r"^#\d+ \| \d stars \| ", self.model.prompts[0], re.M)), 300)
+        self.assertEqual(first[6], f"tagged: {total} of {total} reviews, 14 model calls now; untagged: 0")
+        self.assertEqual(first[7], "cost: $0.15 in all, 44,000 tokens in and 11,720 out; this run $0.15")
+        self.assertEqual(first[8], f"digest file: {self.work / 'digest.md'}")
+        digest = self.digest()
+        self.assertLessEqual(len(digest), 40_000)
+        self.assertEqual(genre_research.picture_size(saved("trailer-frame.jpg")), (480, 360))
+        tokens = round(22 * 480 * 360 / 750)  # 18 pictures and 4 trailer frames, all the saved frame.
+        self.assertEqual(first[9], f"digest: {len(digest):,} chars (~{round(len(digest) / 4):,} tokens), "
+                                   f"22 pictures (~{tokens:,} tokens)")
+        self.assertEqual(len(first), 10)
+
+        calls, requests = len(self.model.prompts), len(self.net.calls)
+        second = self.run_all([ROYAL, "201", "301"])
+        self.assertEqual((len(self.model.prompts), len(self.net.calls)), (calls, requests))
+        self.assertEqual(second[6], f"tagged: {total} of {total} reviews, 0 model calls now; untagged: 0")
+        self.assertEqual(second[7], "cost: $0.15 in all, 44,000 tokens in and 11,720 out; this run $0.00")
+        self.assertEqual(second[9], first[9])
+        self.assertEqual(self.digest(), digest)
+
+    def test_one_app_per_batch_and_at_most_50_reviews(self):
+        self.find()
+        self.run_all([ROYAL, "201", "301"])
+        sizes = {}
+        for prompt in self.model.tag_prompts():
+            name = re.match(r'Tag each of the (\d+) store reviews of the app "(.+?)" below', prompt)
+            count = len(re.findall(r"^#\d+ \| \d stars \| ", prompt, re.M))
+            self.assertEqual(count, int(name.group(1)))
+            sizes.setdefault(name.group(2), []).append(count)
+        # Each app's batches hold its reviews and no other: 235, 235 and 140.
+        self.assertEqual({name: sorted(found) for name, found in sizes.items()},
+                         {"Royal Match": [35, 50, 50, 50, 50], "Toy Winner": [35, 50, 50, 50, 50],
+                          "Small One": [40, 50, 50]})
+        self.assertIn("\n6 art and visuals\n", self.model.tag_prompts()[0])  # The themes, by number.
+        tags = json.loads((self.work / "tags" / "301.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(tags), APPLE_REVIEWS)
+        for review in self.reviews("301"):
+            found = tags[f"App Store|{review['id']}"]
+            self.assertEqual((found["like"], found["dislike"]),
+                             (["art and visuals"], []) if review["stars"] >= 4 else ([], ["ads"]))
+            self.assertEqual((found["quit"], found["share"]), (review["stars"] == 1, review["stars"] == 5))
+
+    def test_the_digest_of_a_run(self):
+        self.find()
+        # 100 reviews from the feed and 40 from the site.
+        RunTest.run_with_an_empty_feed(self, ["301"], order="sortby=mosthelpful")
+        self.run_all([ROYAL, "201", "301", "205"])
+        digest = self.digest()
+        self.assertIn("Date 2026-10-10, country us, 4 apps, 845 reviews, 845 tagged, 0 untagged.", digest)
+        self.assertIn("Failed sources: none", digest)
+        rows = {}  # The first table row of each name.
+        for line in digest.splitlines():
+            if line.startswith("| "):
+                rows.setdefault(line.split(" | ")[0][2:], line)
+        self.assertRegex(rows["Toy Winner"], r"^\| Toy Winner \| winner \| App Store \+ Google Play \| 4\.7 \| 5,000,000 \| "
+                                             r"#2 Puzzle \| 2015 \| 2026-09 \| Free \| \$1\.99 to \$6\.99 \(3\) \| 334 \| "
+                                             r"100,000,000\+ \| Dream Games \(2\) \| 140 / 0 / 95 \| 235 \|$")
+        self.assertIn("| 100 / 40 / 0 | 140 |", rows["Small One"])  # Each app's reviews per source.
+        self.assertIn("| loser |", rows["Low Score"])
+        low = [review for key in (ROYAL, "201", "301") for review in self.reviews(key) if review["stars"] <= 3]
+        every = [review for key in (ROYAL, "201", "301") for review in self.reviews(key)]
+        self.assertRegex(rows["ads"], rf"^\| ads \| 0% \| 0% \| {round(len(low) / len(every), 3):.0%} \| ")  # Winners.
+        self.assertRegex(rows["winners"], r"^\| winners \| 3 \| 610 \| 4\.7 \| ")
+        self.assertRegex(rows["losers"], r"^\| losers \| 1 \| 235 \| 3\.8 \| ")
+        self.assertIn("## Losers against winners' low-star reviews\n", digest)
+        self.assertRegex(digest, r"\n- Small One \(140 reviews; quit \d+%, recommend \d+%\): likes art and visuals \d+%; "
+                                 r"dislikes ads \d+%\n")
+        quotes = re.findall(r'^- (?:winner|loser): "(.*)" \((.+), (\d) stars\)$', digest, re.M)
+        self.assertTrue(quotes)
+        self.assertTrue(all(len(text) <= 200 for text, _, _ in quotes))
+        self.assertIn("**ads, disliked**", digest)
+        self.assertIn("- fewer ads please (", digest)
+        self.assertIn("- I play with my kids (", digest)
+        text = " ".join(json.loads(saved("lookup.json"))["results"][0]["description"].split())[:400]
+        self.assertIn(f"- **Toy Winner** — King Robert’s Match 3 Puzzles: {text}\n", digest)
+        self.assertIn("- Toy Winner (winner): pictures/201/icon.jpg, pictures/201/screenshot-1.jpg", digest)
+        self.assertIn("pictures/201/trailer-3.jpg", digest)
+        counts = json.loads((self.work / "counts.json").read_text(encoding="utf-8"))
+        self.assertEqual(counts["apps"]["301"]["reviews"], 140)
+
+    def test_a_batch_that_cannot_be_read_is_tried_once_more(self):
+        self.find()
+        self.model.once = ['Tag each of the 40 store reviews of the app "Small One"']
+        lines = self.run_all(["301"])
+        self.assertEqual(len(self.model.prompts), 1 + 3 + 1)
+        self.assertEqual(lines[6], "tagged: 140 of 140 reviews, 5 model calls now; untagged: 0")
+        self.assertEqual(lines[7], "cost: $0.06 in all, 14,100 tokens in and 2,730 out; this run $0.06")  # Paid too.
+
+    def test_after_the_second_try_the_reviews_count_as_untagged(self):
+        self.find()
+        self.model.unreadable = ['Tag each of the 40 store reviews of the app "Small One"']
+        lines = self.run_all(["301"])
+        self.assertEqual(len(self.model.prompts), 1 + 3 + 1)
+        self.assertEqual(lines[6], "tagged: 100 of 140 reviews, 5 model calls now; untagged: 40 "
+                                   "(the model's answer cannot be read)")
+        self.assertIn("140 reviews, 100 tagged, 40 untagged.", self.digest())
+        self.assertIn("- Small One (100 reviews; ", self.digest())  # The shares are of the tagged reviews.
+
+        self.model.unreadable = []
+        lines = self.run_all(["301"])  # The next run tags what is missing: one batch.
+        self.assertEqual(len(self.model.prompts), 5 + 1)
+        self.assertEqual(lines[6], "tagged: 140 of 140 reviews, 1 model calls now; untagged: 0")
+
+    def test_no_key_stops_after_the_fetch_and_says_why(self):
+        self.find()
+        lines = []
+        with self.assertRaises(genre_research.ResearchError) as stopped:
+            genre_research.run(self.work, ["301"], (), lines.append, self.net, TODAY, None, self.model)
+        self.assertEqual(str(stopped.exception), "no model call: the user variable OPENROUTER_API_KEY is not set. "
+                                                 "The fetched data stays for the next `run`.")
+        self.assertRegex(lines[-1], r"^reviews: 140 from 1 apps: ")
+        self.assertEqual(self.model.prompts, [])
+        self.assertEqual(len(self.reviews("301")), APPLE_REVIEWS)
+        self.assertFalse((self.work / "digest.md").exists())
+
+    def test_a_model_that_does_not_answer_stops_the_run_and_the_next_run_goes_on(self):
+        self.find()
+        self.model.fails = "the model answers HTTP 402"
+        with self.assertRaises(genre_research.ResearchError) as stopped:
+            self.run_all(["301"])
+        self.assertEqual(str(stopped.exception), "the theme call failed: the model answers HTTP 402. Nothing is tagged; "
+                                                 "the fetched data stays for the next `run`.")
+        self.assertEqual(len(self.model.prompts), 2)  # Tried once more, then no batch is sent.
+
+        self.model.fails, self.model.tags_fail = None, "the model does not answer: timed out"
+        with self.assertRaises(genre_research.ResearchError) as stopped:
+            self.run_all(["301"])
+        self.assertEqual(str(stopped.exception), "every model call failed: the model does not answer: timed out. "
+                                                 "The fetched data stays for the next `run`.")
+        self.assertFalse((self.work / "digest.md").exists())
+
+        self.model.tags_fail = None
+        calls, requests = len(self.model.prompts), len(self.net.calls)
+        lines = self.run_all(["301"])
+        self.assertEqual(len(self.net.calls), requests)  # Nothing is fetched again,
+        self.assertEqual(len(self.model.prompts) - calls, 3)  # and the themes are not asked again.
+        self.assertEqual(lines[6], "tagged: 140 of 140 reviews, 3 model calls now; untagged: 0")
+
+    def test_main_gives_run_the_key_of_the_user_variable(self):
+        with mock.patch.object(genre_research, "read_key", return_value="the-key"), \
+                mock.patch.object(genre_research, "run") as run:
+            code = genre_research.main(["genre_research.py", "run", str(self.work), "--apps", "201,301"], fetch=self.net)
+        self.assertEqual(code, 0)
+        self.assertEqual(run.call_args.args[:3], (str(self.work), ["201", "301"], []))
+        self.assertEqual(run.call_args.kwargs["key"], "the-key")
+
+
+NUMBERS = itertools.count(1)
+
+
+def tagged(stars, like=(), dislike=(), tags=True, text="Some words about the game.", **more):
+    """A review as `tag_reviews` leaves it."""
+    review = {"app": "x", "store": "App Store", "order": "mostrecent", "id": str(next(NUMBERS)), "stars": stars,
+              "date": "2026-10-01", "thumbs": 0, "text": text, "tags": None}
+    if tags:
+        review["tags"] = {"like": list(like), "dislike": list(dislike), "quit": False, "wish": "", "share": False,
+                          "self": "", **more}
+    return review
+
+
+def facts_of(app_id, mark, text="Text. " * 200):
+    return {"id": app_id, "name": f"App {app_id}", "mark": mark, "link": False, "stores": ["App Store"],
+            "apple": {"title": f"App {app_id}", "subtitle": "A subtitle", "text": text, "developer": "Dev",
+                      "developer_apps": 3, "price": "Free", "purchases": [["Coins", "$1.99"], ["Gems", "$99.99"]],
+                      "released": "2020-01-01", "updated": "2026-09-01", "size_mb": 300, "age": "4+", "score": 4.5,
+                      "ratings": 1000, "genres": ["Games"]},
+            "google": None, "pictures": [f"pictures/{app_id}/icon.jpg"], "trailer": [], "reviews": 0,
+            "reviews_by_source": {"feed": 0, "web": 0, "Google Play": 0}}
+
+
+def plan_of(fetched):
+    return {"date": "2026-10-10", "country": "us",
+            "apps": [{"id": facts["id"], "chart": None, "search": 1, "free": None} for facts, _ in fetched]}
+
+
+class CountTest(unittest.TestCase):
+    """Shares, the `weak` mark, the groups and the table of the low-star reviews."""
+
+    def test_shares_are_shares_of_the_tagged_reviews(self):
+        themes = ["ads", "difficulty"]
+        reviews = [tagged(1, dislike=["ads"], quit=True) for _ in range(8)] \
+            + [tagged(5, like=["difficulty"], share=True) for _ in range(4)] \
+            + [tagged(3, like=["difficulty"], dislike=["ads", "difficulty"])] + [tagged(4) for _ in range(12)] \
+            + [tagged(2, tags=False) for _ in range(5)]  # Untagged reviews are in no share.
+        found = genre_research.shares(reviews, themes)
+        self.assertEqual((found["reviews"], found["weak"]), (25, False))
+        self.assertEqual(found["dislike"], {"ads": 0.36, "difficulty": 0.04})
+        self.assertEqual(found["like"], {"ads": 0.0, "difficulty": 0.2})
+        self.assertEqual((found["quit"], found["share"]), (0.32, 0.16))
+
+    def test_a_group_with_fewer_than_20_reviews_is_weak(self):
+        self.assertTrue(genre_research.shares([tagged(5) for _ in range(19)], ["ads"])["weak"])
+        self.assertFalse(genre_research.shares([tagged(5) for _ in range(20)], ["ads"])["weak"])
+        empty = genre_research.shares([], ["ads"])
+        self.assertEqual((empty["reviews"], empty["weak"], empty["like"]), (0, True, {"ads": 0.0}))
+
+    def test_the_groups(self):
+        winner = [tagged(5, like=["ads"]) for _ in range(30)] + [tagged(2, dislike=["ads"]) for _ in range(10)]
+        loser = [tagged(1, dislike=["ads"]) for _ in range(6)] + [tagged(3) for _ in range(2)] + [tagged(4)]
+        other = [tagged(1, dislike=["ads"]) for _ in range(3)]  # An added app with no mark is in no group of marks.
+        groups = genre_research.count_groups([(facts_of("w", "winner"), winner), (facts_of("l", "loser"), loser),
+                                              (facts_of("o", ""), other)], ["ads"])
+        self.assertEqual({key: group["reviews"] for key, group in groups["apps"].items()}, {"w": 40, "l": 9, "o": 3})
+        self.assertEqual({key: group["reviews"] for key, group in groups["stars"].items()}, {"1-2": 19, "3": 2, "4-5": 31})
+        self.assertEqual((groups["stars"]["1-2"]["dislike"]["ads"], groups["stars"]["3"]["weak"]), (1.0, True))
+        self.assertEqual({key: group["reviews"] for key, group in groups["marks"].items()}, {"winner": 40, "loser": 9})
+        self.assertEqual((groups["marks"]["winner"]["like"]["ads"], groups["marks"]["winner"]["dislike"]["ads"]), (0.75, 0.25))
+        self.assertEqual((groups["marks"]["loser"]["dislike"]["ads"], groups["marks"]["loser"]["weak"]), (0.667, True))
+        self.assertEqual({key: group["reviews"] for key, group in groups["low"].items()}, {"winner": 10, "loser": 8})
+        self.assertEqual(groups["low"]["loser"]["dislike"]["ads"], 0.75)
+
+    def low_star(self, losers=20):
+        """12 themes; (losers, winners) of each: how many of 20 and of 40 low-star reviews dislike it."""
+        named = [(10, 4), (2, 20), (6, 0), (0, 10), (4, 0), (0, 6), (3, 0), (2, 0), (0, 2), (1, 0), (0, 1), (0, 0)]
+        themes = [f"t{number}" for number in range(1, 13)]
+
+        def reviews(count, column):
+            made = [tagged(2, dislike=[theme for theme, pair in zip(themes, named) if number < pair[column]])
+                    for number in range(count)]
+            return made + [tagged(5, dislike=["t12"]) for _ in range(30)]  # Not low-star: in no share of this table.
+        fetched = [(facts_of("l", "loser"), reviews(losers, 0)), (facts_of("w", "winner"), reviews(40, 1))]
+        return themes, fetched, genre_research.count_groups(fetched, themes)
+
+    def test_losers_against_winners_low_star_reviews(self):
+        themes, fetched, groups = self.low_star()
+        rows = genre_research.low_star_gaps(groups, themes)
+        # The 10 biggest gaps of 12; those where the losers are higher first, then the others.
+        self.assertEqual([row[0] for row in rows], ["t1", "t3", "t5", "t7", "t8", "t10", "t2", "t4", "t6", "t9"])
+        self.assertEqual(rows[0], ("t1", 0.5, 0.1, 0.4))
+        self.assertEqual(rows[6], ("t2", 0.1, 0.5, -0.4))
+        digest = genre_research.build_digest(plan_of(fetched), fetched, themes, groups, [])
+        self.assertIn("## Losers against winners' low-star reviews\n\nReviews with 3 stars or fewer: losers 20, "
+                      "winners 40. The share of them that dislikes the theme.\n\n"
+                      "| Theme | Losers | Winners | Gap |\n|---|---|---|---|\n| t1 | 50% | 10% | +40 |\n| t3 | 30% | 0% | +30 |",
+                      digest)
+        self.assertIn("| t2 | 10% | 50% | -40 |\n| t4 | 0% | 25% | -25 |", digest)
+
+    def test_the_table_is_weak_with_fewer_than_20_low_star_reviews_of_losers(self):
+        themes, fetched, groups = self.low_star(losers=19)
+        digest = genre_research.build_digest(plan_of(fetched), fetched, themes, groups, [])
+        self.assertIn("## Losers against winners' low-star reviews (weak)\n\nReviews with 3 stars or fewer: losers 19, "
+                      "winners 40.", digest)
+
+
+class DigestTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = genre_research.Work(Path(tmp.name) / "work")
+
+    def write(self, apps):
+        themes = list(genre_research.FIXED_THEMES) + [f"theme number {number}" for number in range(20)]
+        fetched = []
+        for number in range(apps):
+            reviews = [tagged(1 + turn % 5, like=themes[turn % 30:turn % 30 + 2], dislike=themes[(turn + 7) % 30:][:2],
+                              text="A long review. " * 60, wish=f"wish {number} {turn}", self=f"player {number} {turn}")
+                       for turn in range(60)]
+            fetched.append((facts_of(str(number), "winner" if number % 3 else "loser", "A store text. " * 400), reviews))
+        groups = genre_research.count_groups(fetched, themes)
+        path, size = genre_research.write_digest(self.work, plan_of(fetched), fetched, themes, groups)
+        digest = path.read_text(encoding="utf-8")
+        self.assertEqual(size, len(digest))
+        return digest
+
+    def test_the_digest_holds_at_most_40_000_characters(self):
+        digest = self.write(20)
+        self.assertLessEqual(len(digest), 40_000)
+        self.assertGreater(len(digest), 36_000)  # The quotes take the room that is left.
+        for title in ("## Apps", "## Groups", "## Themes", "## Losers against winners' low-star reviews",
+                      "## Each app's top likes and dislikes", "## Quotes", "## Wishes", "## Players about themselves",
+                      "## Store texts", "## Pictures"):
+            self.assertIn(f"\n{title}", digest)
+        self.assertEqual(len(re.findall(r"^- wish \d+ \d+ \(App \d+\)$", digest, re.M)), 40)
+        self.assertEqual(len(re.findall(r"^- player \d+ \d+ \(App \d+\)$", digest, re.M)), 40)
+        quotes = re.findall(r'^- (?:winner|loser): "(.*)" \(App \d+, \d stars\)$', digest, re.M)
+        self.assertTrue(quotes)
+        self.assertTrue(all(len(text) == 200 for text in quotes))  # Each long review is cut at 200 characters.
+        self.assertIn("- **App 0** — A subtitle: " + ("A store text. " * 400)[:400] + "\n", digest)
+
+    def test_too_many_apps_get_shorter_store_texts_and_then_a_cut(self):
+        digest = self.write(60)
+        self.assertLessEqual(len(digest), 40_000)
+        self.assertIn("- **App 0** — A subtitle: " + ("A store text. " * 400)[:100] + "\n", digest)  # 100, not 400.
+        self.assertNotIn("(cut at", digest)
+        digest = self.write(400)
+        self.assertLessEqual(len(digest), 40_000)
+        self.assertTrue(digest.endswith("\n\n(cut at 40,000 characters)\n"))
+
+
+class ReadTest(unittest.TestCase):
+    """What the script reads from the model's answers, and from pictures."""
+
+    def test_the_themes_are_the_fixed_ones_and_at_most_30(self):
+        answer = json.dumps(["Boosters ", "ads", "boosters", 7, ""] + [f"theme {number}" for number in range(40)])
+        themes = genre_research.read_themes("Sure!\n" + answer)
+        self.assertEqual(themes[:11], list(genre_research.FIXED_THEMES) + ["boosters"])
+        self.assertEqual((len(themes), themes[-1]), (30, "theme 18"))
+        with self.assertRaises(ValueError):
+            genre_research.read_themes("I have no themes.")
+
+    def test_the_tags_of_a_batch(self):
+        themes = ["ads", "difficulty", "story"]
+        answer = json.dumps([
+            {"n": 1, "like": [3, 3, 9, "2"], "dislike": [1], "quit": True, "wish": "more levels\nplease", "self": "a nurse"},
+            {"n": 2, "share": "yes", "quit": 1},  # Only `true` counts.
+            {"n": 7, "like": [1]}, {"n": "3", "like": [1]},  # No such review in a batch of 3.
+        ])
+        tags = genre_research.read_tags(f"```json\n{answer}\n```", 3, themes)
+        self.assertEqual(tags, {1: {"like": ["story"], "dislike": ["ads"], "quit": True, "wish": "more levels / please",
+                                    "share": False, "self": "a nurse"},
+                                2: {"like": [], "dislike": [], "quit": False, "wish": "", "share": False, "self": ""}})
+        for answer in ("no list", "[]", '[{"n": 9}]', '["text"]', '[{"n": 1, "like": [1]'):
+            with self.assertRaises(genre_research.UNREADABLE):
+                genre_research.read_tags(answer, 3, themes)
+
+    def test_the_sample_takes_the_same_number_from_each_app_and_half_with_3_stars_or_fewer(self):
+        apps = [(facts_of(str(number), "winner"), [tagged(5) for _ in range(200)] + [tagged(1) for _ in range(100)])
+                for number in range(6)]
+        apps.append((facts_of("few", "loser"), [tagged(5) for _ in range(45)] + [tagged(2) for _ in range(3)]))
+        apps.append((facts_of("none", "loser"), []))
+        chosen = genre_research.sample(apps)
+        per_app = 300 // 7  # The app with no reviews takes no share.
+        self.assertEqual(len(chosen), 7 * per_app)
+        ids = {review["id"] for _, reviews in apps[:6] for review in reviews}
+        self.assertEqual(sum(1 for review in chosen if review["id"] in ids and review["stars"] <= 3), 6 * (per_app // 2))
+        few = [review for review in chosen if review["id"] not in ids]
+        self.assertEqual((len(few), sum(1 for review in few if review["stars"] <= 3)), (per_app, 3))  # 5 stars fill up.
+
+    def test_the_size_of_a_picture(self):
+        self.assertEqual(genre_research.picture_size(saved("trailer-frame.jpg")), (480, 360))
+        png = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (392).to_bytes(4, "big") + (696).to_bytes(4, "big")
+        self.assertEqual(genre_research.picture_size(png), (392, 696))
+        self.assertIsNone(genre_research.picture_size(b"<html>"))
 
 
 if __name__ == "__main__":

@@ -789,3 +789,24 @@ Search it by keyword and read only the matching item. Never read it whole.
   tests pass; the real `find` prints 30 lines with a set of the link, 10 chart
   winners, 3 losers (scores 3.4 to 3.8) and 6 search winners.
 
+- [x] **[phase 6]** `genre_research.py` tags the reviews with a low-cost model, counts
+  them and writes the digest. Design: `docs/epics/genre-research.md`; D85 and D90 in
+  `docs/epics/decision-log.md`.
+  1. `run` goes on after the fetch: **Themes**, **Tags**, **Counts** and **Digest** as
+     "One run", step 3, defines them. The model is `anthropic/claude-haiku-5.5` on
+     `https://openrouter.ai/api/v1/chat/completions`, one constant; the key is the
+     user variable `OPENROUTER_API_KEY`. One function makes the model call and
+     returns the answer, the tokens and the cost.
+  2. Every finished batch is saved, so a second `run` calls the model only for what
+     is missing.
+  3. The last lines of `run` are the ones "One run" names, with the real cost and
+     `digest: N chars (~T tokens), M pictures (~P tokens)`.
+  4. Tests: the remaining cases of "Testing" and "Error handling". The tests replace
+     the model function; no real model, no network.
+  5. The app table of the digest shows each app's number of reviews per source, from
+     `facts.json` (D93).
+  6. The digest holds the table "Losers against winners' low-star reviews", as "Two
+     measurements in the first real run (D96)" defines it, with a test for the
+     shares, the order and the `weak` mark.
+  **Done when:** the tests pass, and no test reads `OPENROUTER_API_KEY`.
+
