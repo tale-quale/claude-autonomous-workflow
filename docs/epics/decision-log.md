@@ -797,6 +797,9 @@ found through similar apps, store search and Apple's genre charts; Claude shows 
 line per app and waits, and the owner removes or adds apps before anything paid
 runs. Rejected: only the owner's links (he must find the losers himself); no stop (a
 wrong app in the set costs the whole run, and store categories are broad).
+Superseded by D94 for the marks and the size of the set: the store shows almost no
+app under 4.0, and the owner wants no filter by the number of ratings. The stop for
+the owner stays.
 
 ### D87 — A manual run writes the facts and shows the rules
 
@@ -964,3 +967,76 @@ address measured for one hour, and no thumbs-up count); the site's address alone
 (when it fails, a run has no App Store reviews); Chrome through Selenium, D92 (10
 reviews per app); name the failed feed and go on (3 of 7 test apps then have no
 reviews); wait for the feed (13 of 14 first pages still empty).
+
+## 2026-10-11 — Genre research: the set of 20, the higher limit, two measurements
+
+Epic: [genre-research](genre-research.md), "The set of 20: top-income apps, every
+loser the store shows, the search for the rest". Raised by the owner in the session
+of D93.
+
+Understanding, confirmed by the owner on 2026-10-11:
+
+- The research must show for sure what works in a genre and what does not, for later
+  design work. The results of the script's work matter most.
+- `find` proposes 20 apps instead of about 12, and all are studied in full.
+- At least 10 of them are top-income apps; the store's keyword search fills the
+  rest.
+- A loser has a score under 4.0 and is older than 3 months. The number of ratings
+  plays no role.
+- The first real run measures two things: whether losers' reviews add something, and
+  what the pictures give. The pictures are there for the visual styles and approaches
+  of the best apps.
+- After that run the owner decides on losers and on the pictures.
+- Not goals: a set from plain search order; a filter by the number of ratings; 50
+  apps.
+
+Assumptions, confirmed with the design: the rule of the 5 most rated apps goes; among
+chart winners those found by a phrase or by the similar apps come first; with too
+many losers those with the most ratings stay; "older than 3 months" is more than 91
+days; a loser with no written reviews is left out; an app with no mark stays out of
+the list; pictures per app stay at the icon, 5 screenshots and 4 trailer frames; the
+digest keeps its 40,000 characters; a group under 20 reviews stays `weak`. Read by
+Claude from the owner's words, not asked again: "the sites with that information"
+are the stores' own top-income charts, of which the script has Apple's; paid data
+sites stay ruled out. The value of the pictures is measured in the first real run,
+not in a look at saved screenshots now.
+
+### D94 — The set is 20 apps: 10 top-income apps, every loser the store shows, the search for the rest
+
+**Short:** `find` asks the search for 200 results a phrase and proposes up to 20
+apps: the links' apps, 10 apps of the genre's top-income chart, every loser that has
+written reviews while places are free, then apps from the keyword search in the
+store's order. A loser has a score under 4.0, at least one rating, and is older than
+91 days; the number of ratings decides nothing. A winner is in the top-income chart,
+or is shown by the search and is no loser. The list has at most 30 lines, and the
+owner confirms it as before. Measured 2026-10-11: none of the 244 candidates of the
+first run is under 4.0; of 383 apps of a search with 200 results for three phrases, 8
+are, with 6 to 285 ratings. Rejected: only the top-income apps (the owner's question
+about losers stays unmeasured); half winners and half losers (the store does not
+show 10 losers); the first 20 search results whatever their mark (almost all have
+4.5 or more); the reviews of 50 apps with pictures of 12 (about $0.40 a run, 2 or 3
+starts of `run`); 50 apps in full (refused on token cost: about 147,000 tokens of
+Claude's reading in a run, estimate); the old loser rule with fewer than 2,000
+ratings (the owner wants no filter by the number of ratings).
+
+### D95 — The limit of Claude's reading in one run is 100,000 tokens
+
+**Short:** The owner moved the limit of phase 6 from 50,000 to 100,000 tokens on
+2026-10-11, after he saw the estimate: 20 apps with pictures are about 53,000–65,000
+tokens in a run, against about 43,000 for 12 apps. His reason: the results of the
+script's work matter most for a right design. Every session of every project stays
+at 0. Rejected: 4 screenshots per app instead of 5, to stay under 50,000 (not asked
+for by the owner; the first real run measures what the pictures give, D96).
+
+### D96 — The first real run measures the losers' reviews and the pictures
+
+**Short:** The digest gets the table "Losers against winners' low-star reviews": per
+theme, the share of losers' reviews with 3 stars or fewer that dislike it, next to
+that share among winners' reviews with 3 stars or fewer; the 10 biggest gaps, marked
+`weak` under 20 reviews of losers; about 500 tokens. In the research epic of the
+first real run each finding of "What attracts" and "Visuals" is marked `pictures
+only` or `also in the text`, and the run's record names the picture tokens and the
+number of findings of each kind. The owner then decides on losers and on the number
+of screenshots. Rejected: a count of words in the reviews now, without the tagging
+model (weak evidence); Claude looks at saved screenshots now (4,000–13,000 tokens
+for what the real run shows at no extra cost).

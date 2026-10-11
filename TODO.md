@@ -66,6 +66,35 @@
   reviews. If the address gives fewer than 100 reviews for one of the 6 big apps, do
   not tick: report the numbers and wait for the owner.
 
+- [ ] **[phase 6]** `find` proposes 20 apps: 10 top-income apps, every loser the store
+  shows, and the keyword search for the rest. Design: `docs/epics/genre-research.md`,
+  "The set of 20: top-income apps, every loser the store shows, the search for the
+  rest"; D94 in `docs/epics/decision-log.md`. After the review-address item, before
+  the tagging item. It changes what the first item built in `find`.
+  1. The search asks 200 results a phrase.
+  2. The marks of "The marks and the set (D94)": the loser, the winner of both kinds;
+     the rule of the 5 most rated apps goes.
+  3. `find` reads the App Store page of each loser, at most 20, those with the most
+     ratings first. A loser whose page shows no review is left out. A page that
+     cannot be read is a failed source, and that loser stays in.
+  4. The proposed set and the list of at most 30 lines, as that section orders them.
+     A search winner's line shows `search #N`.
+  5. Tests on the fake stores, no network: a loser by score and age, whatever its
+     number of ratings; an app with no rating is no loser; an app of 91 days is no
+     loser; a loser with no written reviews is left out; the set holds the link, 10
+     chart winners, the losers and the search winners in the store's order; too many
+     losers leave the 10 chart winners in; a narrow genre gives a smaller set; at
+     most 30 lines; `apps.json` holds the shown apps. The old tests of the marks and
+     the set are rewritten to the new rules, not removed.
+  6. Bring "Built 2026-10-10" of the design, its status line in "The set of 20" and
+     the script's first comment up to date.
+  **Done when:** the tests pass; a real
+  `find https://apps.apple.com/us/app/royal-match/id1482155847 --term "match 3" --term "match 3 puzzle" --term "match 3 story"`
+  prints at most 30 lines with a set of 20 apps: the link, 10 apps with a top-income
+  place, at least one loser with a score under 4.0, and winners marked `search #N`.
+  If the real `find` shows no loser with written reviews, do not tick: report the
+  numbers and wait for the owner.
+
 - [ ] **[phase 6]** `genre_research.py` tags the reviews with a low-cost model, counts
   them and writes the digest. Design: `docs/epics/genre-research.md`; D85 and D90 in
   `docs/epics/decision-log.md`.
@@ -81,7 +110,10 @@
   4. Tests: the remaining cases of "Testing" and "Error handling". The tests replace
      the model function; no real model, no network.
   5. The app table of the digest shows each app's number of reviews per source, from
-     `facts.json` (D92).
+     `facts.json` (D93).
+  6. The digest holds the table "Losers against winners' low-star reviews", as "Two
+     measurements in the first real run (D96)" defines it, with a test for the
+     shares, the order and the `weak` mark.
   **Done when:** the tests pass, and no test reads `OPENROUTER_API_KEY`.
 
 - [ ] **[phase 6]** The skill text, its link, and the paragraph in `/brainstorming`.
@@ -110,20 +142,28 @@
 - [ ] **[phase 6]** One real run, measured. Design: `docs/epics/genre-research.md`,
   "Testing"; D85 in `docs/epics/decision-log.md`. After the three items above. It
   needs the user variable `OPENROUTER_API_KEY`: without the key, do not tick this
-  item, report that it waits for the key. Expected cost: about $0.10 on OpenRouter and
-  about 43,000 tokens of new reading.
+  item, report that it waits for the key. Expected cost: about $0.16 on OpenRouter and
+  about 53,000–65,000 tokens of new reading (D95).
   1. In a new scratch folder with `git init`, follow the skill for
-     `https://apps.apple.com/us/app/royal-match/id1482155847` with the phrase
-     "match 3". Take the proposed set as it is; this is a test.
+     `https://apps.apple.com/us/app/royal-match/id1482155847` with the phrases
+     "match 3", "match 3 puzzle" and "match 3 story". Take the proposed set of 20 as
+     it is; this is a test.
   2. Hand check: read 50 tagged reviews of the run, 5 from each of 10 apps, with
      their tags. Count the reviews with a wrong tag.
   3. Write into the design, under a new "Measured" heading: the cost, the time of
      `run`, the `digest:` line, the failed sources, the untagged reviews and the
      result of the hand check.
-  4. `CHANGELOG.md` entry; `PLAN.md` status of phase 6.
+  4. The two measurements of D96. In the research epic, mark each finding of "What
+     attracts" and "Visuals" as `pictures only` or `also in the text`. Under
+     "Measured" write: the table "Losers against winners' low-star reviews" with the
+     number of reviews on each side and whether it is `weak`; the picture tokens of
+     the `digest:` line; the number of findings of each kind. The final report shows
+     both results to the owner in a few lines. His decision on them is not part of
+     this item.
+  5. `CHANGELOG.md` entry; `PLAN.md` status of phase 6.
   **Done when:** the run wrote a research epic with all 15 sections in the scratch
   folder and showed a `CLAUDE.md` block of at most 12 lines; the `digest:` line gives
-  fewer than 50,000 tokens in all; at least 45 of the 50 reviews have no wrong tag.
+  fewer than 100,000 tokens in all; both measurements of D96 are written down; at least 45 of the 50 reviews have no wrong tag.
   If a number fails, do not tick this item: report the numbers and wait for the
   owner.
 

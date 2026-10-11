@@ -1,7 +1,7 @@
 # Genre research for mobile projects
 
 Status: confirmed by the owner 2026-10-10. Decisions:
-[decision-log.md](decision-log.md), D85–D93. Steps: `TODO.md ## Now`.
+[decision-log.md](decision-log.md), D85–D96. Steps: `TODO.md ## Now`.
 
 ## Problem
 
@@ -16,7 +16,7 @@ listing text.
 ## What changes
 
 The owner types `/genre-research <store links>` with 1–3 links to App Store or Google
-Play pages. One run studies about 12 apps of that genre and writes, in the project it
+Play pages. One run studies about 20 apps of that genre and writes, in the project it
 runs in:
 
 - `docs/epics/genre-research.md` — the facts, with evidence;
@@ -34,15 +34,13 @@ small pictures only (D85).
    categories are too broad ("Puzzle" holds match-3, merge and word games). The script:
    - reads each link's app in both stores; an app found in one store only stays in;
    - collects candidates: the "similar apps" of each link's App Store page, the store
-     search results for each phrase, and Apple's top-income and top-free charts of the
-     link's genre;
-   - marks each candidate. **Winner:** in the top-income chart of the genre, or among
-     the 5 candidates with the most ratings. **Loser:** released more than 12 months
-     ago, and fewer than 2,000 ratings or a score under 4.0. The rest are left out;
-   - proposes a set: the links' apps, 5 winners, 5 losers;
-   - prints one line per candidate, 15–20 lines: name, score, number of ratings, chart
-     place, release year, mark, and whether it is in the proposed set. It writes
-     `apps.json` into a new work folder and prints the folder's path.
+     search results for each phrase, 200 a phrase, and Apple's top-income and top-free
+     charts of the link's genre;
+   - marks each candidate and proposes a set of up to 20 apps, as "The set of 20"
+     below defines it (D94). An app with no mark is left out;
+   - prints one line per app, at most 30 lines: name, score, number of ratings, chart
+     place or search place, release year, mark, and whether it is in the proposed set.
+     It writes `apps.json` into a new work folder and prints the folder's path.
 2. **The owner confirms the list** (D86). Claude shows the lines and stops. The owner
    removes or adds apps. Nothing paid has run yet.
 3. **Fetch, tag, count.** `genre_research.py run <work folder> --apps <ids>
@@ -97,8 +95,10 @@ The sections of the research epic, in this order:
 5. **Winners against losers** — the themes and facts with the biggest gap.
 6. **Money** — the pay model, the price points, the purchases players call fair or
    greedy.
-7. **Visuals** — art style, colours, characters, captions, how much interface the
-   screenshots show, what trailers show; winners against losers.
+7. **Visuals** — the visual styles and approaches of the best apps: art style,
+   colours, characters, captions, how much interface the screenshots show, what
+   trailers show. Each finding says how many of the top-income apps show it; then
+   winners against losers.
 8. **Promise against reality** — "the game is not like the ad".
 9. **Unmet wishes** — "I wish it had…": the gaps a new product can fill.
 10. **Sharing** — what makes a player recommend the app; social features asked for.
@@ -165,8 +165,8 @@ Cost, estimated 2026-10-10:
 |---|---|
 | Every session of every project | 0 |
 | A `/brainstorming` session | about 45 tokens, the new paragraph |
-| One run, Claude's new reading | about 43,000 tokens: 10,000 text, 22,000 screenshots, 11,000 trailer frames |
-| One run, OpenRouter | about $0.10: 3,000 reviews, about 500,000 tokens in and 90,000 out |
+| One run, Claude's new reading | about 53,000–65,000 tokens for 20 apps: 10,000 text, 36,000 screenshots, 8,000–18,000 trailer frames; the limit is 100,000 (D95) |
+| One run, OpenRouter | about $0.16: 5,000 reviews, about 830,000 tokens in and 150,000 out |
 | Every session of the researched project | 200–250 tokens, the `CLAUDE.md` block |
 
 ## Facts measured 2026-10-10
@@ -434,6 +434,111 @@ Facts found in the same hour; no decision is taken on them:
   pace: one call at a time, half a second apart.
 - In a feed fault some apps can have feed reviews and others web reviews. The numbers
   per source in `facts.json` and in the digest show it.
+
+## The set of 20: top-income apps, every loser the store shows, the search for the rest
+
+Status: confirmed by the owner 2026-10-11. Decisions: D94, D95 and D96; D94 replaces
+the marks and the size of the set of D86. Steps: `TODO.md ## Now`. Nothing of this
+section is built yet; `find` still works as "Built 2026-10-10" says.
+
+### Why
+
+- The owner's goal: enough information to say for sure what works in a genre and what
+  does not, to use it later in development. "The results of the script's work are
+  the most important part."
+- He does not want the number of ratings to decide which apps are studied.
+- His question: do losers' reviews say something about the genre that winners'
+  reviews do not? Nobody knows yet; it must be measured.
+- The pictures exist to show the visual styles and approaches of the best apps. How
+  much they give must be measured too.
+
+### Measured 2026-10-11
+
+- Of the 244 candidates of the first real `find` (one phrase, 25 search results),
+  none has a score under 4.0; 226 have 4.5 or more.
+- The App Store search with 200 results a phrase, for "match 3", "match 3 puzzle" and
+  "match 3 story": 196, 193 and 184 apps, 383 different ones, all but one games. 8
+  have a score under 4.0, and all 8 are older than 3 months: 0, 3 and 6 per phrase.
+- Those 8 have 6 to 285 ratings; 5 have 20 or more. They stand at places 50 to 174 of
+  the results, so 25 results a phrase show none of them.
+- Winners' reviews hold much criticism: of the 160 reviews of each big test app, 66
+  to 100 have 3 stars or fewer (2026-10-10).
+- So a set of half winners and half losers cannot be filled in this genre.
+
+### The marks and the set (D94)
+
+- **Loser:** a score under 4.0, with at least one rating, and released more than 91
+  days ago. The number of ratings plays no other role. `find` reads the App Store
+  page of each loser, at most 20 of them, those with the most ratings first. A loser
+  whose page shows no review is left out: there is nothing to read.
+- **Winner:** an app in the top-income chart of the genre; or an app that the search
+  shows for a phrase, when it is no loser. The rule "among the 5 candidates with the
+  most ratings" goes.
+- **The set**, up to 20 apps, in this order:
+  1. the links' apps;
+  2. 10 chart winners. Those that a phrase or the similar apps found come first, by
+     chart place, since a chart holds the whole store genre; then the rest of the
+     chart;
+  3. every loser, as long as places are free; with too many, those with the most
+     ratings stay;
+  4. winners from the search, in the store's order: by an app's best place in any
+     phrase. A search result that also has a chart place is taken like any other.
+- A narrow genre gives a smaller set.
+- **The list** has at most 30 lines: the set, then spare winners, from the chart and
+  from the search in turn. A chart winner's line shows `#N <genre>`, a search
+  winner's line `search #N`. The owner confirms or changes the list, as before (D86).
+- `run` studies every app of the set in full: reviews, icon, 5 screenshots, 4
+  trailer frames.
+- In the counts, winners of both kinds are one group.
+
+### The limit of Claude's reading (D95)
+
+20 apps with pictures are about 53,000–65,000 tokens of Claude's reading in one run
+(estimate: 10,000 text; 100 screenshots, 36,000; trailer frames, 8,000 when 3 of 7
+apps have a trailer as in the first run, 18,000 when all have one). The limit of
+phase 6 was 50,000. The owner moved it to 100,000 on 2026-10-11, after he saw these
+numbers: the results matter most to him.
+
+### Two measurements in the first real run (D96)
+
+1. **Do losers' reviews add something?** The digest gets one more table, "Losers
+   against winners' low-star reviews". Per theme: the share of losers' reviews with 3
+   stars or fewer that dislike it, next to the same share among winners' reviews
+   with 3 stars or fewer. It shows the 10 themes with the biggest gap, the ones where
+   losers are higher first, and the number of reviews on each side. With fewer than
+   20 such reviews of losers the table is marked `weak`. About 500 tokens.
+2. **What do the pictures give?** In the research epic of that run, each finding of
+   "What attracts" and "Visuals" is marked `pictures only` or `also in the text`.
+   The run's record names the picture tokens, from the `digest:` line, and the
+   number of findings of each kind. No extra reading: Claude reads the pictures in
+   that run anyway.
+
+The owner reads both results and then decides: top-income apps alone, or with
+losers; and 5 screenshots per app, fewer, or none. Until then the set is as above.
+
+### Options the owner did not take
+
+- **Only the top-income apps.** It leaves his question about losers unmeasured.
+- **Half winners, half losers.** The store does not show enough losers (measured
+  above).
+- **The first 20 search results in the store's order, whatever their mark.** Almost
+  all have 4.5 or more, so it adds few weak apps.
+- **The reviews of 50 apps, pictures of 12.** About $0.40 a run and 2 or 3 starts of
+  `run`.
+- **50 apps in full** — refused on token cost: about 147,000 tokens of Claude's
+  reading in a run (estimate).
+- **A look at some saved screenshots now**, to judge the pictures before the build:
+  4,000–13,000 tokens for what the first real run shows at no extra cost.
+
+### Risks
+
+- Losers are few and small: 8 in the test genre, the biggest with 285 ratings. The
+  table can stay `weak`, and the owner's question open. The run says so.
+- The top-income chart mixes kinds of games. The owner is the check when he confirms
+  the list.
+- A search answer with 200 apps is about 2 MB. Only the script reads it.
+- "`pictures only` or `also in the text`" is Claude's own judgement of its findings.
+  It is a count for the owner, not a proof.
 
 ## Error handling
 
