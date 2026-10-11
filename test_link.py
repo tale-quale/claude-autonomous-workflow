@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SKILLS = ("autonomous-development", "brainstorming", "find-skill")
+SKILLS = ("autonomous-development", "brainstorming", "find-skill", "genre-research")
 
 
 def make_repo(path):

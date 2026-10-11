@@ -27,6 +27,8 @@ This skill asks a question almost every turn, so almost every turn ends with the
 
 Before any question, review the project state: files, documentation, plans, prior decisions. Send the reads together, not one by one. Identify what already exists and what is proposed. Note constraints that look implicit but unconfirmed. Do not design yet.
 
+For a new mobile game or app whose `docs/epics/` holds no `genre-research.md`: before any other question, ask once for 1–3 App Store or Google Play links. On links, read `~/.claude/skills/genre-research/SKILL.md` and follow it. On no, go on.
+
 ### 2. Ask what only I can answer
 
 One question per message. Prefer multiple choice; use an open question only when necessary; split a deep topic into several questions.

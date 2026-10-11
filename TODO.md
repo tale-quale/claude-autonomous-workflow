@@ -2,29 +2,6 @@
 
 ## Now
 
-- [ ] **[phase 6]** The skill text, its link, and the paragraph in `/brainstorming`.
-  Design: `docs/epics/genre-research.md`, "The outputs" and "The skill and its cost";
-  D87 and D89 in `docs/epics/decision-log.md`.
-  1. `skills/genre-research/SKILL.md`, at most 60 lines, with
-     `disable-model-invocation: true`: the five steps of "One run" with the two
-     commands by their full path, the 10-minute time limit for `run`, the stop for
-     the list of apps, the one message that reads the digest and all pictures, the
-     15 sections of "What the research answers", and the outputs for a manual run and
-     for a run inside `/brainstorming`. It says: never read a raw review file, start
-     no subagent.
-  2. Add the paragraph of "Inside `/brainstorming`" at the end of step 1 of
-     `skills/brainstorming/SKILL.md`, word for word. Nothing else in that file
-     changes (`git diff`).
-  3. `genre-research` joins the skills in `link.ps1`, `test_link.py` and `README.md`.
-     Run `.\link.ps1`.
-  4. Headless checks, 3 runs, from a new empty scratch folder: `claude -p "Reply OK"
-     --output-format json` before step 3 and after it; a session that prints its
-     skill list; `claude -p "/genre-research"`.
-  **Done when:** `test_link.py` passes; the start tokens after the link are at most 20
-  above the tokens before it; the model's skill list does not hold `genre-research`;
-  `/genre-research` with no link asks for one. If the list holds the skill, do not
-  tick this item: report it and wait for the owner.
-
 - [ ] **[phase 6]** One real run, measured. Design: `docs/epics/genre-research.md`,
   "Testing"; D85 in `docs/epics/decision-log.md`. After the three items above. It
   needs the user variable `OPENROUTER_API_KEY`: without the key, do not tick this

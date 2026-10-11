@@ -354,6 +354,27 @@ design left it open:
   this run $Y`; `digest file: <path>`; `digest: N chars (~T tokens), M pictures (~P
   tokens)`. The failed sources stand 5 lines above, before the reviews.
 
+## Built 2026-10-11 — the skill and its link
+
+- `skills/genre-research/SKILL.md`, 58 lines, with `disable-model-invocation: true`.
+  Both commands name the script as
+  `"$HOME/.claude/skills/genre-research/genre_research.py"`, since `/brainstorming`
+  reads the skill as a file and has no base directory for it.
+- The paragraph stands at the end of step 1 of `skills/brainstorming/SKILL.md`;
+  nothing else in that file changed.
+- `link.ps1`, `test_link.py` and `README.md` name the skill; `.\link.ps1` made the
+  link, and `test_link.py` passes.
+
+Measured 2026-10-11, 5 headless runs from a new empty folder:
+
+- A session starts with 22,305 tokens before the link and 22,305 after it: 0 more.
+- The model's skill list holds `autonomous-development`, `brainstorming`,
+  `find-skill` and four built-in ones; not `genre-research`.
+- `/genre-research` with no link asks for 1–3 links and stops. That session read
+  23,761 tokens: the skill text is about 1,450 tokens, only when it is used.
+- One run did not count: Git Bash turned `/genre-research` into a file path before
+  `claude` got it. The same run from PowerShell passed.
+
 ## One store is enough; the site's review address when the feed gives none
 
 Status: confirmed by the owner 2026-10-11. Decisions: D91 and D93; D93 replaces D92.
