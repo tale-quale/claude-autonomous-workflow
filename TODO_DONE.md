@@ -756,3 +756,36 @@ Search it by keyword and read only the matching item. Never read it whole.
   reviews. If the address gives fewer than 100 reviews for one of the 6 big apps, do
   not tick: report the numbers and wait for the owner.
 
+- [x] **[phase 6]** `find` proposes 20 apps: 10 top-income apps, every loser the store
+  shows, and the keyword search for the rest. Design: `docs/epics/genre-research.md`,
+  "The set of 20: top-income apps, every loser the store shows, the search for the
+  rest"; D94 in `docs/epics/decision-log.md`. After the review-address item, before
+  the tagging item. It changes what the first item built in `find`.
+  1. The search asks 200 results a phrase.
+  2. The marks of "The marks and the set (D94)": the loser, the winner of both kinds;
+     the rule of the 5 most rated apps goes.
+  3. `find` reads the App Store page of each loser, at most 20, those with the most
+     ratings first. A loser whose page shows no review is left out. A page that
+     cannot be read is a failed source, and that loser stays in.
+  4. The proposed set and the list of at most 30 lines, as that section orders them.
+     A search winner's line shows `search #N`.
+  5. Tests on the fake stores, no network: a loser by score and age, whatever its
+     number of ratings; an app with no rating is no loser; an app of 91 days is no
+     loser; a loser with no written reviews is left out; the set holds the link, 10
+     chart winners, the losers and the search winners in the store's order; too many
+     losers leave the 10 chart winners in; a narrow genre gives a smaller set; at
+     most 30 lines; `apps.json` holds the shown apps. The old tests of the marks and
+     the set are rewritten to the new rules, not removed.
+  6. Bring "Built 2026-10-10" of the design, its status line in "The set of 20" and
+     the script's first comment up to date.
+  **Done when:** the tests pass; a real
+  `find https://apps.apple.com/us/app/royal-match/id1482155847 --term "match 3" --term "match 3 puzzle" --term "match 3 story"`
+  prints at most 30 lines with a set of 20 apps: the link, 10 apps with a top-income
+  place, at least one loser with a score under 4.0, and winners marked `search #N`.
+  If the real `find` shows no loser with written reviews, do not tick: report the
+  numbers and wait for the owner.
+  **Changed by the owner 2026-10-11 (D97):** the set holds at most 3 losers, those
+  with the most ratings; the search winners take the places after them. Built so: 49
+  tests pass; the real `find` prints 30 lines with a set of the link, 10 chart
+  winners, 3 losers (scores 3.4 to 3.8) and 6 search winners.
+

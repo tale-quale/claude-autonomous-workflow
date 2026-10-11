@@ -992,3 +992,17 @@ number of findings of each kind. The owner then decides on losers and on the num
 of screenshots. Rejected: a count of words in the reviews now, without the tagging
 model (weak evidence); Claude looks at saved screenshots now (4,000–13,000 tokens
 for what the real run shows at no extra cost).
+
+### D97 — At most 3 losers in the set, those with the most ratings
+
+**Short:** The proposed set holds at most 3 losers: those with the most ratings whose
+App Store page shows a review. The search winners at the first places of the search
+take the places after them. It replaces "every loser while places are free" of D94;
+the rest of D94 stays. Decided by the owner on 2026-10-11, after the first real
+`find` with the rule of D94: 9 losers showed written reviews and took every place
+after the 10 chart winners, so the set held no search winner. His words: "Too much
+loosers, let's limit them by 3 what has most reviews. Search winners (at first
+places) should be included in the analysis." Read by Claude, not asked again: "most
+reviews" is the store's number of ratings, the only number `find` has before the
+fetch. Measured after the change: the link, 10 chart winners, 3 losers with 285, 108
+and 94 ratings, and 6 search winners.

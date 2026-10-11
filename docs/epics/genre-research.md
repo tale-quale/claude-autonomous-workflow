@@ -1,7 +1,7 @@
 # Genre research for mobile projects
 
 Status: confirmed by the owner 2026-10-10. Decisions:
-[decision-log.md](decision-log.md), D85–D96. Steps: `TODO.md ## Now`.
+[decision-log.md](decision-log.md), D85–D97. Steps: `TODO.md ## Now`.
 
 ## Problem
 
@@ -37,7 +37,7 @@ small pictures only (D85).
      search results for each phrase, 200 a phrase, and Apple's top-income and top-free
      charts of the link's genre;
    - marks each candidate and proposes a set of up to 20 apps, as "The set of 20"
-     below defines it (D94). An app with no mark is left out;
+     below defines it (D94, D97). An app with no mark is left out;
    - prints one line per app, at most 30 lines: name, score, number of ratings, chart
      place or search place, release year, mark, and whether it is in the proposed set.
      It writes `apps.json` into a new work folder and prints the folder's path.
@@ -210,11 +210,21 @@ no model is called yet. What the code settles where the design left it open:
 - **The link's genre.** A game has up to two genres under "Games" (Royal Match:
   Casual and Puzzle). `find` reads the charts of each of them; the line shows the
   app's best top-income place, or `free #N` for a top-free place.
-- **The order inside the set.** Winners and losers that the similar apps or a search
-  phrase found come first, since a chart holds the whole store genre. Then winners by
-  chart place, losers by the number of ratings. The lines after the proposed set are
-  the next winners and losers in turn, up to 20 lines. `apps.json` holds the shown
-  apps only; `--add <link>` names any other app.
+- **The marks and the set** are the ones of "The set of 20" below, built 2026-10-11
+  (D94, D97). What the code settles:
+  - An app in the top-income chart is a winner whatever its score.
+  - An app with no release date is no loser: nothing says it is old.
+  - `find` reads the losers' pages one after the other, the most rated first, and
+    stops at 3 losers that stay, or after 20 pages. The saved page is the one `run`
+    uses, so `run` does not ask it again.
+  - The second line names what was left out:
+    `3 losers (left out: 2 with no written review, 6 beyond the 3 with the most ratings)`.
+  - A line shows `#N <genre>` for a place in the top-income chart. An app that the
+    list took from the search shows `search #N`, its best place in any phrase, also
+    when it has a chart place. A loser shows its search place, or `free #N <genre>`.
+  - The search for the name of a Google Play link's app still asks 25 results.
+  - `apps.json` holds the shown apps only, each with `search` and `by_search`;
+    `--add <link>` names any other app.
 - **An app's id** is its App Store id, or its Google Play package when the App Store
   does not have it. Each line starts with it, for `--apps`.
 - **The Google Play page of an App Store app** is looked for under the app's App
@@ -269,6 +279,18 @@ Measured 2026-10-10 on the test app:
   all from 21:22 on, for every app and country tried, with HTTP 200. The `run` named
   it as a failed source and went on with the Google Play reviews: 400 from 4 apps.
 - Royal Match has no trailer on Google Play today; Toon Blast has one.
+
+Measured 2026-10-11, the real `find` with the three phrases:
+
+- With the rule of D94, every loser: 16 seconds, 594 candidates, 491 winners, 9
+  losers with 6 to 285 ratings. The pages of all 9 show reviews, 2 to 8 each. The set
+  was the link, 10 chart winners and 9 losers, with no search winner. The owner then
+  set the limit of 3 losers (D97).
+- With D97: 12 seconds, no failed source, 30 lines. The set of 20 is the link, 10
+  chart winners (places 3 to 29 of Casual), 3 losers with 285, 108 and 94 ratings
+  and scores of 3.4 to 3.8, and 6 search winners at places 1 to 3 of their phrases.
+  6 losers were left out.
+- 8 of the 9 losers came from the search, one from the top-free chart.
 
 Measured 2026-10-11, the same 7 apps in the work folder of the first real run:
 
@@ -471,9 +493,11 @@ Facts found in the same hour; no decision is taken on them:
 
 ## The set of 20: top-income apps, every loser the store shows, the search for the rest
 
-Status: confirmed by the owner 2026-10-11. Decisions: D94, D95 and D96; D94 replaces
-the marks and the size of the set of D86. Steps: `TODO.md ## Now`. Nothing of this
-section is built yet; `find` still works as "Built 2026-10-10" says.
+Status: confirmed by the owner 2026-10-11. Decisions: D94, D95, D96 and D97; D94
+replaces the marks and the size of the set of D86, and D97 limits the losers to 3.
+Steps: `TODO.md ## Now`. The marks, the set and the list are built, 2026-10-11; the
+facts stand under "Built 2026-10-10" above. The two measurements of D96 wait for
+the first real run.
 
 ### Why
 
@@ -502,9 +526,9 @@ section is built yet; `find` still works as "Built 2026-10-10" says.
 ### The marks and the set (D94)
 
 - **Loser:** a score under 4.0, with at least one rating, and released more than 91
-  days ago. The number of ratings plays no other role. `find` reads the App Store
-  page of each loser, at most 20 of them, those with the most ratings first. A loser
-  whose page shows no review is left out: there is nothing to read.
+  days ago. The number of ratings plays no other role in the mark. `find` reads the
+  App Store page of each loser, at most 20 of them, those with the most ratings
+  first. A loser whose page shows no review is left out: there is nothing to read.
 - **Winner:** an app in the top-income chart of the genre; or an app that the search
   shows for a phrase, when it is no loser. The rule "among the 5 candidates with the
   most ratings" goes.
@@ -513,8 +537,9 @@ section is built yet; `find` still works as "Built 2026-10-10" says.
   2. 10 chart winners. Those that a phrase or the similar apps found come first, by
      chart place, since a chart holds the whole store genre; then the rest of the
      chart;
-  3. every loser, as long as places are free; with too many, those with the most
-     ratings stay;
+  3. at most 3 losers, those with the most ratings (D97, the owner on 2026-10-11).
+     Before, D94: every loser, as long as places are free. The first real `find`
+     then gave 9 losers and no search winner;
   4. winners from the search, in the store's order: by an app's best place in any
      phrase. A search result that also has a chart place is taken like any other.
 - A narrow genre gives a smaller set.

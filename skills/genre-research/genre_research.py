@@ -4,8 +4,12 @@
     python genre_research.py run <work folder> --apps <id>,<id>... [--add <link>...]
 
 `find` reads each link's app in both stores, collects candidates from the similar apps,
-the store search and Apple's genre charts, marks winners and losers, and prints one
-line per candidate with a proposed set. It writes `apps.json` into a new work folder,
+the store search (200 results a phrase) and Apple's genre charts, and marks winners
+and losers. A loser has a score under 4.0, at least one rating and more than 91 days;
+a winner is in the genre's top-income chart, or the search shows it and it is no
+loser. `find` proposes a set of up to 20 apps: the links, 10 chart winners, the 3
+losers with the most ratings whose App Store page shows a review, and winners from
+the search in the store's order. It prints at most 30 lines, writes `apps.json` into a new work folder,
 ~/.claude/genre-research/<project folder>-<date>-<time>/, or into `--work`.
 
 `run` fetches the store facts, the pictures and the reviews of the chosen apps into
@@ -41,7 +45,7 @@ WORKERS = 4  # Apps fetched at once.
 
 LOOKUP_URL = "https://itunes.apple.com/lookup?id={ids}&country={country}"
 DEVELOPER_URL = "https://itunes.apple.com/lookup?id={id}&entity=software&country={country}&limit=200"
-SEARCH_URL = "https://itunes.apple.com/search?term={term}&entity=software&country={country}&limit=25"
+SEARCH_URL = "https://itunes.apple.com/search?term={term}&entity=software&country={country}&limit={limit}"
 CHART_URL = "https://itunes.apple.com/{country}/rss/{chart}/limit=100/genre={genre}/json"
 APPLE_REVIEWS_URL = "https://itunes.apple.com/{country}/rss/customerreviews/page={page}/id={id}/sortby={sort}/json"
 SITE_REVIEWS_URL = ("https://apps.apple.com/api/apps/v1/catalog/{country}/apps/{id}/reviews"
@@ -53,12 +57,15 @@ FRAME_URL = "https://i.ytimg.com/vi/{video}/{frame}.jpg"
 GAMES = "6014"  # Apple's genre of all games; a game's own genres come after it.
 GROSSING, FREE = "topgrossingapplications", "topfreeapplications"
 LOOKUP_BATCH = 100
-MOST_RATED = 5  # So many candidates with the most ratings are winners.
-LOSER_DAYS = 365
-LOSER_RATINGS = 2000
+SEARCH_RESULTS = 200  # Asked for each phrase.
+NAME_RESULTS = 25  # Asked for the name of a Google Play link's app.
+LOSER_DAYS = 91
 LOSER_SCORE = 4.0
-SET_SIZE = 5  # Winners in the proposed set, and losers.
-MAX_LINES = 20
+LOSERS = 3  # Losers in the proposed set: those with the most ratings whose App Store page shows a review.
+LOSER_PAGES = 20  # `find` reads at most so many losers' pages to find them.
+SET_SIZE = 20  # Apps in the proposed set.
+CHART_WINNERS = 10  # Winners of the top-income chart in the set.
+MAX_LINES = 30
 MAX_NAMES = 20
 REVIEW_CHARS = 800
 PAGE_SIZE = 50  # Reviews on one App Store page.
@@ -449,7 +456,8 @@ def link_app(work, link, country):
     if not play:
         raise ResearchError(f"Google Play gave no app for {link}")
     term = urllib.parse.quote_plus(play["name"])
-    results = work.read(f"raw/link-{key}-search.json", SEARCH_URL.format(term=term, country=country),
+    results = work.read(f"raw/link-{key}-search.json",
+                        SEARCH_URL.format(term=term, country=country, limit=NAME_RESULTS),
                         f"App Store search for {play['name']}", read_lookup) or []
 
     def same(result):
@@ -463,43 +471,63 @@ def link_app(work, link, country):
             "released": play["released"] or "", "genres": [], "page": ""}
 
 
-def mark_of(app, grossing, most_rated, today):
-    """`winner`, `loser` or nothing. A winner is in the genre's top-income chart or among the most rated."""
-    if app["id"] in grossing or app["id"] in most_rated:
+def mark_of(app, grossing, today):
+    """`winner`, `loser` or nothing.
+
+    A winner is in the genre's top-income chart. A loser has a score under 4.0, at
+    least one rating, and was released more than 91 days ago. Any other app that the
+    search shows for a phrase is a winner too.
+    """
+    if app["id"] in grossing:
         return "winner"
     try:
         age = (today - datetime.date.fromisoformat(app["released"])).days
     except ValueError:
-        return ""
-    if age > LOSER_DAYS and (app["ratings"] < LOSER_RATINGS or app["score"] < LOSER_SCORE):
+        age = 0
+    if age > LOSER_DAYS and app["ratings"] > 0 and app["score"] < LOSER_SCORE:
         return "loser"
-    return ""
+    return "winner" if any(source.startswith("search: ") for source in app["found_by"]) else ""
 
 
 def propose(links, candidates):
-    """The lines to show: the links' apps, 5 winners, 5 losers, then the next best of both up to 20 lines.
+    """The lines to show, at most 30: the proposed set of up to 20 apps, then spare winners.
 
-    Winners and losers that the similar apps or a search phrase found come first: a
-    chart holds the whole store genre. Then winners by chart place and losers by the
-    number of ratings.
+    The set: the links' apps; 10 winners of the top-income chart, first those that a
+    phrase or the similar apps found, by chart place, since a chart holds the whole
+    store genre; the 3 losers with the most ratings; then winners from the search in
+    the store's order. The spare winners come from the chart and from the search in turn.
     """
     def chart_only(app):
         return all(source == "chart" for source in app["found_by"])
-    winners = sorted((app for app in candidates if app["mark"] == "winner"),
-                     key=lambda app: (chart_only(app), at(app, "chart", 0) or 999, -app["ratings"]))
-    losers = sorted((app for app in candidates if app["mark"] == "loser"),
-                    key=lambda app: (chart_only(app), -app["ratings"]))
-    shown = [dict(app, proposed=True) for app in links + winners[:SET_SIZE] + losers[:SET_SIZE]]
-    spare = [app for pair in zip(winners[SET_SIZE:], losers[SET_SIZE:]) for app in pair]
-    longer = winners if len(winners) > len(losers) else losers
-    spare += longer[SET_SIZE + len(spare) // 2:]
-    shown += [dict(app, proposed=False) for app in spare[:max(0, MAX_LINES - len(shown))]]
+    winners = [app for app in candidates if app["mark"] == "winner"]
+    chart = sorted((app for app in winners if app.get("chart")), key=lambda app: (chart_only(app), app["chart"][0]))
+    search = sorted((app for app in winners if app.get("search")), key=lambda app: app["search"])
+    losers = sorted((app for app in candidates if app["mark"] == "loser"), key=lambda app: -app["ratings"])
+    shown, taken = [], set()
+
+    def take(app, proposed, by_search=False):
+        if app["id"] not in taken:
+            taken.add(app["id"])
+            shown.append(dict(app, proposed=proposed, by_search=by_search))
+    for app in links + chart[:CHART_WINNERS] + losers[:LOSERS]:
+        if len(shown) < SET_SIZE:
+            take(app, True)
+    for app in search:
+        if len(shown) < SET_SIZE:
+            take(app, True, True)
+    spare_chart = [app for app in chart if app["id"] not in taken]
+    spare_search = [app for app in search if app["id"] not in taken]
+    for number in range(max(len(spare_chart), len(spare_search))):
+        for spare, by_search in ((spare_chart, False), (spare_search, True)):
+            if number < len(spare) and len(shown) < MAX_LINES:
+                take(spare[number], False, by_search)
     return shown
 
 
 def line_of(app):
-    """One candidate line: id, name, score, ratings, chart place, release year, mark, set."""
-    chart = f"#{app['chart'][0]} {app['chart'][1]}" if app.get("chart") else \
+    """One candidate line: id, name, score, ratings, chart place or search place, release year, mark, set."""
+    chart = f"#{app['chart'][0]} {app['chart'][1]}" if app.get("chart") and not app.get("by_search") else \
+        f"search #{app['search']}" if app.get("search") else \
         f"free #{app['free'][0]} {app['free'][1]}" if app.get("free") else "-"
     part = "link" if app.get("link") else "yes" if app.get("proposed") else "no"
     return (f"{app['id']:<12} {app['name'][:32]:<32} {app['score']:>4.1f} {app['ratings']:>10,}  {chart:<18} "
@@ -529,7 +557,7 @@ def find(links, terms, country, folder, today, out=print, fetch=None):
         read_link(link)  # A wrong link stops the research before anything is fetched.
     work = Work(folder, fetch)
     link_apps = [dict(link_app(work, link, country), link=True) for link in links]
-    found, sources, wanted = {}, {}, []
+    found, sources, wanted, searched = {}, {}, [], {}
 
     def note(app_id, source):
         if source not in sources.setdefault(app_id, []):
@@ -542,10 +570,13 @@ def find(links, terms, country, folder, today, out=print, fetch=None):
             note(similar, "similar")
             wanted.append(similar)
     for number, term in enumerate(terms, 1):
-        url = SEARCH_URL.format(term=urllib.parse.quote_plus(term), country=country)
-        for result in work.read(f"raw/search-{number}.json", url, f'App Store search for "{term}"', read_lookup) or []:
-            found.setdefault(str(result["trackId"]), apple_app(result))
-            note(str(result["trackId"]), f"search: {term}")
+        url = SEARCH_URL.format(term=urllib.parse.quote_plus(term), country=country, limit=SEARCH_RESULTS)
+        results = work.read(f"raw/search-{number}.json", url, f'App Store search for "{term}"', read_lookup) or []
+        for place, result in enumerate(results, 1):
+            app_id = str(result["trackId"])
+            found.setdefault(app_id, apple_app(result))
+            note(app_id, f"search: {term}")
+            searched[app_id] = min(place, searched.get(app_id, place))  # The best place in any phrase.
     genres = []
     for app in link_apps:
         genres += [genre for genre in app["genres"] if genre not in genres]
@@ -568,19 +599,35 @@ def find(links, terms, country, folder, today, out=print, fetch=None):
 
     taken = {app["id"] for app in link_apps}
     candidates = [app for app_id, app in found.items() if app_id not in taken]
-    most_rated = {app["id"] for app in sorted(candidates, key=lambda app: -app["ratings"])[:MOST_RATED]}
     for app in link_apps + candidates:
         app["found_by"] = sources.get(app["id"], [])
-        app["chart"], app["free"] = grossing.get(app["id"]), free.get(app["id"])
-        app["mark"] = mark_of(app, grossing, most_rated, today)
+        app["chart"], app["free"], app["search"] = grossing.get(app["id"]), free.get(app["id"]), searched.get(app["id"])
+        app["mark"] = mark_of(app, grossing, today)
+
+    # The 3 losers with the most ratings stay. One whose App Store page shows no review has nothing to read:
+    # it is left out, and the next one takes its place.
+    losers = sorted((app for app in candidates if app["mark"] == "loser"), key=lambda app: -app["ratings"])
+    kept, silent = set(), set()
+    for app in losers[:LOSER_PAGES]:
+        if len(kept) == LOSERS:
+            break
+        page = app["page"] and work.read(f"raw/{app['id']}/apple-page.html", app["page"],
+                                         f"App Store page of {app['name']}", read_apple_page)
+        # A page that cannot be read: the loser stays in.
+        (silent if page and not page["reviews"] else kept).add(app["id"])
+    beyond = {app["id"] for app in losers} - kept - silent
+    candidates = [app for app in candidates if app["id"] not in silent | beyond]
     shown = propose(link_apps, candidates)
     work.write_json("apps.json", {"country": country, "date": today.isoformat(), "links": list(links),
                                   "terms": list(terms), "genres": genres, "grossing": grossing,
-                                  "most_rated": sorted(most_rated), "failed": work.failed, "apps": shown})
+                                  "failed": work.failed, "apps": shown})
     out(f"work folder: {work.folder}")
     count = {mark: sum(1 for app in candidates if app["mark"] == mark) for mark in ("winner", "loser")}
+    left = [f"{len(silent)} with no written review"] if silent else []
+    left += [f"{len(beyond)} beyond the {LOSERS} with the most ratings"] if beyond else []
     out(f"genres: {', '.join(name for _, name in genres) or 'none'}; candidates: {len(candidates)}, "
-        f"{count['winner']} winners, {count['loser']} losers; set: link, yes or no")
+        f"{count['winner']} winners, {count['loser']} losers" + (f" (left out: {', '.join(left)})" if left else "")
+        + "; set: link, yes or no")
     for app in shown:
         out(line_of(app))
     out(failed_line(work))
@@ -729,7 +776,7 @@ def run(folder, ids, links=(), out=print, fetch=None, today=None):
         app = link_app(work, link, country)
         if app["id"] not in known:
             app["found_by"], app["added"], app["chart"] = ["added"], True, plan["grossing"].get(app["id"])
-            app["mark"] = mark_of(app, plan["grossing"], plan["most_rated"], today or datetime.date.today())
+            app["mark"] = mark_of(app, plan["grossing"], today or datetime.date.today())
             known[app["id"]] = app
             plan["apps"].append(app)
             work.write_json("apps.json", plan)

@@ -39,7 +39,8 @@ def app(name, ratings, score, released, play=True, trailer=None):
     return {"name": name, "ratings": ratings, "score": score, "released": released, "play": play, "trailer": trailer}
 
 
-# The apps of the fake stores. 201-204 and 401-404 are winners, 205, 301-306 and 501 are losers.
+# The apps of the fake stores. 201, 204 and 401-404 are winners of the top-income chart; 205 and 501 are
+# losers; the search shows 202 and 301-307, which are no losers: winners too. 203 has no mark.
 APPS = {
     ROYAL: app("Royal Match", 3_852_357, 4.69, "2021-02-25"),
     "201": app("Toy Winner", 5_000_000, 4.7, "2015-01-01", trailer="C2FqqsxfOc4"),
@@ -304,32 +305,101 @@ class SourceTest(unittest.TestCase):
 
 
 class MarkTest(unittest.TestCase):
-    def mark(self, ratings, score, released, grossing=(), most_rated=()):
-        found = {"id": "1", "ratings": ratings, "score": score, "released": released}
-        return genre_research.mark_of(found, dict.fromkeys(grossing), set(most_rated), TODAY)
+    def mark(self, ratings, score, released, grossing=(), found_by=("search: match 3",)):
+        found = {"id": "1", "ratings": ratings, "score": score, "released": released, "found_by": list(found_by)}
+        return genre_research.mark_of(found, dict.fromkeys(grossing), TODAY)
 
     def test_winners(self):
         self.assertEqual(self.mark(100, 3.0, "2010-01-01", grossing=["1"]), "winner")  # The chart wins over the loser rule.
-        self.assertEqual(self.mark(9_000_000, 4.6, "2012-01-01", most_rated=["1"]), "winner")
+        self.assertEqual(self.mark(50_000, 4.5, "2020-03-01", grossing=["1"], found_by=["chart"]), "winner")
+        self.assertEqual(self.mark(1_999, 4.9, "2025-10-09"), "winner")  # The search shows it, and it is no loser.
+        self.assertEqual(self.mark(9_000_000, 4.6, "2012-01-01", found_by=["similar", "search: match 3"]), "winner")
 
-    def test_losers(self):
-        self.assertEqual(self.mark(1_999, 4.9, "2025-10-09"), "loser")  # Few ratings, a year and a day old.
-        self.assertEqual(self.mark(80_000, 3.99, "2019-01-01"), "loser")  # A low score.
+    def test_a_loser_by_score_and_age_whatever_its_number_of_ratings(self):
+        for ratings in (1, 285, 80_000, 9_000_000):
+            self.assertEqual(self.mark(ratings, 3.99, "2019-01-01"), "loser")
+            self.assertEqual(self.mark(ratings, 3.99, "2019-01-01", found_by=["similar"]), "loser")
+        self.assertEqual(self.mark(6, 1.0, "2026-07-10"), "loser")  # 92 days old.
+
+    def test_no_losers(self):
+        self.assertEqual(self.mark(0, 0, "2019-01-01"), "winner")  # An app with no rating is no loser.
+        self.assertEqual(self.mark(500, 3.0, "2026-07-11"), "winner")  # 91 days old: not older.
+        self.assertEqual(self.mark(2_000, 4.0, "2019-01-01"), "winner")  # 4.0 is not under 4.0.
+        self.assertEqual(self.mark(100, 3.0, ""), "winner")  # No release date: nothing says it is old.
 
     def test_the_rest(self):
-        self.assertEqual(self.mark(1_999, 3.0, "2025-10-10"), "")  # 12 months old today: not older.
-        self.assertEqual(self.mark(2_000, 4.0, "2019-01-01"), "")
-        self.assertEqual(self.mark(0, 0, ""), "")  # No release date.
+        # Neither the top-income chart nor the search shows it, and it is no loser: no mark.
+        self.assertEqual(self.mark(50_000, 4.5, "2020-03-01", found_by=["similar"]), "")
+        self.assertEqual(self.mark(9_000_000, 4.6, "2012-01-01", found_by=["chart"]), "")  # The top-free chart only.
+        self.assertEqual(self.mark(0, 0, "", found_by=["added"]), "")
 
-    def test_at_most_20_lines_and_5_of_each_in_the_set(self):
-        def many(mark, first):
-            return [{"id": str(first + number), "mark": mark, "ratings": 1000 - number, "found_by": ["search: x"],
-                     "chart": None} for number in range(30)]
-        shown = genre_research.propose([{"id": "1", "mark": "winner"}], many("winner", 100) + many("loser", 200))
-        self.assertEqual(len(shown), 20)
-        chosen = [found for found in shown if found["proposed"]]
-        self.assertEqual([found["mark"] for found in chosen], ["winner"] * 6 + ["loser"] * 5)
-        self.assertEqual([found["mark"] for found in shown[11:]], ["winner", "loser"] * 4 + ["winner"])
+
+def chart_winner(place, found_by=("chart",), search=None):
+    return {"id": f"c{place}", "mark": "winner", "ratings": 10, "found_by": list(found_by), "chart": [place, "Puzzle"],
+            "search": search}
+
+
+def search_winner(place):
+    return {"id": f"s{place}", "mark": "winner", "ratings": 10, "found_by": ["search: x"], "chart": None, "search": place}
+
+
+def loser(ratings):
+    return {"id": f"l{ratings}", "mark": "loser", "ratings": ratings, "found_by": ["search: x"], "chart": None,
+            "search": 100 + ratings}
+
+
+class SetTest(unittest.TestCase):
+    """The proposed set and the list, on apps that are marked already."""
+
+    LINK = {"id": "1", "mark": "winner", "link": True}
+
+    def shown(self, candidates):
+        shown = genre_research.propose([self.LINK], candidates)
+        ids = [found["id"] for found in shown]
+        self.assertEqual(len(ids), len(set(ids)))  # No app twice.
+        chosen = [found["id"] for found in shown if found["proposed"]]
+        self.assertEqual(chosen, ids[:len(chosen)])  # The set stands first.
+        return chosen, ids[len(chosen):], {found["id"]: found for found in shown}
+
+    def test_the_set_of_20_and_at_most_30_lines(self):
+        charts = [chart_winner(place, ["similar", "chart"] if place in (12, 15) else ["chart"]) for place in range(1, 31)]
+        candidates = [search_winner(place) for place in range(30, 0, -1)] + charts[::-1] \
+            + [loser(ratings) for ratings in (2, 4, 1, 3)]
+        chosen, spare, apps = self.shown(candidates)
+        self.assertEqual(chosen, ["1",  # The link.
+                                  # 10 chart winners: first those that the similar apps or a phrase found.
+                                  "c12", "c15", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8",
+                                  "l4", "l3", "l2",  # The 3 losers with the most ratings.
+                                  "s1", "s2", "s3", "s4", "s5", "s6"])  # Winners from the search, in the store's order.
+        self.assertEqual(spare, ["c9", "s7", "c10", "s8", "c11", "s9", "c13", "s10", "c14", "s11"])  # In turn.
+        self.assertEqual(len(chosen) + len(spare), 30)
+        self.assertEqual([key for key, found in apps.items() if found["by_search"]],
+                         [f"s{place}" for place in range(1, 12)])
+
+    def test_too_many_losers_leave_the_chart_winners_and_the_search_winners_in(self):
+        candidates = [loser(ratings) for ratings in range(1, 16)] + [search_winner(place) for place in range(1, 6)] \
+            + [chart_winner(place) for place in range(1, 13)]
+        chosen, spare, _ = self.shown(candidates)
+        self.assertEqual(chosen, ["1"] + [f"c{place}" for place in range(1, 11)]
+                         + ["l15", "l14", "l13"]  # Of 15 losers the 3 with the most ratings stay.
+                         + [f"s{place}" for place in range(1, 6)])
+        self.assertEqual(spare, ["c11", "c12"])  # Spare winners only.
+
+    def test_a_search_result_with_a_chart_place_is_taken_like_any_other(self):
+        places = {11: 1, 12: 3}  # Chart place: search place.
+        candidates = [chart_winner(place, ["search: x", "chart"], places.get(place, 10 + place)) for place in range(1, 13)]
+        candidates += [search_winner(2), search_winner(4)]
+        chosen, spare, apps = self.shown(candidates)
+        self.assertEqual(chosen, ["1"] + [f"c{place}" for place in range(1, 11)] + ["c11", "s2", "c12", "s4"])
+        self.assertEqual(spare, [])
+        self.assertRegex(genre_research.line_of(dict(apps["c11"], name="A", score=4.5, released="2020-01-01")),
+                         r" search #1 +2020 +winner +yes$")
+        self.assertRegex(genre_research.line_of(dict(apps["c1"], name="B", score=4.5, released="2020-01-01")),
+                         r" #1 Puzzle +2020 +winner +yes$")
+
+    def test_a_narrow_genre_gives_a_smaller_set(self):
+        chosen, spare, _ = self.shown([chart_winner(1), chart_winner(2), loser(5), search_winner(1)])
+        self.assertEqual((chosen, spare), (["1", "c1", "c2", "l5", "s1"], []))
 
 
 class WorkTest(unittest.TestCase):
@@ -371,33 +441,115 @@ class FindTest(WorkTest):
     def test_the_lines_and_the_proposed_set(self):
         lines = self.find()
         self.assertEqual(lines[0], f"work folder: {self.work}")
-        self.assertEqual(lines[1], "genres: Casual, Puzzle; candidates: 17, 7 winners, 8 losers; set: link, yes or no")
+        self.assertEqual(lines[1], "genres: Casual, Puzzle; candidates: 17, 14 winners, 2 losers; set: link, yes or no")
         self.assertEqual(lines[-1], "failed sources: none")
         rows = [line.split()[0] for line in lines[2:-1]]
-        # The link, then winners and losers that the similar apps or the search found, then the chart's own.
-        self.assertEqual(rows, [ROYAL, "201", "204", "202", "401", "402", "205", "301", "302", "303", "304",
-                                "403", "305", "404", "306", "501"])
-        self.assertTrue(15 <= len(rows) <= 20)
+        # The link; the chart winners, first those that the similar apps or the search found; the losers; then the
+        # winners from the search in the store's order. A narrow genre: the set is smaller than 20.
+        self.assertEqual(rows, [ROYAL, "201", "204", "401", "402", "403", "404", "205", "501",
+                                "202", "301", "302", "303", "304", "305", "306", "307"])
         self.assertRegex(lines[2], r"^1482155847 +Royal Match +4\.7 +3,852,357 +#1 Puzzle +2021 +winner +link$")
-        self.assertRegex(lines[5], r"^202 +Most Rated +4\.6 +9,000,000 +- +2012 +winner +yes$")
-        self.assertRegex(lines[8], r"^205 +Low Score +3\.8 +80,000 +free #1 Puzzle +2019 +loser +yes$")
-        self.assertRegex(lines[13], r"^403 .* winner +no$")
+        self.assertRegex(lines[3], r"^201 +Toy Winner +4\.7 +5,000,000 +#2 Puzzle +2015 +winner +yes$")
+        self.assertRegex(lines[4], r"^204 +Search Winner +4\.8 +4,000,000 +#3 Puzzle +2017 +winner +yes$")
+        self.assertRegex(lines[9], r"^205 +Low Score +3\.8 +80,000 +search #3 +2019 +loser +yes$")
+        self.assertRegex(lines[10], r"^501 +Free Loser +3\.5 +500 +free #2 Puzzle +2018 +loser +yes$")
+        self.assertRegex(lines[11], r"^202 +Most Rated +4\.6 +9,000,000 +search #1 +2012 +winner +yes$")
+        self.assertRegex(lines[18], r"^307 +Young App +4\.0 +100 +search #10 +2026 +winner +yes$")
+        searches = [url for url in self.net.calls if "itunes.apple.com/search" in url]
+        self.assertEqual(searches, ["https://itunes.apple.com/search?term=match+3&entity=software&country=us&limit=200"])
+        pages = [url for url in self.net.calls if url.startswith("https://apps.apple.com/us/app/")]
+        self.assertEqual(sorted(pages), [f"https://apps.apple.com/us/app/x/id{key}" for key in (ROYAL, "205", "501")])
 
     def test_apps_json_holds_the_shown_apps(self):
         self.find()
         plan = self.plan()
         self.assertEqual((plan["country"], plan["date"], plan["terms"]), ("us", "2026-10-10", ["match 3"]))
         apps = {found["id"]: found for found in plan["apps"]}
-        self.assertEqual(len(apps), 16)
+        self.assertEqual(len(apps), 17)
         self.assertNotIn("203", apps)  # Neither a winner nor a loser.
-        self.assertNotIn("307", apps)  # Too young for a loser.
-        self.assertEqual([key for key, found in apps.items() if found["proposed"]],
-                         [ROYAL, "201", "204", "202", "401", "402", "205", "301", "302", "303", "304"])
+        self.assertEqual(apps["307"]["mark"], "winner")  # Young, so no loser; the search shows it.
+        self.assertEqual([key for key, found in apps.items() if found["proposed"]], list(apps))
         royal = apps[ROYAL]
         self.assertEqual((royal["link"], royal["package"], royal["mark"]), (True, "com.dreamgames.royalmatch", "winner"))
         self.assertEqual(apps["201"]["found_by"], ["similar", "chart"])
         self.assertEqual(apps["202"]["found_by"], ["similar", "search: match 3"])
         self.assertEqual(apps["401"]["chart"], [4, "Puzzle"])
+        self.assertEqual((apps["202"]["search"], apps["202"]["by_search"]), (1, True))
+        self.assertEqual((apps["204"]["search"], apps["204"]["by_search"]), (2, False))  # A chart winner of the set.
+        self.assertEqual((apps["205"]["mark"], apps["501"]["mark"]), ("loser", "loser"))
+
+    def test_a_loser_with_no_written_reviews_is_left_out(self):
+        self.net.unwritten = ["501"]
+        lines = self.find()
+        self.assertEqual(lines[1], "genres: Casual, Puzzle; candidates: 16, 14 winners, 1 losers "
+                                   "(left out: 1 with no written review); set: link, yes or no")
+        rows = [line.split()[0] for line in lines[2:-1]]
+        self.assertIn("205", rows)
+        self.assertNotIn("501", rows)
+        self.assertNotIn("501", [found["id"] for found in self.plan()["apps"]])
+        self.assertEqual(lines[-1], "failed sources: none")
+
+    def test_a_loser_whose_page_cannot_be_read_stays_in(self):
+        self.net.broken = ["/id501"]
+        lines = self.find()
+        self.assertEqual(lines[-1], "failed sources: 1: App Store page of Free Loser (HTTP 500)")
+        self.assertIn("501", [line.split()[0] for line in lines[2:-1]])
+
+    def test_the_losers_with_the_most_ratings_stay(self):
+        with mock.patch.object(genre_research, "LOSERS", 1):
+            lines = self.find()
+        self.assertEqual(lines[1], "genres: Casual, Puzzle; candidates: 16, 14 winners, 1 losers "
+                                   "(left out: 1 beyond the 1 with the most ratings); set: link, yes or no")
+        pages = [url for url in self.net.calls if url.startswith("https://apps.apple.com/us/app/")]
+        self.assertEqual(sorted(pages), [f"https://apps.apple.com/us/app/x/id{key}" for key in (ROYAL, "205")])
+        self.assertNotIn("501", [line.split()[0] for line in lines[2:-1]])
+
+    def test_the_next_loser_takes_the_place_of_one_with_no_written_reviews(self):
+        self.net.unwritten = ["205"]
+        with mock.patch.object(genre_research, "LOSERS", 1):
+            lines = self.find()
+        self.assertEqual(lines[1], "genres: Casual, Puzzle; candidates: 16, 14 winners, 1 losers "
+                                   "(left out: 1 with no written review); set: link, yes or no")
+        rows = [line.split()[0] for line in lines[2:-1]]
+        self.assertIn("501", rows)
+        self.assertNotIn("205", rows)
+
+    def test_at_most_20_pages_of_losers_are_read(self):
+        self.net.unwritten = ["205"]
+        with mock.patch.object(genre_research, "LOSER_PAGES", 1):
+            lines = self.find()
+        self.assertEqual(lines[1], "genres: Casual, Puzzle; candidates: 15, 14 winners, 0 losers "
+                                   "(left out: 1 with no written review, 1 beyond the 3 with the most ratings); "
+                                   "set: link, yes or no")
+        pages = [url for url in self.net.calls if url.startswith("https://apps.apple.com/us/app/")]
+        self.assertEqual(sorted(pages), [f"https://apps.apple.com/us/app/x/id{key}" for key in (ROYAL, "205")])
+
+    def test_a_wide_genre_gives_a_set_of_20_and_30_lines(self):
+        more = {str(key): app(f"Chart {key}", 1_000_000, 4.5, "2016-01-01") for key in range(601, 616)}
+        more.update({str(key): app(f"Search {key}", 10, 4.2, "2023-01-01") for key in range(701, 726)})
+        more.update({"801": app("Loser A", 300, 3.0, "2020-01-01"), "802": app("Loser B", 6, 2.1, "2026-07-10"),
+                     "803": app("No Rating", 0, 0, "2020-01-01"), "804": app("Just 91 Days", 40, 3.0, "2026-07-11")})
+        chart = CHARTS[genre_research.GROSSING, PUZZLE] + [str(key) for key in range(601, 616)]
+        search = SEARCH + [str(key) for key in range(701, 726)] + ["801", "802", "803", "804"]
+        with mock.patch.dict(APPS, more), mock.patch.dict(CHARTS, {(genre_research.GROSSING, PUZZLE): chart}), \
+                mock.patch.object(sys.modules[__name__], "SEARCH", search):
+            lines = self.find()
+        self.assertEqual(lines[1], "genres: Casual, Puzzle; candidates: 60, 56 winners, 3 losers "
+                                   "(left out: 1 beyond the 3 with the most ratings); set: link, yes or no")
+        rows = [line.split() for line in lines[2:-1]]
+        self.assertEqual(len(rows), 30)
+        self.assertEqual([row[0] for row in rows if row[-1] != "no"],
+                         [ROYAL, "201", "204", "401", "402", "403", "404", "601", "602", "603", "604",  # 10 of the chart.
+                          "205", "501", "801",  # The 3 losers with the most ratings, of 4.
+                          "202", "301", "302", "303", "304", "305"])  # From the search, in the store's order.
+        self.assertEqual([row[0] for row in rows[20:]],
+                         ["605", "306", "606", "307", "607", "701", "608", "702", "609", "703"])
+        self.assertTrue(all(row[-1] == "no" for row in rows[20:]))
+        apps = self.plan()["apps"]
+        self.assertEqual([found["id"] for found in apps], [row[0] for row in rows])
+        self.assertEqual(sum(1 for found in apps if found["proposed"]), 20)
+        self.assertRegex(lines[2 + 28], r"^609 +Chart 609 .* #16 Puzzle +2016 +winner +no$")
+        self.assertRegex(lines[2 + 29], r"^703 +Search 703 .* search #13 +2023 +winner +no$")
 
     def test_a_google_play_link_finds_the_app_in_the_app_store(self):
         self.find(links=("https://play.google.com/store/apps/details?id=com.dreamgames.royalmatch",))
