@@ -28,7 +28,7 @@ Draining the `## Discovered` queue needs no goal of its own — that is design d
 
 Read `PLAN.md` and `TODO.md` (both sections) in one turn, then only the relevant `docs/epics/`. The project `CLAUDE.md` is already in your context; do not read it. Search `TODO_DONE.md` only when you need to know how past work was done (global `CLAUDE.md`, Files). Inspect the implementation before changing it.
 
-If the outcome has no concrete acceptance criteria, don't invent them: that is an ambiguity, so hand it to `brainstorming`, the only skill that writes `## Now`.
+If the outcome has no concrete acceptance criteria, don't invent them: that is an ambiguity, so hand it over as in Decisions; only `brainstorming` writes `## Now`.
 
 ## Iteration
 
@@ -53,7 +53,7 @@ Routine choices settled by `PLAN.md`, project `CLAUDE.md`, `## Now`, `docs/epics
 
 Product, architectural, requirement or behavioral choices — including anything that would change existing architecture or contradict a documented decision: stop. Measuring the alternatives does not make such a choice routine. Gather the evidence, then hand the decision over; never pick an option and report it shipped.
 
-To hand it over, invoke `brainstorming` with the blocking question and the evidence, ask its first question, and stop. Once the decision is settled and persisted, resume implementation from where it stopped — a new `/goal` may be needed, since the goal clears when you stop.
+To hand it over, don't invoke `brainstorming`. Append a `[phase N] [design]` entry to `## Discovered`: the blocking question, what I already chose, the numbers no file holds, and the files that hold the rest. Say in the blocked `## Now` item that it waits for that entry. Commit `TODO.md` and stop; ask me to type `/clear`, then `/brainstorming` on that entry. Once the decision is persisted, a new `/goal` resumes the work.
 
 ## Verification
 

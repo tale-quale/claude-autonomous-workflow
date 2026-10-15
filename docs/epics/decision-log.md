@@ -992,8 +992,6 @@ background run (more steps in the skill text, for 2 cents).
 
 ## 2026-10-14 — `/goal` hands a design decision over through the queue
 
-No epic file: a small fix, written in full under D103.
-
 ### D103 — `/goal` queues a blocking design decision and stops; brainstorming runs on it in a new session
 
 **Short:** When a design decision blocks `/goal`, `autonomous-development` does not
@@ -1005,54 +1003,6 @@ the entry. Rejected: brainstorming in the same session (it carries the build's w
 context: about 11 million tokens in MeshBowl, against an estimated 2–3 million in a
 new session); a rule that depends on the session's size (the agent has no reliable
 count of its context, and a session that reaches a decision is usually large).
-
-The owner asked on 2026-10-14 why the last MeshBowl session started brainstorming
-inside the build session, and said it should go to `## Discovered` and a new session.
-The cause was the skill's own rule: "invoke `brainstorming` with the blocking question
-and the evidence, ask its first question, and stop". The owner had picked option 3,
-"a design of the two-model mode", and the agent followed that rule.
-
-Measured from the log of MeshBowl session 16da9ecb: brainstorming began at a context of
-about 433,000 tokens and ended at about 492,000. Its 25 calls sent about 11.1 million
-cached tokens again, wrote about 53,000 new ones and produced about 37,000; that is
-almost a quarter of the session. The Skeptic helper cost about 30,000. A new MeshBowl
-session starts at about 28,000 tokens; with the reads a design needs, an estimated
-80,000–130,000 per call, so 2–3 million for the same 25 calls. The design and its
-review were useful; only their price was too high.
-
-Understanding summary:
-
-- `/goal` no longer starts brainstorming in its own session.
-- Why: the build session is large by then; brainstorming there costs about 4–5 times
-  what a new session costs.
-- For the owner in every project, and for the auto loop.
-- Constraint: the token-cost rule; no new text in every session's start-up text.
-- Success: a `/goal` that hits a design decision leaves a `[design]` entry and stops,
-  and starts no brainstorming.
-- Non-goals: a hard block (D104); a change when the owner types `/brainstorming` by
-  hand; a change to the global `CLAUDE.md`.
-
-Assumptions:
-
-- The rule holds however small the session is. A small session pays a little more for
-  a new start (about 28,000 tokens in MeshBowl); that case is rare.
-- The entry reuses the `[design]` mark. The manual triage skips `[design]` entries; the
-  auto triage takes them, so the auto loop can design a hand-over under its own rules.
-  Before, a blocked build's question reached the owner only in the loop's report.
-- A small fix: no epic file and no `PLAN.md` line. The item belongs to phase 2.
-- Older epics keep their copies of the old skill text; they are history.
-- Checks: text checks on both skill files, and one headless test run, an estimated
-  60,000–150,000 tokens.
-
-Risks:
-
-1. With a text rule only (D104), the model can still start brainstorming on its own in
-   other cases. The test run covers only the `/goal` case.
-2. Evidence that lives only in the chat can get lost; the entry carries it, at a cost
-   that grows with its length. The MeshBowl hand-over text was about 1,200 characters,
-   about 300 tokens, which every `/goal` start reads until the entry is closed.
-3. In the auto loop, the model may decide a light hand-over without the owner; this
-   follows the loop's rules (D63).
 
 ### D104 — A text rule only; the model may still start `brainstorming` itself
 

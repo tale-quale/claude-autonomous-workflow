@@ -882,3 +882,34 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** `python skills/genre-research/test_genre_research.py` passes, and
   `genre_research.py` holds no `750`. No real run and no headless run.
 
+- [x] [phase 2] `/goal` hands a blocking design decision over through the queue, not by
+  starting brainstorming in its own session (D103, D104).
+  1. `skills/autonomous-development/SKILL.md`, Decisions: replace the sentence "To hand
+     it over, invoke `brainstorming` … since the goal clears when you stop." with the
+     rule of D103: don't invoke `brainstorming`; append a `[phase N] [design]` entry to
+     `## Discovered` with the blocking question, what the owner already chose, the
+     numbers no file holds, and the files that hold the rest; say in the blocked
+     `## Now` item that it waits for that entry; commit `TODO.md`; stop, and ask the
+     owner to type `/clear`, then `/brainstorming` on that entry. A new `/goal` resumes
+     the work once the decision is persisted. In Start, "hand it to `brainstorming`"
+     points to this hand-over.
+  2. `skills/brainstorming/SKILL.md`, Entry points: drop "when `autonomous-development`
+     hands over a decision that blocked implementation"; a hand-over is now a
+     `## Discovered` entry. On a hand-over entry, start from its question and read only
+     the files it names; don't re-derive the evidence.
+  3. Nothing else changes: not the global `CLAUDE.md`, not the brainstorming
+     frontmatter (D104), not older epics. Both skill texts together grow by at most
+     about 50 words.
+  4. Text checks: `grep -c "ask its first question" skills/autonomous-development/SKILL.md`
+     — 0; `grep -c "hands over a decision" skills/brainstorming/SKILL.md` — 0;
+     `grep -c "\[design\]" skills/autonomous-development/SKILL.md` — at least 1.
+  5. One headless test run, an estimated 60,000–150,000 tokens, from PowerShell: a new
+     scratch git folder outside this repo, with a `PLAN.md` outcome and a `## Now` item
+     that needs a design choice no file settles. The prompt is the goal condition text
+     of `autonomous-development`, as `auto_loop.py` uses it for a build. It passes when
+     the session log holds no `Skill` call for `brainstorming`; `TODO.md` gains one
+     `[design]` entry with the question and its files; the blocked item names that
+     entry; and the reply ends with `AWAITING USER DECISION` and asks for `/clear`, then
+     `/brainstorming`. A run that hits the session limit counts as failed. Record its
+     tokens in `CHANGELOG.md`.
+

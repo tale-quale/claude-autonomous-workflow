@@ -11,9 +11,9 @@ Reading code, running it and taking measurements are allowed. Changing product b
 
 ## Entry points
 
-This skill runs when the user invokes it, when `autonomous-development` hands over a decision that blocked implementation, or on a single `TODO.md ## Discovered` entry — a bare fact with no proposed solution, treated as a fresh idea.
+This skill runs when the user invokes it, or on a single `TODO.md ## Discovered` entry — a bare fact with no proposed solution, treated as a fresh idea.
 
-On a handover, start from the question and evidence supplied; don't re-derive them.
+A hand-over from `autonomous-development` is such an entry, with the question that blocked a `## Now` item. Start from its question and read only the files it names; don't re-derive the evidence.
 
 A session opening up a whole project, or a whole phase, legitimately covers many outcomes at once. Queue entries are the opposite: one per discussion, never several at a time, worked earliest phase first when the user asks you to go through them. A triage is the one exception: see "Queue triage".
 

@@ -2,37 +2,6 @@
 
 ## Now
 
-- [ ] [phase 2] `/goal` hands a blocking design decision over through the queue, not by
-  starting brainstorming in its own session (D103, D104).
-  1. `skills/autonomous-development/SKILL.md`, Decisions: replace the sentence "To hand
-     it over, invoke `brainstorming` … since the goal clears when you stop." with the
-     rule of D103: don't invoke `brainstorming`; append a `[phase N] [design]` entry to
-     `## Discovered` with the blocking question, what the owner already chose, the
-     numbers no file holds, and the files that hold the rest; say in the blocked
-     `## Now` item that it waits for that entry; commit `TODO.md`; stop, and ask the
-     owner to type `/clear`, then `/brainstorming` on that entry. A new `/goal` resumes
-     the work once the decision is persisted. In Start, "hand it to `brainstorming`"
-     points to this hand-over.
-  2. `skills/brainstorming/SKILL.md`, Entry points: drop "when `autonomous-development`
-     hands over a decision that blocked implementation"; a hand-over is now a
-     `## Discovered` entry. On a hand-over entry, start from its question and read only
-     the files it names; don't re-derive the evidence.
-  3. Nothing else changes: not the global `CLAUDE.md`, not the brainstorming
-     frontmatter (D104), not older epics. Both skill texts together grow by at most
-     about 50 words.
-  4. Text checks: `grep -c "ask its first question" skills/autonomous-development/SKILL.md`
-     — 0; `grep -c "hands over a decision" skills/brainstorming/SKILL.md` — 0;
-     `grep -c "\[design\]" skills/autonomous-development/SKILL.md` — at least 1.
-  5. One headless test run, an estimated 60,000–150,000 tokens, from PowerShell: a new
-     scratch git folder outside this repo, with a `PLAN.md` outcome and a `## Now` item
-     that needs a design choice no file settles. The prompt is the goal condition text
-     of `autonomous-development`, as `auto_loop.py` uses it for a build. It passes when
-     the session log holds no `Skill` call for `brainstorming`; `TODO.md` gains one
-     `[design]` entry with the question and its files; the blocked item names that
-     entry; and the reply ends with `AWAITING USER DECISION` and asks for `/clear`, then
-     `/brainstorming`. A run that hits the session limit counts as failed. Record its
-     tokens in `CHANGELOG.md`.
-
 ## Discovered
 
 - [phase 2] A long `/goal` session that waits more than an hour for the owner writes its
@@ -51,3 +20,9 @@
 - [phase 6] [design] 2 of the 6 search winners of the test set are tiny apps with a first
   search place: 27 and 824 ratings, 29 and 93 reviews. The winner group counts them
   like the chart apps. Seen in the second real run, 2026-10-11.
+- [phase 2] In the hand-over test run, the line above `AWAITING USER DECISION` was the
+  design question itself ("Should a deleted note be gone for good…?"), placed after the
+  request to type `/clear`, then `/brainstorming`. The reply also gave two options and a
+  pick. The owner can answer it inside the build session. The Stop section says "Put the
+  question or the choice last" — skills/autonomous-development/SKILL.md:70. Scratch
+  session af035000, 2026-10-14.

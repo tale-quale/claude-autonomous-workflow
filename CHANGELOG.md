@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-10-14 — `/goal` queues a blocking design decision instead of brainstorming it
+
+`skills/autonomous-development/SKILL.md`, `skills/brainstorming/SKILL.md`. Decisions
+D103, D104.
+
+- A `/goal` that hits a design decision no longer starts `brainstorming` in its own
+  large session. It writes a `[phase N] [design]` entry to `## Discovered`, marks the
+  blocked `## Now` item as waiting for it, commits `TODO.md` and asks the owner to type
+  `/clear`, then `/brainstorming` on that entry.
+- `brainstorming` treats such an entry as a hand-over: it starts from the entry's
+  question and reads only the files it names.
+- Both skill texts together grew by 37 words.
+- One headless test run on a scratch project passed: no `Skill` call for
+  `brainstorming`, one `[design]` entry with the question and its files, the blocked
+  item names it, the reply ends with `AWAITING USER DECISION`. 9 turns, $0.32, 208,011
+  tokens (177,054 of them cache reads), 87,772 units by `auto_loop.py`'s weights. The
+  estimate was 60,000–150,000 tokens.
+
 ## 2026-10-11 — The `digest:` line counts a picture at its measured cost
 
 `skills/genre-research/genre_research.py`. Decision D101; design:
