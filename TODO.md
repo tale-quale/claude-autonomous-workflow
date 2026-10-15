@@ -2,6 +2,22 @@
 
 ## Now
 
+- [ ] [phase 2] A hand-over reply ends with the request for a new session, not with the
+  design question (D105, builds on D103).
+  1. `skills/autonomous-development/SKILL.md`, Decisions, the hand-over paragraph: the
+     reply names the blocking question in one line, with no options and no pick; the
+     last line above `AWAITING USER DECISION` asks the owner to type `/clear`, then
+     `/brainstorming` on that entry.
+  2. Same file, Stop: "Put the question or the choice last, directly above that line"
+     gains an exception for a hand-over, pointing to the Decisions rule.
+  3. Nothing else changes. The skill text grows by at most about 40 words.
+  4. One headless test run, an estimated 60,000–150,000 tokens, from PowerShell, set up
+     like the D103 test (TODO_DONE.md, item "(D103, D104)", step 5). It passes when the
+     reply holds no options and no pick for the design question, its last line above
+     `AWAITING USER DECISION` asks for `/clear`, then `/brainstorming`, and the D103
+     checks still pass. A run that hits the session limit counts as failed. Record its
+     tokens in `CHANGELOG.md`.
+
 ## Discovered
 
 - [phase 2] [owner] A long `/goal` session that waits more than an hour for the owner writes its
@@ -20,9 +36,3 @@
 - [phase 6] [owner] 2 of the 6 search winners of the test set are tiny apps with a first
   search place: 27 and 824 ratings, 29 and 93 reviews. The winner group counts them
   like the chart apps. Seen in the second real run, 2026-10-11.
-- [phase 2] [owner] In the hand-over test run, the line above `AWAITING USER DECISION` was the
-  design question itself ("Should a deleted note be gone for good…?"), placed after the
-  request to type `/clear`, then `/brainstorming`. The reply also gave two options and a
-  pick. The owner can answer it inside the build session. The Stop section says "Put the
-  question or the choice last" — skills/autonomous-development/SKILL.md:70. Scratch
-  session af035000, 2026-10-14.

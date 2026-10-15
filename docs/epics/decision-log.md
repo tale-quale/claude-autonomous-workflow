@@ -1011,3 +1011,16 @@ brainstorming skill keeps its model invocation, so "let's design X" without the 
 command still starts it. Rejected: `disable-model-invocation: true` on `brainstorming`
 (a hard block; it would also take the skill's description out of every session's
 start-up text, but "let's design X" would no longer start the skill).
+
+## 2026-10-15 — A hand-over reply ends with the request for a new session
+
+### D105 — A hand-over reply names the question in one line; the request for `/clear` comes last
+
+**Short:** When `/goal` hands a design decision over (D103), the reply names the
+question in one line, with no options and no pick. The last line above
+`AWAITING USER DECISION` asks the owner to type `/clear`, then `/brainstorming` on the
+entry. The Stop rule "put the question or the choice last" yields to this. Reason: in
+the hand-over test run (scratch session af035000, 2026-10-14) the reply ended with the
+design question, two options and a pick, so the owner could answer inside the build
+session, the costly path D103 rejected. Rejected: drop the entry (the owner would
+sometimes answer in the wrong session).
