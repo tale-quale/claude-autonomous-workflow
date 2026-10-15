@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-10-15 — A hand-over reply ends with the request for a new session
+
+`skills/autonomous-development/SKILL.md`. Decision D105, builds on D103.
+
+- When `/goal` hands a design decision over, the reply names the question in one line,
+  with no options and no pick. Its last line above `AWAITING USER DECISION` asks the
+  owner to type `/clear`, then `/brainstorming` on the entry.
+- The Stop rule "put the question or the choice last" now points to this rule for a
+  hand-over.
+- The skill text grew by 28 words.
+- One headless test run on a new scratch project, set up like the D103 test, passed:
+  the reply holds no options and no pick, its last line above
+  `AWAITING USER DECISION` asks for `/clear`, then `/brainstorming`; no `Skill` call
+  for `brainstorming`; one `[design]` entry with the question and its files; the
+  blocked item names it. 13 turns, $0.21, 187,249 tokens (169,522 of them cache
+  reads), 60,498 units by `auto_loop.py`'s weights. The estimate was
+  60,000–150,000 tokens.
+
 ## 2026-10-14 — `/goal` queues a blocking design decision instead of brainstorming it
 
 `skills/autonomous-development/SKILL.md`, `skills/brainstorming/SKILL.md`. Decisions

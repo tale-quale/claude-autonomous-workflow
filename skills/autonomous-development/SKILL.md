@@ -53,7 +53,7 @@ Routine choices settled by `PLAN.md`, project `CLAUDE.md`, `## Now`, `docs/epics
 
 Product, architectural, requirement or behavioral choices — including anything that would change existing architecture or contradict a documented decision: stop. Measuring the alternatives does not make such a choice routine. Gather the evidence, then hand the decision over; never pick an option and report it shipped.
 
-To hand it over, don't invoke `brainstorming`. Append a `[phase N] [design]` entry to `## Discovered`: the blocking question, what I already chose, the numbers no file holds, and the files that hold the rest. Say in the blocked `## Now` item that it waits for that entry. Commit `TODO.md` and stop; ask me to type `/clear`, then `/brainstorming` on that entry. Once the decision is persisted, a new `/goal` resumes the work.
+To hand it over, don't invoke `brainstorming`. Append a `[phase N] [design]` entry to `## Discovered`: the blocking question, what I already chose, the numbers no file holds, and the files that hold the rest. Say in the blocked `## Now` item that it waits for that entry. Commit `TODO.md` and stop. The reply names the blocking question in one line, with no options and no pick. Its last line above `AWAITING USER DECISION` asks me to type `/clear`, then `/brainstorming` on that entry. Once the decision is persisted, a new `/goal` resumes the work.
 
 ## Verification
 
@@ -67,7 +67,7 @@ On repeated failure, stop changing code blindly: inspect the evidence and decide
 
 Report in plain language (global `CLAUDE.md`): what now works differently, what it cost, what's left, and each commit by its short hash. Keep the evidence to what backs those claims; the rest stays in the files unless I ask. Always state whether `TODO.md ## Discovered` is empty — a goal evaluator reads only what you surface in the transcript, never the files.
 
-Every stop that waits on the user ends with the `AWAITING USER DECISION` line (global `CLAUDE.md`). Put the question or the choice last, directly above that line.
+Every stop that waits on the user ends with the `AWAITING USER DECISION` line (global `CLAUDE.md`). Put the question or the choice last, directly above that line; a hand-over ends as Decisions says.
 
 ## Discovered queue
 
