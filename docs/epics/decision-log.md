@@ -1024,3 +1024,76 @@ the hand-over test run (scratch session af035000, 2026-10-14) the reply ended wi
 design question, two options and a pick, so the owner could answer inside the build
 session, the costly path D103 rejected. Rejected: drop the entry (the owner would
 sometimes answer in the wrong session).
+
+## 2026-10-19 — The skill finder reads skills one folder deeper
+
+Design: `docs/epics/skill-finder-nested.md`.
+
+**Understanding summary**
+
+- The `find-skill` search reaches the skills that sit one folder deeper in the
+  library.
+- Why: 104 such skills in 11 group folders were never found; 13 of them sit in 3
+  groups that have no main skill.
+- For the owner, through `/find-skill`, and for the skill choice in brainstorming.
+- Constraints: a search prints at most 8 lines; no model reads the list; only the
+  owner starts the keyword run.
+- Success: a search on a sub-skill's topic lists the sub-skill or its router; a copy
+  gives the project a skill that Claude Code lists.
+- Not part of it: `skill_update.py`, folders two levels deep, model keywords for
+  sub-skills, a guard against a copy's name clash.
+
+**Assumptions**
+
+- One level deeper only; the 9 claude.ai skills in `synced/` stay out.
+- Claude Code lists a project skill only from a folder directly in `.claude/skills/`
+  (not tested).
+- A sub-skill's folder name counts like a keyword, its description like a description.
+- Only a skill's own description keeps its keywords and goes to the keyword run.
+- The work item does not wait for the owner's keyword run.
+- The design has its own short epic file, with pointers from `skill-finder.md`.
+- Tests run on a temporary library; the real library gets only searches.
+
+### D106 — A router's sub-skills fold into the router; a group without a main skill lists its sub-skills
+
+**Short:** A router — a group folder with its own `SKILL.md` — gets its sub-skills'
+folder names and descriptions as search words; a sub-skill gets no line and no
+keywords, and a copy takes the whole router folder. A sub-skill of a group without its
+own `SKILL.md` gets its own line, named `<group>/<sub>`. Only one folder level deeper
+is read. The owner's idea; it replaced option 1, which the owner had picked first.
+Rejected: every sub-skill on its own line (one group took 4 of 8 places in 2 of 6
+searches; a keyword run for 104 skills, about 35,000–45,000 tokens); model keywords
+for the routers' sub-skills (a keyword run for 91 skills, while names and descriptions
+already hold the words); lines only for the 13 skills with the routers unchanged (a
+router's description does not name its sub-skills); any depth (only `synced/` lies
+deeper, and every session loads it).
+
+### D107 — A copied `<group>/<sub>` skill goes to `.claude/skills/<sub>/`
+
+**Short:** `find-skill` copies a `<group>/<sub>` skill to the project's
+`.claude/skills/<sub>/`, the last part of the name, which equals the skill's `name:`.
+Rejected: `.claude/skills/<group>/<sub>/` (Claude Code lists only folders directly in
+`.claude/skills/`, assumed); copying the whole group (it has no main skill, so Claude
+Code would list nothing).
+
+### D108 — A router's result line names the sub-skills that matched
+
+**Short:** A router's result line ends with ` [sub-skills: …]`: at most 3 sub-skills
+that a query word matched, most query words first. It adds about 5–15 tokens to such a
+line; a router entered the list in 10 of 50 broad searches. From the review (D109),
+objection 1. Rejected: the line unchanged (the agent cannot see why the router is
+listed, e.g. `super-code`, whose description names no language, for "elixir phoenix
+liveview").
+
+### D109 — The review of the nested skills: REVISE, twelve objections
+
+**Short:** After a Skeptic review (30,741 tokens) the design names: words split and
+points count as today, at most once per place; only a router's own description keeps
+its keywords and goes to the keyword run; `LINE_FORMAT` stays; the fingerprint uses
+`st_mtime_ns`, as today; an empty or odd sub-skill line is defined; the real-library
+checks start with a baseline search, and a failed check stops the item; Risk 1 rests on
+50 more searches; the keyword-run estimates follow the run of 2026-10-09; a router's
+line names its matched sub-skills (D108). Rejected: a copied sub-skill that needs its
+group's files (none of the 104 links outside its folder, and the 3 groups hold only
+their sub-skill folders); a check that a sub-skill's `name:` equals its folder name
+(top-level copies have none, and no such case exists).

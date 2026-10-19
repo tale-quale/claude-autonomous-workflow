@@ -2,17 +2,34 @@
 
 ## Now
 
+- [ ] [phase 1] The skill finder reads skills one folder deeper — D106–D109 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/skill-finder-nested.md`. Build
+  exactly what it says; every choice is made there.
+  1. Before any change, run `python skills/find-skill/skill_index.py search libreoffice
+     calc spreadsheet ods` and note the count of its last line; no last line counts as
+     0.
+  2. In `skills/find-skill/skill_index.py`: the list, the list file, the fingerprint,
+     the search with the matched sub-skills, and `parse_answer`, as the design says.
+     Update the docstring at the top of the file. Change nothing in the keyword prompt
+     text or the batch sizes.
+  3. In `skills/find-skill/test_skill_index.py`: the tests of "Testing". No test calls
+     a model.
+  4. In `skills/find-skill/SKILL.md`, "After a match": the copy sentence gets the clause
+     for a name with a `/`, as the design says. Change nothing else in the skill.
+  5. Run the real-library checks of "Testing". Never start the keyword run: it is the
+     owner's.
+  6. Write the `CHANGELOG.md` entry.
+  **Done when:** `python skills/find-skill/test_skill_index.py`,
+  `python skills/find-skill/test_skill_update.py` and `python test_link.py` pass; the
+  real-library checks pass; `skill_update.py` is unchanged. A failed real-library
+  check stops the item with the search output.
+
 ## Discovered
 
 - [phase 2] [owner] A long `/goal` session that waits more than an hour for the owner writes its
   whole context to the cache again on the next turn. MeshBowl session 16da9ecb,
   2026-10-14: about 390,000 tokens at 16:55 and 409,000 at 21:29, after gaps of 2 and
   4.5 hours, with a context of about 408,000. Measured from the session log.
-- [phase 1] [owner] `skill_index.py` lists only folders that hold a `SKILL.md` directly, so a
-  skill one level deeper is never found by a search — skill_index.py:67. In the
-  library 20 `SKILL.md` files sit deeper: 10 in `game-development/`, 5 in
-  `libreoffice/`, 4 in `security/`, 1 in `app-builder/`. The collection's release
-  v19.1.0 holds 105 such files. Measured 2026-10-08.
 - [phase 5] [owner] After a run with `failed` folders, `UPSTREAM.json` holds the new release,
   so the next run prints `up to date` and does not try those folders again before
   the collection's next release — skill_update.py, `update()`. Read from the code

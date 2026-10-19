@@ -41,7 +41,8 @@ it.
   check first, so the list is never stale when used. Nothing runs in the background.
 - **A rebuild keeps keywords.** A skill whose name and description are unchanged
   keeps its keywords. A new skill, or one whose description changed, gets ` ()`.
-- Folders without a `SKILL.md` and loose files are skipped.
+- Loose files are skipped. Skills one folder deeper — a folder without a `SKILL.md`,
+  and the sub-skills of a router: `docs/epics/skill-finder-nested.md` (D106).
 - If the library folder is missing, the script says so and exits with an error; the
   finder reports it in one line and the work goes on without a skill.
 
@@ -134,6 +135,8 @@ every time stays without keywords and is found by its name and description.
 - Each result line is `<name>: <description>`. When the description is longer than
   300 characters, the line is only `<name>` (104 of 929 skills on 2026-10-03).
 - No match prints `none`.
+- A router's line can end with the sub-skills that matched (D108):
+  `docs/epics/skill-finder-nested.md`.
 
 The agent's steps, in the skill:
 
