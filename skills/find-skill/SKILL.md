@@ -31,6 +31,6 @@ Only for `/find-skill --update`, or when the owner asks, run `python "<this skil
 
 Read the chosen skill's `SKILL.md` in `~/.claude/skills-archive/<name>/` and follow it now. Then:
 
-- **Normal session:** ask once: "Copy `<name>` into this project?" On yes, copy the whole folder to `.claude/skills/<name>/` and record the choice in `docs/epics/decision-log.md` if the project has one. Don't commit.
+- **Normal session:** ask once: "Copy `<name>` into this project?" On yes, copy the whole folder to `.claude/skills/<name>/`, for a name with a `/` to `.claude/skills/<last part>/` (`libreoffice/calc` → `.claude/skills/calc/`), and record the choice in `docs/epics/decision-log.md` if the project has one. Don't commit.
 - **`/brainstorming`:** the copy becomes a `## Now` item, as in "Choosing project skills".
 - **`/goal`:** don't ask. Append to `## Discovered`: "used library skill `<name>` for `<task>`; the project does not have it."

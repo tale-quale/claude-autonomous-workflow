@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-10-23 — The skill finder reads skills one folder deeper
+
+`skills/find-skill/skill_index.py`, `skills/find-skill/SKILL.md`. Decisions D106–D110,
+design `docs/epics/skill-finder-nested.md`.
+
+- A router's sub-skills fold into the router: their folder names and descriptions
+  become its search words, and its result line names up to 3 matched sub-skills, e.g.
+  `design-it … [sub-skills: glassmorphism, frutiger-aero]`.
+- A group without a main skill lists each sub-skill as `<group>/<sub>`, e.g.
+  `libreoffice/calc`. A search now finds these 13 skills; before, it found none. A
+  copy of such a skill goes to `.claude/skills/<sub>/`.
+- D110: a description loses its quotes first, then its words are joined with single
+  spaces. The 11 skills whose closing quote follows a blank line, e.g. `bash-pro`, no
+  longer lose their keywords on a rebuild.
+- `INDEX.txt` restored from `INDEX.before-nested.txt`. The real-library checks
+  passed: `libreoffice/calc` first, `design-it` 2nd with `glassmorphism`,
+  `sendblue/sendblue-api` 1st, `game-development` 1st with no sub-skill line. 13
+  skills now lack keywords, up from 0: exactly the 13 `<group>/<sub>` skills. The
+  owner's keyword run fills them, about 8,000 tokens (an estimate).
+
 ## 2026-10-15 — A hand-over reply ends with the request for a new session
 
 `skills/autonomous-development/SKILL.md`. Decision D105, builds on D103.

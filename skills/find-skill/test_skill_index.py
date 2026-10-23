@@ -1,4 +1,5 @@
-"""Tests for skill_index.py, one per case in docs/epics/skill-finder.md, "Testing".
+"""Tests for skill_index.py, one per case in docs/epics/skill-finder.md and
+docs/epics/skill-finder-nested.md, "Testing".
 
     python test_skill_index.py
 
@@ -7,6 +8,7 @@ touched, and the model call is replaced: no test calls a model.
 """
 
 import contextlib
+import hashlib
 import io
 import json
 import os
@@ -159,8 +161,8 @@ class ListTest(LibraryTest):
         self.assertIn("gamma: Gamma things (all of them) ()", self.lines())
         self.assertIn("omega: Omega (the last one) (final, end)", self.lines())
         by_name = {entry.name: entry for entry in self.entries()}
-        self.assertEqual(by_name["gamma"], ("gamma", "Gamma things (all of them)", ()))
-        self.assertEqual(by_name["omega"], ("omega", "Omega (the last one)", ("final", "end")))
+        self.assertEqual(by_name["gamma"], ("gamma", "Gamma things (all of them)", (), ()))
+        self.assertEqual(by_name["omega"], ("omega", "Omega (the last one)", ("final", "end"), ()))
 
     def test_list_of_the_first_build_is_rebuilt(self):
         self.lines()
@@ -194,6 +196,14 @@ class KeywordsTest(LibraryTest):
         self.set_keywords("beta", ["second", "two"])
         self.edit("beta", "Beta things.", "Beta, edited.")
         self.assertEqual(self.lines()[1:], ["alpha: Alpha things. (first, one)", "beta: Beta, edited. ()"])
+
+    def test_quote_after_a_blank_line_keeps_keywords_after_a_rebuild(self):
+        add_skill(self.library, "gamma", "'Defensive Bash scripting\n\n  for production.\n\n  '")
+        self.set_keywords("gamma", ["shell", "sh"])
+        os.utime(self.library / "alpha" / "SKILL.md", (OLD, OLD))  # the fingerprint differs
+        by_name = {entry.name: entry for entry in self.entries()}
+        self.assertEqual(by_name["gamma"].description, "Defensive Bash scripting for production.")
+        self.assertEqual(by_name["gamma"].keywords, ("shell", "sh"))
 
     def test_keywords_fills_only_empty_skills(self):
         self.set_keywords("alpha", ["kept"])
@@ -518,6 +528,199 @@ class SearchTest(LibraryTest):
         skill_index.ask_model = lambda prompt: self.fail("a search called the model")
         self.search("telegram")
         self.assertEqual(self.entries()[1].keywords, ())
+
+
+class NestedListTest(LibraryTest):
+    """docs/epics/skill-finder-nested.md: skills one folder deeper (D106)."""
+
+    assertRebuilt = ListTest.assertRebuilt
+
+    def add_router(self, name="router", subs=(("sub", "Sub things."),)):
+        router = add_skill(self.library, name, "Routes.")
+        for sub, text in subs:
+            add_skill(router, sub, text)
+        return router
+
+    def test_group_without_skill_md_lists_its_sub_skills(self):
+        group = self.library / "libreoffice"
+        add_skill(group, "calc", "Spreadsheets.")
+        add_skill(group, "base", "Databases.")
+        (group / "notes").mkdir()
+        (group / "notes" / "notes.md").write_text("notes\n")
+        (group / "README.md").write_text("readme\n")
+        self.assertEqual(self.lines()[1:], [
+            "alpha: Alpha things. ()", "beta: Beta things. ()",
+            "libreoffice/base: Databases. ()", "libreoffice/calc: Spreadsheets. ()",
+        ])
+        self.assertEqual([entry.name for entry in self.entries()],
+                         ["alpha", "beta", "libreoffice/base", "libreoffice/calc"])
+
+    def test_router_is_listed_once_with_its_sub_skills_under_it(self):
+        router = self.add_router(subs=(("b-sub", "Second."), ("a-sub", "First.")))
+        (router / "references").mkdir()
+        (router / "references" / "notes.md").write_text("notes\n")
+        self.assertEqual(self.lines()[1:], [
+            "alpha: Alpha things. ()", "beta: Beta things. ()",
+            "router: Routes. ()", "  a-sub: First.", "  b-sub: Second.",
+        ])
+        entries = self.entries()  # read back from the list file
+        self.assertEqual([entry.name for entry in entries], ["alpha", "beta", "router"])
+        self.assertEqual(entries[2].subs, (("a-sub", "First."), ("b-sub", "Second.")))
+
+    def test_sub_skill_lines_read_back_unchanged(self):
+        self.add_router(subs=(("empty", ""), ("paren", "Sub things (all of them)")))
+        self.assertIn("  empty: ", self.lines())
+        self.assertIn("  paren: Sub things (all of them)", self.lines())
+        router = self.entries()[2]
+        self.assertEqual(router, ("router", "Routes.", (), (("empty", ""), ("paren", "Sub things (all of them)"))))
+
+    def test_indented_first_line_is_skipped(self):
+        stamp = self.lines()[0]
+        self.index.write_text(stamp + "\n  stray: Stray.\nalpha: Alpha things. ()\n", encoding="utf-8")
+        self.assertEqual(skill_index.read_index(self.index)[1], [("alpha", "Alpha things.", (), ())])
+
+    def test_skill_md_two_folders_deep_is_not_read(self):
+        router = self.add_router()
+        deep_under_router = add_skill(router / "sub", "deeper", "Too deep.")
+        deep_under_group = add_skill(self.library / "group" / "inner", "deep", "Too deep.")
+        self.assertEqual(self.lines()[1:], [
+            "alpha: Alpha things. ()", "beta: Beta things. ()", "router: Routes. ()", "  sub: Sub things.",
+        ])
+        before = self.lines()[0]
+        for folder in (deep_under_router, deep_under_group):
+            (folder / "SKILL.md").write_text("---\ndescription: Edited, and longer.\n---\n")
+        self.assertEqual(self.lines()[0], before)
+
+    def test_editing_a_sub_skill_rebuilds_and_the_router_keeps_its_keywords(self):
+        router = self.add_router()
+        self.set_keywords("router", ["r1", "r2"])
+        lines = self.assertRebuilt(lambda: self.edit("router/sub", "Sub things.", "Sub things, edited."))
+        self.assertEqual(lines[2:], ["router: Routes. (r1, r2)", "  sub: Sub things, edited."])
+        lines = self.assertRebuilt(lambda: add_skill(router, "added", "Added."))
+        self.assertEqual(lines[2:], ["router: Routes. (r1, r2)", "  added: Added.", "  sub: Sub things, edited."])
+        lines = self.assertRebuilt(lambda: shutil.rmtree(router / "sub"))
+        self.assertEqual(lines[2:], ["router: Routes. (r1, r2)", "  added: Added."])
+
+    def test_editing_a_group_skill_rebuilds(self):
+        add_skill(self.library / "group", "member", "A member.")
+        lines = self.assertRebuilt(lambda: self.edit("group/member", "A member.", "A member, edited."))
+        self.assertIn("group/member: A member, edited. ()", lines)
+
+    def test_first_build_after_the_change_keeps_keywords_of_unchanged_skills(self):
+        self.add_router()
+        add_skill(self.library / "group", "member", "A member.")
+        old_list = "alpha: Alpha things. (a1, a2)\nbeta: Beta, before. (b1)\nrouter: Routes. (r1, r2)\n"
+        self.index.write_text(skill_index.FINGERPRINT_PREFIX + "0" * 64 + "\n" + old_list, encoding="utf-8")
+        self.assertEqual(self.lines()[1:], [
+            "alpha: Alpha things. (a1, a2)", "beta: Beta things. ()", "group/member: A member. ()",
+            "router: Routes. (r1, r2)", "  sub: Sub things.",
+        ])
+
+    def test_library_without_nested_skills_keeps_the_fingerprint_of_before(self):
+        (self.library / "alpha" / "references").mkdir()
+        digest = hashlib.sha256(skill_index.LINE_FORMAT.encode("utf-8"))
+        for name in ("alpha", "beta"):
+            info = (self.library / name / "SKILL.md").stat()
+            digest.update(f"{name}\0{info.st_size}\0{info.st_mtime_ns}\n".encode("utf-8"))
+        self.assertEqual(self.lines()[0], skill_index.FINGERPRINT_PREFIX + digest.hexdigest())
+
+
+class NestedKeywordsTest(LibraryTest):
+    fill = KeywordsTest.fill
+
+    def asked(self, prompt):
+        return prompt.split("as `<skill name>: <description>`:\n\n")[1].splitlines()
+
+    def test_keyword_line_of_a_group_skill_is_accepted_and_an_unknown_one_named(self):
+        add_skill(self.library / "libreoffice", "calc", "Spreadsheets.")
+        still_empty, prompts, printed = self.fill(["\n".join([
+            answer_line("alpha", keywords("a")), answer_line("beta", keywords("b")),
+            answer_line("libreoffice/calc", keywords("c")), answer_line("libreoffice/writer", keywords("w")),
+        ])])
+        self.assertEqual(still_empty, [])
+        self.assertIn("libreoffice/calc: Spreadsheets.", self.asked(prompts[0]))
+        self.assertIn(f"libreoffice/calc: Spreadsheets. ({', '.join(keywords('c'))})", self.lines())
+        self.assertIn("  refused, not in the batch: libreoffice/writer", printed)
+
+    def test_router_prompt_line_holds_only_its_own_description(self):
+        router = add_skill(self.library, "router", "Routes.")
+        add_skill(router, "sub", "Sub things.")
+        still_empty, prompts, _ = self.fill(["\n".join(
+            answer_line(name, keywords(name[0])) for name in ("alpha", "beta", "router"))])
+        self.assertEqual(still_empty, [])
+        self.assertEqual(self.asked(prompts[0]), ["alpha: Alpha things.", "beta: Beta things.", "router: Routes."])
+        self.assertEqual(self.lines()[-2:], [f"router: Routes. ({', '.join(keywords('r'))})", "  sub: Sub things."])
+
+
+class NestedSearchTest(LibraryTest):
+    search = SearchTest.search
+    names = SearchTest.names
+
+    def setUp(self):
+        super().setUp()
+        shutil.rmtree(self.library)
+
+    def add(self, name, text, words=keywords("k"), subs=()):
+        """A skill with keywords; `name` may be `<group>/<sub>`. `subs` make it a router."""
+        add_skill(self.library, name, text)
+        for sub, sub_text in subs:
+            add_skill(self.library / name, sub, sub_text)
+        self.set_keywords(name, words)
+
+    def test_sub_skill_folder_name_gives_the_router_2_points(self):
+        self.add("aaa", "Panels.", ("glassmorphism",))
+        self.add("zzz", "Panels.", ("glassmorphism",))
+        self.add("mmm", "Routes.", subs=(("glassmorphism", "Panels."),))
+        self.assertEqual(self.names("glassmorphism"), ["aaa", "mmm", "zzz"])
+
+    def test_sub_skill_description_gives_the_router_1_point(self):
+        self.add("aaa", "Glassmorphism panels.")
+        self.add("zzz", "Glassmorphism panels.")
+        self.add("mmm", "Routes.", subs=(("panels", "Glassmorphism look."),))
+        self.assertEqual(self.names("glassmorphism"), ["aaa", "mmm", "zzz"])
+
+    def test_router_keyword_and_sub_skill_folder_name_give_2_points_not_4(self):
+        self.add("aaa", "Panels.", ("glassmorphism",))
+        self.add("zzz", "Panels.", ("glassmorphism",))
+        self.add("mmm", "Routes.", ("glassmorphism",), subs=(("glassmorphism", "Panels."),))
+        self.assertEqual(self.names("glassmorphism"), ["aaa", "mmm", "zzz"])
+
+    def test_group_skill_is_found_by_its_group_word_and_its_sub_words(self):
+        self.add("aaa", "Other.", ("sendblue", "iam", "security"))
+        self.add("sendblue/sendblue-api", "Texts over iMessage.")
+        self.add("security/aws-iam-best-practices", "Policies.")
+        self.assertEqual(self.names("sendblue"), ["sendblue/sendblue-api", "aaa"])  # 3 points beat 2
+        self.assertEqual(self.names("api"), ["sendblue/sendblue-api"])
+        self.assertEqual(self.names("security"), ["security/aws-iam-best-practices", "aaa"])
+        self.assertEqual(self.names("iam"), ["security/aws-iam-best-practices", "aaa"])
+        self.assertEqual(self.names("practices"), ["security/aws-iam-best-practices"])
+
+    def test_router_line_names_at_most_3_matched_sub_skills_best_first(self):
+        self.add("router", "Routes.", subs=(
+            ("glass", "Panels."),  # 1 query word, 2 points
+            ("glass-two", "Frosted panels."),  # 2 query words, 3 points
+            ("frosted-x", "Glass panels."),  # 2 query words, 3 points
+            ("frosted-glass", "Panels."),  # 2 query words, 4 points
+            ("aaa", "Frosted glass with blur."),  # 3 query words, 3 points
+            ("other", "Unrelated."),
+        ))
+        self.assertEqual(self.search("glass", "frosted", "blur"),
+                         ["router: Routes. [sub-skills: aaa, frosted-glass, frosted-x]"])
+
+    def test_no_sub_skill_part_when_only_the_router_matched(self):
+        self.add("router", "Glass things.", subs=(("other", "Unrelated."),))
+        self.assertEqual(self.search("glass"), ["router: Glass things."])
+
+    def test_sub_skill_part_also_on_a_line_that_is_only_the_name(self):
+        self.add("router", "Routes " + "x" * 300, subs=(("glass", "Panels."),))
+        self.assertEqual(self.search("glass"), ["router [sub-skills: glass]"])
+
+    def test_last_line_counts_group_skills_not_sub_skills_of_a_router(self):
+        self.add("router", "Routes.", subs=(("one", "One."), ("two", "Two.")))
+        add_skill(self.library / "group", "member", "A member.")
+        self.assertEqual(self.search("routes")[1:], ["1 skills have no keywords yet: /find-skill --keywords"])
+        self.set_keywords("router", ())
+        self.assertEqual(self.search("routes")[1:], ["2 skills have no keywords yet: /find-skill --keywords"])
 
 
 if __name__ == "__main__":

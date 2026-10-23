@@ -1027,33 +1027,6 @@ sometimes answer in the wrong session).
 
 ## 2026-10-19 — The skill finder reads skills one folder deeper
 
-Design: `docs/epics/skill-finder-nested.md`.
-
-**Understanding summary**
-
-- The `find-skill` search reaches the skills that sit one folder deeper in the
-  library.
-- Why: 104 such skills in 11 group folders were never found; 13 of them sit in 3
-  groups that have no main skill.
-- For the owner, through `/find-skill`, and for the skill choice in brainstorming.
-- Constraints: a search prints at most 8 lines; no model reads the list; only the
-  owner starts the keyword run.
-- Success: a search on a sub-skill's topic lists the sub-skill or its router; a copy
-  gives the project a skill that Claude Code lists.
-- Not part of it: `skill_update.py`, folders two levels deep, model keywords for
-  sub-skills, a guard against a copy's name clash.
-
-**Assumptions**
-
-- One level deeper only; the 9 claude.ai skills in `synced/` stay out.
-- Claude Code lists a project skill only from a folder directly in `.claude/skills/`
-  (not tested).
-- A sub-skill's folder name counts like a keyword, its description like a description.
-- Only a skill's own description keeps its keywords and goes to the keyword run.
-- The work item does not wait for the owner's keyword run.
-- The design has its own short epic file, with pointers from `skill-finder.md`.
-- Tests run on a temporary library; the real library gets only searches.
-
 ### D106 — A router's sub-skills fold into the router; a group without a main skill lists its sub-skills
 
 **Short:** A router — a group folder with its own `SKILL.md` — gets its sub-skills'
@@ -1099,41 +1072,6 @@ their sub-skill folders); a check that a sub-skill's `name:` equals its folder n
 (top-level copies have none, and no such case exists).
 
 ## 2026-10-23 — A description with a space at its end loses its keywords on a rebuild
-
-From the `[phase 1] [design]` hand-over of the nested-skills item: the real-library
-check "the count of the last line is 13 higher than before" failed, 0 before and 24
-after, on 2026-10-19.
-
-**Understanding summary**
-
-- The nested-skills item stopped at its last real-library check: 24 skills without
-  keywords after the rebuild, not 13.
-- The cause is older than the nested work. 11 top-level skills have a quoted
-  description that ends with a space after `unquote`; `parse_line` strips it when the
-  list is read back, so every rebuild sees a changed description and drops their
-  keywords.
-- The goal: fix the bug, then run the item's checks again. The checks do not change.
-- For the owner: the 11 skills keep their keywords, and the keyword run has 13 skills
-  to fill, not 24.
-- Not part of it: a model call, a change to the checks, a change to D106–D109.
-
-**Assumptions**
-
-- The fix is a new step of the open nested-skills item, not an item of its own: the
-  same file holds the item's uncommitted steps 1–4, and a separate commit would mix
-  them.
-- Copying `INDEX.before-nested.txt` over `INDEX.txt` is safe: the list is generated,
-  and the saved copy holds more keywords than the current one. The saved copy stays.
-- `skill-finder.md` gets one sentence on the description's spaces.
-- No model call; the owner's keyword run stays 1 call, about 8,000 tokens (an
-  estimate, `skill-finder-nested.md`).
-
-**Measured 2026-10-23**, read only, with the item's uncommitted code and the fix in
-memory: the rebuild on `INDEX.before-nested.txt` leaves exactly the 13
-`<group>/<sub>` skills without keywords. The fix changes exactly the 11 descriptions
-and none of the other 2,672 `SKILL.md` files. The other 4 check searches keep their
-winners: `libreoffice/calc` 1st, `design-it` 2nd, `sendblue/sendblue-api` 1st,
-`game-development` 1st with no `game-development/...` line.
 
 ### D110 — A description is unquoted first, then joined to single spaces
 
