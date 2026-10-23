@@ -30,7 +30,9 @@ it.
 
 - Path: `~/.claude/skills-archive/INDEX.txt`. The first line holds the fingerprint.
   Then one line per skill: `<folder name>: <description> (<keywords>)`. The
-  description is joined to one line. The keywords are separated by `, `. A skill
+  description is joined to one line: its quotes are removed first, then its words are
+  joined with single spaces, so it has no space at either end and reads back unchanged
+  (D110). The keywords are separated by `, `. A skill
   without keywords yet ends with ` ()`. The keyword group is always the last
   parenthesis pair of the line, and keywords never contain parentheses.
 - Only the script reads this file. No model does, so its size costs no tokens.

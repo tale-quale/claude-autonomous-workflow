@@ -1097,3 +1097,53 @@ line names its matched sub-skills (D108). Rejected: a copied sub-skill that need
 group's files (none of the 104 links outside its folder, and the 3 groups hold only
 their sub-skill folders); a check that a sub-skill's `name:` equals its folder name
 (top-level copies have none, and no such case exists).
+
+## 2026-10-23 — A description with a space at its end loses its keywords on a rebuild
+
+From the `[phase 1] [design]` hand-over of the nested-skills item: the real-library
+check "the count of the last line is 13 higher than before" failed, 0 before and 24
+after, on 2026-10-19.
+
+**Understanding summary**
+
+- The nested-skills item stopped at its last real-library check: 24 skills without
+  keywords after the rebuild, not 13.
+- The cause is older than the nested work. 11 top-level skills have a quoted
+  description that ends with a space after `unquote`; `parse_line` strips it when the
+  list is read back, so every rebuild sees a changed description and drops their
+  keywords.
+- The goal: fix the bug, then run the item's checks again. The checks do not change.
+- For the owner: the 11 skills keep their keywords, and the keyword run has 13 skills
+  to fill, not 24.
+- Not part of it: a model call, a change to the checks, a change to D106–D109.
+
+**Assumptions**
+
+- The fix is a new step of the open nested-skills item, not an item of its own: the
+  same file holds the item's uncommitted steps 1–4, and a separate commit would mix
+  them.
+- Copying `INDEX.before-nested.txt` over `INDEX.txt` is safe: the list is generated,
+  and the saved copy holds more keywords than the current one. The saved copy stays.
+- `skill-finder.md` gets one sentence on the description's spaces.
+- No model call; the owner's keyword run stays 1 call, about 8,000 tokens (an
+  estimate, `skill-finder-nested.md`).
+
+**Measured 2026-10-23**, read only, with the item's uncommitted code and the fix in
+memory: the rebuild on `INDEX.before-nested.txt` leaves exactly the 13
+`<group>/<sub>` skills without keywords. The fix changes exactly the 11 descriptions
+and none of the other 2,672 `SKILL.md` files. The other 4 check searches keep their
+winners: `libreoffice/calc` 1st, `design-it` 2nd, `sendblue/sendblue-api` 1st,
+`game-development` 1st with no `game-development/...` line.
+
+### D110 — A description is unquoted first, then joined to single spaces
+
+**Short:** `description()` removes the quotes first and then joins the words with single
+spaces, so a description has no space at either end and the list reads back exactly
+what it wrote; a skill such as `bash-pro`, whose closing quote follows a blank line,
+keeps its keywords on a rebuild. The nested-skills item builds it, restores
+`INDEX.txt` from `INDEX.before-nested.txt` and runs its 5 real-library checks again.
+Rejected: only cutting the spaces at both ends (the same result today, 0 differences
+on the real library, but escapes such as `\n` could still leave double spaces); a
+keyword run for the 11 skills instead of the fix (the bug would drop them again on the
+next library change, and the count check would still fail); changing the count check
+(a failed check stops the item, and the checks do not change, D109).
