@@ -1085,3 +1085,102 @@ on the real library, but escapes such as `\n` could still leave double spaces); 
 keyword run for the 11 skills instead of the fix (the bug would drop them again on the
 next library change, and the count check would still fail); changing the count check
 (a failed check stops the item, and the checks do not change, D109).
+
+## 2026-10-26 — The auto loop runs until a plan limit
+
+Design: [auto-loop-unattended](auto-loop-unattended.md); how to use the script:
+[auto-loop-manual](../auto-loop-manual.md).
+
+### D111 — Two options set the effort: `--b-effort` for brainstorming, `--g-effort` for builds
+
+**Short:** `auto_loop.py` passes `--effort` to each session: `--b-effort` (default
+`high`) to triage, design and phase sessions, which all run `/brainstorming`;
+`--g-effort` (default `medium`) to builds, which run `/goal`. Values: `low`, `medium`,
+`high`, `xhigh`, `max`; a bad value is a failed start check. Rejected: the owner's
+global default for every session (today; builds and designs cannot differ); one option
+for all sessions (the owner wants cheaper builds than designs).
+
+**Understanding summary.**
+- What: `auto_loop.py` gets effort options, plain-sentence output with live progress,
+  the owner's step order, and runs until a plan limit.
+- Why: a run stops early (nono-grid 2026-10-17: after 1 of 4 sessions, on a waiting
+  build); the console is silent during a session and cryptic after it.
+- For: the owner, starting a run in PowerShell on a $20 plan and reading it later.
+- Constraints: the script uses no tokens; new token costs stay small; the owner's
+  earlier stops (drafts, the phase design, the failure stops) stay.
+- Success: a run goes on alone until a limit or the work runs out, and its console
+  says in plain sentences what was done.
+- Non-goals: parallel sessions, retries, changes to the skills' own rules.
+
+**Assumptions.**
+1. The 5-hour line is a fixed 90%; only the week line has an option.
+2. A session that the plan limit cuts fails, and the run stops.
+3. Token units show once, in the run total; commits only as one `git log` line.
+4. A waiting build's full reply goes into "Waits for you"; other replies do not print.
+5. Long text wraps at 100 characters; `—` and similar signs print as plain ASCII.
+6. Jev's answer may hold no cost; then the line counts the checks.
+7. The progress rule costs under 3,000 units per session, an estimate.
+8. One real check run, about 250,000–450,000 units; no real test of a wait.
+
+### D112 — The console prints `time | sentence` with full texts; Jev's cost shows, Claude's dollars do not
+
+**Short:** Every line is `HH:MM |  <sentence>`; entries, items and decision headings
+show in full; the session end shows the plan use; no lines about commits, tests or
+reads; the report file is written line by line. Claude sessions show no dollars; Jev's
+cost on OpenRouter shows when Jev ran, from a log that `judge.py` writes when
+`AUTO_LOOP_JEV_LOG` is set. Rejected: the old report lines plus sentences (option B;
+code-like lines and sentences mixed); entries cut to their first words (the owner: "not
+informative at all"); dollars per session (the `$20` plan covers sessions, the numbers
+are API prices); every tool call as a line (the owner: no noise).
+
+### D113 — Live progress: each session writes `PROGRESS:` lines, the script reads its stream
+
+**Short:** Sessions run with `--output-format stream-json --verbose` and an appended
+system prompt that asks for one `PROGRESS: <what is done>` line per finished piece of
+work, never in the final reply. The script prints those lines live, ignores helpers'
+text and every other line, and drops `PROGRESS` lines before it reads a reply's end
+markers. Rejected: start, heartbeat and end only (option 2; the owner would not know
+what a session does); sentences built by the script from tool calls (a script cannot
+know "generated 10 images"); a model that summarizes events (tokens or money for every
+event). Cost: under 3,000 units per session, an estimate.
+
+### D114 — Triage first; a waiting build no longer stops the run; its items stay blocked
+
+**Short:** The step choice is triage, then a build of an open item that is not blocked,
+then the design of one `[owner]` entry; open items that are all blocked end the run
+like waiting entries. A build that waits records its open items as blocked and its new
+entries as its hand-over. The set clears when an item is added or changed, or a design
+decides a hand-over entry; it lives for one run. Rejected: build first (today; the
+owner's flow puts the triage first); a waiting build stops the run (today; nono-grid
+stopped after 1 of 4 sessions); clearing on any decided design (Skeptic 3: a whole build
+re-asks each time); a file that keeps the set between runs (one re-ask per run is
+cheaper than the file).
+
+### D115 — `--until week|5h` and `--week-line` handle the plan limits
+
+**Short:** A start probe on haiku and every session's `rate_limit_event` lines give the
+plan use of every window. Before a session, with the biggest rise of one session of the
+same kind as headroom: a weekly-like window that would reach the week line (default 80)
+stops the run; a 5-hour window at 90%, or that would reach 100%, makes `--until week`
+(default) wait for its reset and `--until 5h` stop; `rejected` counts as reached. No
+plan numbers and no `sessions` cap: exit 2 before session 1. `sessions` becomes an
+optional cap with no default. On Windows the script keeps the computer awake. Rejected:
+a session count only (option C; a session that hits the limit fails midway); waiting
+only (the owner wants to choose per run); no start probe (Skeptic 8: session 1 could
+pass the week line); a probe before every session (one probe per run is enough with the
+headroom).
+
+### D116 — The review of the unattended loop: REVISE, fifteen objections
+
+**Short:** A Skeptic review (37,881 tokens) brought 15 objections; the owner agreed
+with every proposed verdict. Accepted: the headroom rule (1, 15); no plan numbers
+without a cap stops the run (2); a narrower clearing of blocked items (3); the progress
+rule kept out of the final reply, and its lines dropped before the end markers are read
+(4); Windows kept awake (5); the report and Jev log outside the project, the log named
+per run (7); the start probe (8); every limit window and `rejected` (9); a manual note
+not to work in the project during a run (11); helpers' text ignored, a build's start
+line says "first in line" (12); Jev's answer format read before its code (13); unit
+tests of the limit path (14). Rejected: a waiting build with uncommitted files (6; the
+build skill commits before it waits); an untested `--effort` (10; measured 2026-10-26);
+a cap on Jev's spend (13; at most one or two calls per session); a real test of a wait
+(14; it costs a whole 5-hour window).

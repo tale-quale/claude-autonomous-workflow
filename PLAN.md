@@ -89,3 +89,15 @@ A mobile game or app starts from what players of its genre love, hate and pay fo
 **Done when:** one real run writes a research epic with evidence for a test genre,
 Claude's new reading in that run stays under 100,000 tokens, and a new session's skill
 list does not hold the skill.
+
+## Phase 7 — The loop runs until a plan limit
+
+A run goes on without the owner until a limit of his plan, and he can read what it did.
+
+- `auto_loop.py` gets effort options, live progress in plain sentences, the owner's
+  step order, blocked builds and plan-limit stops —
+  [auto-loop-unattended](docs/epics/auto-loop-unattended.md),
+  manual: [auto-loop-manual](docs/auto-loop-manual.md)
+
+**Done when:** the tests pass, and one check run shows the plan use, live `PROGRESS`
+lines and Jev's cost, with both effort options set.

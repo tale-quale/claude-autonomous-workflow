@@ -3,6 +3,10 @@
 Status: confirmed by the owner 2026-10-07, after a review (D68). Built 2026-10-07; the
 live run of "Checks", part 5, passed the same day.
 
+Changed 2026-10-26 by [auto-loop-unattended](auto-loop-unattended.md) (D111–D116): the
+command, the step choice, the stop rules, how a session is read, the report and the
+summary. Where the two differ, that file wins.
+
 Decisions: D62–D69 in [decision-log.md](decision-log.md). D62 takes back one rejection
 of D48. D64 changes D26 for auto design sessions only. This design builds on
 [auto-triage](auto-triage.md) and [design-review](design-review.md). Steps: `TODO.md
