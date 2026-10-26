@@ -126,6 +126,10 @@ call (`PostToolUse`).
 - It stays silent unless the first `user` line with text in the session log holds
   `/goal` and `Follow the autonomous-development skill`. So it stays silent in a
   brainstorming session, wherever it is registered and whatever `/clear` does.
+  Built 2026-10-26: the first prompt is the main agent's `user` lines with text before
+  its first reply, meta lines aside. Measured the same day: in 93 of 119 `/goal` logs on
+  this machine, `/clear` wrote a line of its own first, `<command-name>/clear`; the
+  first such line alone would keep the hook silent in those sessions.
 - It reads the hook input: `transcript_path`, `session_id`, `agent_id`. A helper's tool
   call, one with an `agent_id`, is ignored.
 - It reads the end of the session log, at most the last 256 KB, and takes the last
@@ -258,7 +262,11 @@ Unit tests, no Claude session:
   helper's call, a session whose first prompt is not the `/goal` line, helper lines,
   `<synthetic>` lines and lines without `usage` give nothing; no log or a broken line
   prints nothing and exits 0; `GOAL_CONTEXT_LINE` sets the line. Timing: 10 calls through
-  `py -3`, each under 0.2 s.
+  `py -3`, each under 0.2 s. Measured 2026-10-26 on real logs of this machine, 10 calls
+  per case: below the line at most 109 ms; the first message at most 122 ms; past the
+  line in a session that is not a `/goal` session, which reads up to the first reply,
+  at most 135 ms. The logs: a `/goal` log of 15.8 MB with 198 KB before its first reply,
+  and another of 1.4 MB with 233 KB.
 - `move_done.py`: a closed item removes its section and leaves every other byte; the last
   section deletes the file; no `HANDOVER.md` works as today; a heading without its
   period still matches; a section with no open item stays and gives a warning.

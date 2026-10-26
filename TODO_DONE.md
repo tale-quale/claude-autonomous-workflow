@@ -1022,3 +1022,16 @@ Search it by keyword and read only the matching item. Never read it whole.
   3. Docs that name the current model: `docs/epics/auto-triage.md` (the line "Jev is TypeSafe's decision model" and the request body under "The request to Jev"), and the `judge.py` line in `docs/epics/genre-research.md`. Old records keep 1.13: `CHANGELOG.md`, the decision log, the measured parts.
   4. Done when: `python skills/brainstorming/test_judge.py` passes; `judge.py --cases skills/brainstorming/judge_cases.json` and `judge.py --design --cases skills/brainstorming/design_cases.json` both exit 0 (about 53 Jev calls, under one cent); `grep -rn "jev-1.13" skills/` finds nothing; a `CHANGELOG.md` line. If a live check fails, stop and report its lines; do not change cases, lines, questions or the policy.
 
+- [x] [phase 8] The context-line hook — D120 in `docs/epics/decision-log.md`. Design:
+  `docs/epics/one-item-sessions.md`, "The safety stop".
+  1. New `skills/autonomous-development/context_line.py`, standard library only: the
+     hook as the design says, with both messages word for word, the first-prompt
+     check, the skipped log lines, the marker folder and `GOAL_CONTEXT_LINE`.
+  2. New `skills/autonomous-development/test_context_line.py`, `unittest`: the cases
+     for `context_line.py` under "Testing", with small sample logs inside the test.
+  3. Time 10 calls through `py -3` on a sample log; each must take under 0.2 s. Write
+     the number under "Testing" in the design.
+  Do not register the hook yet; the skill-texts item does. A `CHANGELOG.md` line.
+  **Done when:** `python skills/autonomous-development/test_context_line.py` passes and
+  the timing holds.
+

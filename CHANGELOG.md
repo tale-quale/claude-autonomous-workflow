@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-26 — The context-line hook, built but not yet registered
+
+`skills/autonomous-development/context_line.py` (D120). Past 100,000 tokens of context
+it tells a `/goal` session to stop at the next point where the item's own tests pass,
+then reminds it every 25,000 tokens. Design: `docs/epics/one-item-sessions.md`, "The
+safety stop". The 19 unit tests pass; 10 calls through `py -3` took at most 135 ms each.
+It finds the `/goal` prompt after a `/clear`, which writes a line of its own first. The
+skill-texts item registers it.
+
 ## 2026-10-26 — Jev 1.14 answers the triage and the design checks
 
 `skills/brainstorming/judge.py` asks `typesafe/jev-1.14` instead of 1.13 (D117).

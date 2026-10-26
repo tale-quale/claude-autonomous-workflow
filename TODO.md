@@ -2,19 +2,6 @@
 
 ## Now
 
-- [ ] [phase 8] The context-line hook — D120 in `docs/epics/decision-log.md`. Design:
-  `docs/epics/one-item-sessions.md`, "The safety stop".
-  1. New `skills/autonomous-development/context_line.py`, standard library only: the
-     hook as the design says, with both messages word for word, the first-prompt
-     check, the skipped log lines, the marker folder and `GOAL_CONTEXT_LINE`.
-  2. New `skills/autonomous-development/test_context_line.py`, `unittest`: the cases
-     for `context_line.py` under "Testing", with small sample logs inside the test.
-  3. Time 10 calls through `py -3` on a sample log; each must take under 0.2 s. Write
-     the number under "Testing" in the design.
-  Do not register the hook yet; the skill-texts item does. A `CHANGELOG.md` line.
-  **Done when:** `python skills/autonomous-development/test_context_line.py` passes and
-  the timing holds.
-
 - [ ] [phase 8] `move_done.py` removes a closed item's `HANDOVER.md` section — D121.
   Design: `docs/epics/one-item-sessions.md`, "HANDOVER.md".
   1. `skills/autonomous-development/move_done.py`: after the move, remove the section
