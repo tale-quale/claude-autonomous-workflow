@@ -1,4 +1,5 @@
-"""Tests for auto_loop.py: the design's "Checks", part 3, and "Testing" of auto-loop-unattended.md. No network.
+"""Tests for auto_loop.py: the design's "Checks", part 3, and "Testing" of auto-loop-unattended.md and
+limit-resume.md. No network.
 
 The sessions are a stand-in for `claude`; only the tests of start_session start a process, a small Python one.
 
@@ -145,9 +146,14 @@ def limits(five=0.10, week=0.30, five_status="allowed", week_status="allowed", r
     return {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "unifiedWindows": windows}}
 
 
-def stream(result="Done.", usage=USAGE, code=0, progress=(), err="", events=(), **more):
-    """What a session leaves: its exit code, the JSON lines it printed and its standard error."""
-    lines = [{"type": "system", "subtype": "init", "session_id": "s1"}, *events]
+def stream(result="Done.", usage=USAGE, code=0, progress=(), err="", events=(), started="s1", **more):
+    """What a session leaves: its exit code, the JSON lines it printed and its standard error.
+
+    `started` is the session id of its `init` event; None leaves the id out. An exception as the code is raised
+    after the lines.
+    """
+    init = {"type": "system", "subtype": "init", **({"session_id": started} if started else {})}
+    lines = [init, *events]
     lines += [assistant(line) for line in progress]
     end = {"type": "result", "subtype": "success", "is_error": False, "result": result, "usage": usage}
     lines.append({**end, "total_cost_usd": 0.84, **more})
@@ -213,6 +219,8 @@ class FakeClaude:
         code, lines, err = spec
         for line in lines:
             take(line)
+        if isinstance(code, BaseException):
+            raise code
         return code, err
 
     def prompts(self):
@@ -616,11 +624,11 @@ class LoopTest(unittest.TestCase):
                 )
                 # One session, no retry; and a build is started without a time limit.
                 self.assertEqual([minutes for _, _, minutes in self.claude.calls], [None])
-        with self.subTest("a session that the plan limit cuts fails, with a warning while it runs"):
+        with self.subTest("with --until 5h a session that the plan limit cuts fails, with a warning while it runs"):
             self.git = FakeGit()
             self.write([ITEM], [MAIN])
             said = "Claude usage limit reached. Your limit resets at 3pm."
-            code, _, _ = self.run_loop(sessions=[stream(said, is_error=True, events=[cut, cut])])
+            code, _, _ = self.run_loop("--until", "5h", sessions=[stream(said, is_error=True, events=[cut, cut])])
             self.assertEqual(code, 1)
             self.assertEqual(
                 self.said[5:8],
@@ -1337,33 +1345,36 @@ class LoopTest(unittest.TestCase):
             first = self.then(items=[ITEM_2], events=[limits(week=0.80), limits(week=0.20)])
             code, _, _ = self.run_loop("2", "--week-line", "45", sessions=[first, build()], probe=probe(limits(week=0.30)))
             self.assertEqual((code, len(self.claude.calls)), (0, 2))
-        with self.subTest("the 5-hour limit at 90%: the run waits for its reset, then goes on"):
+        for use in (0.95, 0.99):
+            with self.subTest("--until week: a session starts below 100% of the 5-hour limit", use=use):
+                self.write([ITEM, ITEM_2])
+                first = self.then(items=[ITEM_2], events=[limits(five=use - 0.3), limits(five=use)])  # a rise of 30
+                code, _, _ = self.run_loop("2", sessions=[first, build()], probe=probe(limits(five=use - 0.3)))
+                self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (0, 2, []))
+        with self.subTest("the 5-hour limit at 100%: the run waits for its reset, then goes on"):
             self.write([ITEM])
             resets = BASE + 3600  # 11:47
-            code, out, _ = self.run_loop("1", sessions=[build()], probe=probe(limits(five=0.91, resets=resets)))
+            code, out, _ = self.run_loop("1", sessions=[build()], probe=probe(limits(five=1.0, resets=resets)))
             self.assertEqual(code, 0)
             self.assertEqual(
                 self.said[3:6],
                 [
-                    "The 5-hour limit is 91% used. The run waits for its reset at 11:47.",
+                    "The 5-hour limit is 100% used. The run waits for its reset at 11:47.",
                     "The 5-hour limit is reset. The run goes on.",
                     "Session 1 started: build of 1 open item. Effort medium, no time limit.",
                 ],
             )
             lines = [line for line in out.splitlines() if "The 5-hour limit is" in line]
-            self.assertTrue(lines[0].startswith("10:47 |  The 5-hour limit is 91% used."), lines)
+            self.assertTrue(lines[0].startswith("10:47 |  The 5-hour limit is 100% used."), lines)
             self.assertTrue(lines[1].startswith("11:48 |  The 5-hour limit is reset."), lines)
             self.assertEqual(self.clock.sleeps, [60] * 61)
             self.assertIn("Session 1 finished after 5 minutes: 1 item closed. Plan used: week 30%.", self.said)
-        with self.subTest("the headroom brings the 5-hour limit to 100%: the run waits"):
+        with self.subTest("--until 5h: the headroom brings the 5-hour limit to 100%, and the run stops"):
             self.write([ITEM, ITEM_2])
             first = self.then(items=[ITEM_2], events=[limits(five=0.60), limits(five=0.85)])  # +25
-            code, _, _ = self.run_loop("2", sessions=[first, build()], probe=probe(limits(five=0.60)))
-            self.assertIn(
-                "The 5-hour limit is 85% used, and the next build would likely reach it. The run waits for its reset at 13:47.",
-                self.said,
-            )
-            self.assertEqual(len(self.claude.calls), 2)
+            code, _, _ = self.run_loop("2", "--until", "5h", sessions=[first], probe=probe(limits(five=0.60)))
+            self.assertIn("Run stopped: the 5-hour limit is 85% used, and the next build would likely reach it.", self.said)
+            self.assertEqual((len(self.claude.calls), self.clock.sleeps), (1, []))
         with self.subTest("--until 5h stops at the 5-hour limit"):
             self.write([ITEM])
             code, _, _ = self.run_loop("--until", "5h", probe=probe(limits(five=0.91)))
@@ -1375,10 +1386,10 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop("1", sessions=[build()], probe=probe(limits(five=0.5, five_status="rejected", resets=BASE + 600)))
             self.assertEqual(self.said[3], "The 5-hour limit is reached. The run waits for its reset at 10:57.")
             self.assertEqual(len(self.claude.calls), 1)
-            event = limits(five=0.95)
+            event = limits(five=1.0)
             del event["rate_limit_info"]["unifiedWindows"]["five_hour"]["resetsAt"]
             code, _, _ = self.run_loop(probe=probe(event))
-            self.assertEqual(self.said[3], "Run stopped: the 5-hour limit is 95% used, and its reset time is unknown.")
+            self.assertEqual(self.said[3], "Run stopped: the 5-hour limit is 100% used, and its reset time is unknown.")
         with self.subTest("a warning during a session prints once, live"):
             self.write([ITEM])
             near = limits(week=0.76, week_status="allowed_warning")
@@ -1391,7 +1402,7 @@ class LoopTest(unittest.TestCase):
             def sleep(seconds):
                 raise KeyboardInterrupt
 
-            code, _, _ = self.run_loop(probe=probe(limits(five=0.95)), sleep=sleep)
+            code, _, _ = self.run_loop(probe=probe(limits(five=1.0)), sleep=sleep)
             self.assertEqual(code, 1)
             self.assertEqual(self.said[4], "Run stopped: you pressed Ctrl+C.")
             self.assertEqual(self.awake, [True, False])
@@ -1418,6 +1429,131 @@ class LoopTest(unittest.TestCase):
                 auto_loop.keep_awake(False)
             calls = windll.kernel32.SetThreadExecutionState.call_args_list
             self.assertEqual([call.args for call in calls], [(0x80000001,), (0x80000000,)])
+
+    def test_19_a_session_that_the_5_hour_limit_cuts_goes_on_after_the_reset(self):
+        hit = "You've hit your session limit - resets 11:47am (Europe/Berlin)"
+
+        def cut(minutes=20, resets="in an hour", started="s1", first=(), week=0.30, code=1, **more):
+            """A part that the 5-hour limit cuts after these minutes; by default its reset comes an hour later."""
+
+            def part():
+                self.clock.now += minutes * 60
+                at = self.clock.now + 3600 if resets == "in an hour" else resets
+                event = limits(five=1.0, week=week, five_status="rejected", resets=at)
+                return stream(hit, code=code, events=[*first, event], started=started, **more)
+
+            return part
+
+        def resumed(command):
+            """The session id that a command resumes; None for a new session."""
+            return command[command.index("--resume") + 1] if "--resume" in command else None
+
+        with self.subTest("a build: the cut line, the wait, the same command with --resume and the /goal line"):
+            self.write([ITEM])
+            code, out, _ = self.run_loop("1", sessions=[cut(), self.then(items=[])])
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                self.said[5:10],
+                [
+                    "Warning: the 5-hour limit is reached.",
+                    "Session 1 was cut by the 5-hour limit. The run waits for its reset at 12:07. To go on by hand:"
+                    " claude --resume s1",
+                    "Session 1 goes on after the reset.",
+                    "Session 1 finished after 25 minutes, cut 1 time by the 5-hour limit: 1 item closed. Plan used: week 30%.",
+                    "Run stopped: it started 1 session, the most you allowed.",
+                ],
+            )
+            self.assertIn("12:08 |  Session 1 goes on after the reset.", out)
+            self.assertEqual(self.clock.sleeps, [60] * 61)
+            (first, env, minutes), (second, env_2, minutes_2) = self.claude.calls
+            self.assertEqual(second, first + ["--resume", "s1"])  # the same prompt, effort and options
+            self.assertEqual((first[2], env_2, minutes, minutes_2), (GOAL, env, None, None))
+            self.assertIn("Total: 1 session in 1 hour 26 minutes. Tokens: 142,000 units", self.said[11])
+            self.assertEqual(self.said.count("What the run did:"), 1)
+        for step, items, entries, after, limit in (
+            ("triage", [], [NEW], dict(entries=[NEW.replace("[phase 2]", "[phase 2] [owner]")]), 30),
+            ("design", [], [MAIN], dict(entries=[], result="AUTO DESIGN decided D2: the greeting moves."), 90),
+            ("phase", [], [], dict(result="AUTO DESIGN decided: phase 2 is written."), 120),
+        ):
+            with self.subTest("the other steps send the prompt of a session run by hand", step=step):
+                self.write(items, entries)
+                code, _, _ = self.run_loop("1", sessions=[cut(), self.then(minutes=10, **after)])
+                self.assertEqual(code, 0)
+                (first, env, minutes), (second, env_2, minutes_2) = self.claude.calls
+                self.assertEqual(second[2], auto_loop.RESUME_PROMPT)
+                self.assertEqual(second[:2] + second[3:], first[:2] + first[3:] + ["--resume", "s1"])
+                self.assertEqual(env_2, env)
+                self.assertEqual((minutes, minutes_2), (limit, limit - 20))  # the time limit counts no wait
+                self.assertTrue(
+                    any(line.startswith("Session 1 finished after 30 minutes, cut 1 time by the 5-hour limit: ") for line in self.said),
+                    self.said,
+                )
+        with self.subTest("each part takes its own id: from its result, else from its init event"):
+            self.write([ITEM])
+            parts = [cut(session_id="r1"), cut(started="s2"), self.then(items=[])]
+            code, _, _ = self.run_loop("1", sessions=parts)
+            self.assertEqual(code, 0)
+            self.assertEqual([resumed(command) for command, _, _ in self.claude.calls], [None, "r1", "s2"])
+            self.assertIn("Session 1 was cut by the 5-hour limit. The run waits for its reset at 13:28. To go on by hand: claude --resume s2", self.said)
+            self.assertIn("Session 1 finished after 45 minutes, cut 2 times by the 5-hour limit: 1 item closed.", " ".join(self.said))
+        rejected = stream(hit, code=1, events=[limits(five=1.0, five_status="rejected")])[1]
+        not_cuts = {
+            "another window is rejected": stream(hit, code=1, events=[limits(week=1.0, week_status="rejected")]),
+            "an error without a rejected 5-hour window": stream(hit, code=1, events=[limits(five=0.99)]),
+            "the time limit": (TimeoutError(), rejected, ""),
+            "Ctrl+C": (KeyboardInterrupt(), rejected, ""),
+        }
+        for name, part in not_cuts.items():
+            with self.subTest("not a cut", name=name):
+                self.write([], [MAIN])  # a design: it has a time limit
+                code, _, _ = self.run_loop(sessions=[part])
+                self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 1, []))
+                self.assertFalse(any("was cut" in line for line in self.said), self.said)
+        with self.subTest("not a cut: a rejected 5-hour window in a part that ends well"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop("1", sessions=[self.then(items=[], events=[limits(five=1.0, five_status="rejected")])])
+            self.assertEqual((code, len(self.claude.calls)), (0, 1))
+            self.assertIn("Session 1 finished after 5 minutes: 1 item closed. Plan used: 5-hour 100%, week 30%.", self.said)
+        with self.subTest("a session may be cut 3 times; a fourth cut fails it"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop(sessions=[cut(), cut(), cut(), cut()])
+            self.assertEqual((code, len(self.claude.calls)), (1, 4))
+            self.assertIn(
+                "Session 1 finished after 1 hour 20 minutes, cut 4 times by the 5-hour limit: a session may be cut 3"
+                " times. To go on by hand: claude --resume s1. Plan used: 5-hour 100%, week 30%.",
+                self.said,
+            )
+            self.assertEqual(self.said.count("Session 1 goes on after the reset."), 3)
+            self.assertIn("Run stopped: session 1 failed.", self.said)
+        for name, part, why in (
+            ("no reset time", cut(resets=None), "its reset time is unknown. To go on by hand: claude --resume s1"),
+            ("no session id", cut(started=None), "its session id is unknown"),
+        ):
+            with self.subTest("a cut fails the session", name=name):
+                self.write([ITEM])
+                code, _, _ = self.run_loop(sessions=[part])
+                self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 1, []))
+                self.assertIn(f"Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: {why}.", " ".join(self.said))
+        with self.subTest("the weekly rise counts over all parts, and a cut session keeps no 5-hour rise"):
+            self.write([ITEM, ITEM_2])
+            runs = []
+            loop = auto_loop.Run.loop
+            parts = [
+                cut(first=[limits(five=0.50, week=0.30)], week=0.33),
+                self.then(items=[ITEM_2], events=[limits(five=0.02, week=0.33), limits(five=0.40, week=0.36)]),
+            ]
+            with mock.patch.object(auto_loop.Run, "loop", lambda run: runs.append(run) or loop(run)):
+                code, _, _ = self.run_loop("2", "--week-line", "40", sessions=parts)
+            self.assertEqual(code, 0)
+            self.assertEqual(len(self.claude.calls), 2)
+            rises = runs[0].rises["build"]
+            self.assertEqual(set(rises), {"seven_day"})
+            self.assertAlmostEqual(rises["seven_day"], 0.06)
+            # 36 + 6 reaches the line of 40; the rise of the last part alone, 3, would not.
+            self.assertIn(
+                "Run stopped: the weekly limit is 36% used, and the next build would likely bring it to your line of 40%.",
+                self.said,
+            )
 
 
 class StartSessionTest(unittest.TestCase):

@@ -134,6 +134,10 @@ It passes when run 2 answers "kiwi". Both a kept id and a new id are fine; the r
 goes into this file. If run 2 does not know the word, the resume does not keep the work,
 and this design fails: the build stops and hands the question over.
 
+**Result, 2026-10-26: passed.** Run 2 answered "The word was **kiwi**." The resume kept
+the id: both runs report `a3a8f2c2-5e98-4285-90a5-b93a1a4f4373`, in the `init` event and
+in the `result`. Cost: about 22,600 tokens per run, about 45,000 in all, $0.0043.
+
 **Unit tests,** `test_auto_loop.py`, with fake event streams:
 
 - the check before a session with `--until week`: a start at 95% and at 99%, a wait at

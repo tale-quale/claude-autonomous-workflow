@@ -8,8 +8,9 @@ it from the project root:
                         [--pass LINE] [--review LINE]
 
 `sessions` is an optional cap on the sessions of the run. The run goes on until a
-plan limit: near the 5-hour limit it waits for the reset (`--until week`) or stops
-(`--until 5h`), and it stops before the weekly use would reach the week line. Each
+plan limit: at the 5-hour limit it waits for the reset and goes on, also in the middle
+of a session (`--until week`), or it stops before the limit (`--until 5h`); it stops
+before the weekly use would reach the week line. Each
 line the run prints starts with the time: what a session does, what it finished
 while it runs and how it ended; at the end why the run stopped, the totals, what
 waits for the owner and what the run did. Each line goes at once to a file outside
@@ -17,7 +18,8 @@ the project.
 
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
-Design: docs/epics/auto-loop.md and docs/epics/auto-loop-unattended.md in the workflow repo.
+Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md and docs/epics/limit-resume.md in the
+workflow repo.
 """
 
 import argparse
@@ -44,7 +46,8 @@ G_EFFORT = "medium"  # the default effort of builds: they run /goal
 UNTIL = ("week", "5h")  # what the run does near the 5-hour limit: wait for its reset, or stop
 WEEK_LINE = 80  # the default week line, in percent
 FIVE_HOUR = "five_hour"  # the 5-hour window; every other window counts like the weekly one
-FIVE_HOUR_LINE = 90  # the 5-hour use, in percent, at which the run waits or stops
+FIVE_HOUR_LINE = 90  # the 5-hour use, in percent, at which `--until 5h` stops
+CUTS = 3  # the most times the 5-hour limit may cut one session with `--until week`
 WINDOW_NAMES = {FIVE_HOUR: "5-hour", "seven_day": "week"}
 PROBE = ["-p", "Reply with the word ok.", "--model", "haiku", "--output-format", "stream-json", "--verbose"]
 PROBE_MINUTES = 2
@@ -78,6 +81,11 @@ STATUS = ("status", "--short", "--untracked-files=all")
 WAITS = "AWAITING USER DECISION"
 AUTO_DESIGN = "AUTO DESIGN"
 PROGRESS = "PROGRESS:"
+# What a resumed triage, design or phase session gets: the prompt that Claude Code sends a session run by hand.
+RESUME_PROMPT = (
+    "Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached;"
+    " do not repeat work that is already complete."
+)
 PROGRESS_RULE = (
     "A script runs this session and shows the owner your progress. Each time you finish a piece of work the owner"
     " would care about, write one line on its own: `PROGRESS: <what is done, in plain words, at most 15 words>`."
@@ -434,6 +442,11 @@ def reply_lines(result: dict) -> list[str]:
     return [line for line in lines if line and not line.startswith(PROGRESS)]
 
 
+def cut_words(cuts: int) -> str:
+    """What an end line says of a session's cuts: nothing for a session that was not cut."""
+    return f", cut {plural(cuts, 'time')} by the 5-hour limit" if cuts else ""
+
+
 def step_word(step: str) -> str:
     return {"build": "build", "triage": "triage", "design": "design session", "phase": "phase session"}[step]
 
@@ -479,7 +492,9 @@ class Run:
         self.windows: dict[str, Window] = {}  # the latest numbers of every plan limit window
         self.rises: dict[str, dict[str, float]] = {}  # by kind of step and window: the biggest rise of one session
         self.uses: dict[str, list[float]] = {}  # by window: the use at the first and the last event of this session
-        self.warned: set[tuple[str, str]] = set()  # the windows and states that this session warned of
+        self.warned: set[tuple[str, str]] = set()  # the windows and states that this part of a session warned of
+        self.cut = False  # whether the 5-hour window was `rejected` during this part of a session
+        self.started_id: str | None = None  # the session id of this part's `init` event
 
     def say(self, text: str, indent: str = "", hang: str = "") -> None:
         """One sentence, as lines of at most 100 characters: the first with the time, the others with `      |  `.
@@ -522,6 +537,8 @@ class Run:
             status = str(data.get("status") or "")
             self.windows[name] = Window(float(use), resets, status)
             self.uses.setdefault(name, [float(use)])[1:] = [float(use)]
+            if live and name == FIVE_HOUR and status == "rejected":
+                self.cut = True
             if live and status not in ("", "allowed") and (name, status) not in self.warned:
                 self.warned.add((name, status))
                 state = {"rejected": "is reached", "allowed_warning": f"is {percent(use)}% used and close to its end"}
@@ -536,10 +553,15 @@ class Run:
         use = self.plan_use()
         return f" Plan used: {use}." if use else ""
 
-    def keep_rises(self, step: str) -> None:
-        """How much the session that ended raised each window: the biggest such rise per kind of step. A drop is 0."""
+    def keep_rises(self, step: str, cuts: int = 0) -> None:
+        """How much the session that ended raised each window: the biggest such rise per kind of step. A drop is 0.
+
+        A cut session keeps no 5-hour rise: that window reset in between.
+        """
         rises = self.rises.setdefault(step, {})
         for name, (first, *last) in self.uses.items():
+            if cuts and name == FIVE_HOUR:
+                continue
             rises[name] = max(rises.get(name, 0.0), (last or [first])[0] - first, 0.0)
 
     def headroom(self, step: str, name: str) -> float:
@@ -568,9 +590,11 @@ class Run:
         if five is None:
             return None
         use, head = five.use * 100, self.headroom(step, FIVE_HOUR) * 100
+        if self.until == "week" and five.status != "rejected" and use < 100:
+            return None  # the run uses the window to its end; a session that the limit cuts goes on after the reset
         if five.status == "rejected":
             why = "the 5-hour limit is reached"
-        elif use >= FIVE_HOUR_LINE:
+        elif use >= (100 if self.until == "week" else FIVE_HOUR_LINE):
             why = f"the 5-hour limit is {percent(five.use)}% used"
         elif use + head >= 100:
             why = f"the 5-hour limit is {percent(five.use)}% used, and the next {step_word(step)} would likely reach it"
@@ -584,12 +608,18 @@ class Run:
 
     def wait(self, why: str) -> None:
         """Sleep until the reset of the 5-hour limit plus one minute, in steps of one minute; then forget its use."""
-        end = self.windows[FIVE_HOUR].resets + 60
-        self.say(f"{why[0].upper()}{why[1:]}. The run waits for its reset at {hour(end - 60)}.")
+        resets = self.windows[FIVE_HOUR].resets
+        self.say(f"{why[0].upper()}{why[1:]}. The run waits for its reset at {hour(resets)}.")
+        self.sleep_past(resets)
+        self.say("The 5-hour limit is reset. The run goes on.")
+
+    def sleep_past(self, resets: float) -> None:
+        """Sleep until a reset of the 5-hour limit plus one minute, in steps of one minute; then forget its use."""
+        end = resets + 60
         while clock() < end:
             sleep(min(60, end - clock()))
-        self.windows.pop(FIVE_HOUR)
-        self.say("The 5-hour limit is reset. The run goes on.")
+        self.windows.pop(FIVE_HOUR, None)
+        self.uses.pop(FIVE_HOUR, None)
 
     def take(self, line: str) -> None:
         """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result is kept."""
@@ -603,6 +633,8 @@ class Run:
             return
         if event.get("type") == "result":
             self.result = event
+        elif event.get("type") == "system" and event.get("subtype") == "init":
+            self.started_id = str(event.get("session_id") or "") or None
         elif event.get("type") == "rate_limit_event":
             self.limits(event, live=True)
         elif event.get("type") == "assistant" and not event.get("parent_tool_use_id"):  # a helper's text has one
@@ -673,13 +705,24 @@ class Run:
             self.say("It designs the next phase of PLAN.md.")
 
     def finish(
-        self, number: int, step: str, began: float, outcome: str, before: State, result: dict | None = None
+        self,
+        number: int,
+        step: str,
+        seconds: float,
+        outcome: str,
+        before: State,
+        result: dict | None = None,
+        cuts: int = 0,
     ) -> None:
-        """Print a session's end sentence with the plan use, add its units and rises, keep what the session changed."""
+        """Print a session's end sentence with the plan use, add its units and rises, keep what the session changed.
+
+        `seconds` is the time of its parts, without the waits of its cuts.
+        """
         if result is not None:
             self.units += units(result)
-        self.keep_rises(step)
-        line = sentence(f"Session {number} finished after {duration(clock() - began)}: {outcome}") + self.plan_part()
+        self.keep_rises(step, cuts)
+        line = sentence(f"Session {number} finished after {duration(seconds)}{cut_words(cuts)}: {outcome}")
+        line += self.plan_part()
         self.say(line)
         self.done.append((line, changes(before, read_state())))
 
@@ -693,29 +736,60 @@ class Run:
             env.pop(judge.KEY_VAR, None)  # the key is Jev's, and a project must not spend from it
         else:
             env[judge.COST_LOG_VAR] = str(self.jev)  # judge.py adds a line per answer of Jev
-        command = session_command(self.claude, self.prompt(step, entry, before.entries), self.efforts[step])
-        self.result, self.other, self.uses, self.warned = None, [], {}, set()
-        began = clock()
-        try:
-            code, err = start_session(command, env, MINUTES[step], self.take)
-        except TimeoutError:
-            tracked, untracked = split_status(git(*STATUS) or "")
-            left = f". Files with changes: {', '.join(tracked + untracked)}" if tracked or untracked else ""
-            why = f"it ran over its time limit of {plural(MINUTES[step], 'minute')}{left}"
-            self.finish(number, step, began, why, before)
-            return "failed"
-        except OSError as problem:
-            self.finish(number, step, began, f"it could not start: {problem}", before)
-            return "failed"
-        except KeyboardInterrupt:
-            self.keep_rises(step)
-            line = f"Session {number} stopped by Ctrl+C after {duration(clock() - began)}.{self.plan_part()}"
-            self.say(line)
-            self.done.append((line, changes(before, read_state())))
-            raise
+        prompt = self.prompt(step, entry, before.entries)
+        self.uses = {}  # over all parts of the session
+        spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
+        while True:
+            command = session_command(self.claude, prompt, self.efforts[step]) + (["--resume", resume] if resume else [])
+            self.result, self.other, self.warned, self.cut, self.started_id = None, [], set(), False, None
+            minutes = MINUTES[step] and MINUTES[step] - spent / 60  # the time limit counts no wait
+            began = clock()
+            try:
+                code, err = start_session(command, env, minutes, self.take)
+            except TimeoutError:
+                spent += clock() - began
+                tracked, untracked = split_status(git(*STATUS) or "")
+                left = f". Files with changes: {', '.join(tracked + untracked)}" if tracked or untracked else ""
+                why = f"it ran over its time limit of {plural(MINUTES[step], 'minute')}{left}"
+                self.finish(number, step, spent, why, before, cuts=cuts)
+                return "failed"
+            except OSError as problem:
+                self.finish(number, step, spent + clock() - began, f"it could not start: {problem}", before, cuts=cuts)
+                return "failed"
+            except KeyboardInterrupt:
+                spent += clock() - began
+                self.keep_rises(step, cuts)
+                line = f"Session {number} stopped by Ctrl+C after {duration(spent)}{cut_words(cuts)}.{self.plan_part()}"
+                self.say(line)
+                self.done.append((line, changes(before, read_state())))
+                raise
+            spent += clock() - began
+            result = self.result
+            failed = result is None or code or result.get("is_error")
+            if not (failed and self.cut and self.until == "week"):
+                break
+            # The 5-hour limit cut this part: wait for its reset, then resume the latest session id.
+            cuts += 1
+            if result is not None:
+                self.units += units(result)
+            resume = str((result or {}).get("session_id") or self.started_id or "")
+            resets = self.windows[FIVE_HOUR].resets
+            by_hand = f" To go on by hand: claude --resume {resume}" if resume else ""
+            why = (
+                f"a session may be cut {plural(CUTS, 'time')}.{by_hand}" if cuts > CUTS
+                else f"its reset time is unknown.{by_hand}" if resets is None
+                else "its session id is unknown" if not resume
+                else ""
+            )  # fmt: skip
+            if why:
+                self.finish(number, step, spent, why, before, cuts=cuts)
+                return "failed"
+            self.say(f"Session {number} was cut by the 5-hour limit. The run waits for its reset at {hour(resets)}.{by_hand}")
+            self.sleep_past(resets)
+            self.say(f"Session {number} goes on after the reset.")
+            prompt = self.goal if step == "build" else RESUME_PROMPT  # a build sets its goal again
 
-        result = self.result
-        if result is None or code or result.get("is_error"):
+        if failed:
             said = "" if result is None else str(result.get("result") or "")
             words = judge.collapse(said or err or " ".join(self.other))[:RESULT_CHARACTERS]
             why = (
@@ -723,17 +797,17 @@ class Run:
                 else f"it failed with exit code {code}" if code
                 else "it failed with an error"
             )  # fmt: skip
-            self.finish(number, step, began, f"{why}: {words}" if words else why, before, result)
+            self.finish(number, step, spent, f"{why}: {words}" if words else why, before, result, cuts)
             return "failed"
         status = git(*STATUS)
         tracked, untracked = split_status(status or "")
         new = sorted(set(untracked) - self.untracked)
         if status is None or tracked:
             why = "it left uncommitted changes in " + ", ".join(tracked or ["files"])
-            self.finish(number, step, began, why, before, result)
+            self.finish(number, step, spent, why, before, result, cuts)
             return "failed"
         if new:
-            self.finish(number, step, began, f"it left new untracked files: {', '.join(new)}", before, result)
+            self.finish(number, step, spent, f"it left new untracked files: {', '.join(new)}", before, result, cuts)
             return "failed"
 
         after = read_state()
@@ -773,7 +847,7 @@ class Run:
                 self.waits.append((f"Phase session {number}: {said}", []))
             else:
                 outcome, verdict = "it gave no AUTO DESIGN line at the end of its reply", "failed"
-        self.finish(number, step, began, outcome, before, result)
+        self.finish(number, step, spent, outcome, before, result, cuts)
         if verdict == "waits":
             self.blocked = {item.text for item in after.items}
             self.handover = [unmarked(entry) for entry in new_entries(before, after)]
@@ -996,7 +1070,8 @@ def main(argv: list[str] | None = None) -> int:
         "--until",
         default="week",
         metavar="week|5h",
-        help="near the 5-hour limit: wait for its reset and go on (week), or stop (5h) (default: week)",
+        help="near the 5-hour limit: wait for its reset and go on, also in the middle of a session (week),"
+        " or stop before it (5h) (default: week)",
     )
     parser.add_argument(
         "--week-line",

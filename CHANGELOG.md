@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-10-26 — `--until week` uses the 5-hour window to 100% and resumes a cut session
+
+`skills/brainstorming/auto_loop.py` (D127, D128). With `--until week` the run waits
+before a session only when the 5-hour window is at 100% or `rejected`. A session that
+the 5-hour limit cuts prints its session id, waits for the reset and goes on with
+`--resume`: a build sends its `/goal` line again, the other steps the hand-run prompt.
+At most 3 cuts; a cut with no reset time or no id fails the session. A cut session is one
+session: one end line with its cuts, no wait in its time limit, its weekly rise over all
+parts and no 5-hour rise. `--until 5h` is unchanged. The live check of the resume on haiku
+passed (`docs/epics/limit-resume.md`). `test_auto_loop.py`: 22 tests pass. The safety
+rules of the resume and the manual are the next item.
+
 ## 2026-10-26 — The skills know no hook and no `HANDOVER.md`; phase 8 done
 
 D126. The `/goal` line of `autonomous-development` no longer accepts `PART DONE`. A build

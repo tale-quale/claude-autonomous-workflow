@@ -2,25 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] The resume of a cut session in `auto_loop.py` — D127, D128 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/limit-resume.md`, "Before a
-  session", "A cut" (steps 2, 3, 5, 6, 7, "The session id", "Limits of a cut" except the
-  reset time in the past), "Counting", "Testing".
-  1. The live check of "Testing" first: 2 runs on haiku in a scratch folder, expected
-     40,000–80,000 units. Write the result, both session ids and run 2's answer, into
-     the epic. If run 2 does not know the word, stop and hand the question over.
-  2. The 5-hour check before a session with `--until week`; `--until 5h` unchanged; the
-     new help text of `--until`.
-  3. The cut: how the run sees it, the cut line with the session id, the wait, the next
-     part with `--resume` and its prompt per step, the session id of each part, the
-     3-cut limit, no reset time or no id fails.
-  4. The counting: one end line with its cuts, one cap entry, the time limit without
-     the wait, the weekly rise over all parts, no 5-hour rise.
-  5. The tests of "Testing" for these parts; change the old tests that the new rules
-     break.
-  **Done when:** the live check passed and is written in the epic, and
-  `python skills/brainstorming/test_auto_loop.py` passes.
-
 - [ ] [phase 7] The safety rules of the resume, and the manual — D127, D128 in
   `docs/epics/decision-log.md`. Design: `docs/epics/limit-resume.md`, "A cut" (steps 1
   and 4, the reset time in the past, Ctrl+C during the wait). After the item above.
