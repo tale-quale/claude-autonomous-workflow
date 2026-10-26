@@ -1016,7 +1016,10 @@ def main(argv: list[str] | None = None) -> int:
         "--g-effort", default=G_EFFORT, metavar="LEVEL", help=f"the effort of builds: {levels} (default: {G_EFFORT})"
     )
     parser.add_argument(
-        "--pass", dest="pass_line", metavar="LINE", help="the pass line of an auto triage (default: the triage's own)"
+        "--pass",
+        dest="pass_line",
+        metavar="LINE",
+        help=f"the pass line of an auto triage (default: {judge.DEFAULT_PASS}, the one of judge.py)",
     )
     parser.add_argument(
         "--review",

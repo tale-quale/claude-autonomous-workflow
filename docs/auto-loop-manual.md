@@ -1,9 +1,7 @@
 # auto_loop.py — manual
 
-This manual describes `auto_loop.py` after the design
-[auto-loop-unattended](epics/auto-loop-unattended.md) (D111–D115) is built. Until then,
-the parts marked **(new)** do not work yet. Design and reasons:
-[auto-loop](epics/auto-loop.md) and [auto-loop-unattended](epics/auto-loop-unattended.md).
+Design and reasons: [auto-loop](epics/auto-loop.md) and
+[auto-loop-unattended](epics/auto-loop-unattended.md), decisions D111–D116.
 
 ## NAME
 
@@ -40,12 +38,12 @@ Before each session, the script reads `TODO.md` and picks the first step that fi
    session designs that one entry, with no questions to you. The earliest phase goes
    first.
 4. **end** — only entries that wait for you are left (drafts).
-5. **end** — `## Now` holds only blocked items. **(new)**
+5. **end** — `## Now` holds only blocked items.
 6. **end** — a phase design waits for you as a draft.
 7. **phase** — nothing else is left. The session designs the next phase of `PLAN.md`.
    The run always ends after it, so you read the phase before it is built.
 
-**Blocked items (new).** A build first does all the items it can. Then it may stop and
+**Blocked items.** A build first does all the items it can. Then it may stop and
 wait for you. Its open items now count as blocked. The run builds again only when:
 
 - a later session adds an item to `## Now`, or changes one; or
@@ -62,30 +60,30 @@ data that git does not hold is not decided by the model. It stays a draft in
 
 `SESSIONS`
 : The most sessions this run may start. A whole number, 1 or more.
-  Default: no cap **(new)**; today the default is 4. Without a cap, the run needs your
-  plan numbers (see PLAN LIMITS). The run also ends earlier when a stop rule holds (see
-  STOP RULES).
+  Default: no cap. Without a cap, the run needs your plan numbers (see PLAN LIMITS).
+  The run also ends earlier when a stop rule holds (see STOP RULES).
   Example: `auto_loop.py 10`.
 
-`--until week|5h` **(new)**
+`--until week|5h`
 : What the run does when the 5-hour limit of your plan is close (90% used).
   - `week` (default): the run waits until the 5-hour limit resets, then goes on. It runs
     until the weekly limit reaches the week line, or the work runs out.
   - `5h`: the run stops. You start it again later.
 
+  If your plan gives no reset time, the run stops in both modes.
   Example: `--until 5h`.
 
-`--week-line N` **(new)**
+`--week-line N`
 : The weekly limit line, in percent. A whole number from 1 to 100. Default: `80`.
   Before each session, the run stops when that session would likely bring your weekly
   plan use to N% or more. This works in both `--until` modes. Set it lower to keep part
   of your week for your own work.
   Example: `--week-line 60`.
 
-`--b-effort LEVEL` **(new)**
+`--b-effort LEVEL`
 : The effort of brainstorming sessions: triage, design and phase. Default: `high`.
 
-`--g-effort LEVEL` **(new)**
+`--g-effort LEVEL`
 : The effort of build sessions (`/goal`). Default: `medium`.
 
   Possible values for both effort options:
@@ -99,11 +97,11 @@ data that git does not hold is not decided by the model. It stays a draft in
   | `max` | Most thinking. Slowest, most tokens. |
 
   More effort means more tokens per session. Both `--b-effort high` and
-  `--b-effort=high` work.
+  `--b-effort=high` work. Write the level in lower case: `HIGH` is a wrong value.
 
 `--pass LINE`
 : The pass line of an auto triage. A number above 0 and at most 1. A comma works as a
-  decimal point. Default: `0.65`.
+  decimal point. Default: `0.65`, the line of `judge.py`.
   Jev gives each light decision a score. The model may decide alone only when the score
   is at least LINE. A higher LINE sends more entries to you; a lower one lets the model
   decide more.
@@ -134,16 +132,16 @@ failed.
 | phase | 120 minutes |
 | build | none |
 
-## PLAN LIMITS (new)
+## PLAN LIMITS
 
 Each session reports how much of your plan is used: the 5-hour limit, the weekly limit,
 and any other limit your plan has. The script reads this for free.
 
 **The start probe.** Before session 1, the script runs one tiny session on the small
-model (haiku). It only reads your plan numbers. It costs about 20,000–40,000 units, an
-estimate. With no numbers, the run starts only when you gave a `SESSIONS` cap. This
-happens, for example, when Claude Code logs in with an API key. Then every session
-costs real dollars.
+model (haiku), with a time limit of 2 minutes. It only reads your plan numbers. It costs
+about 20,000–40,000 units, an estimate, and they count in the run's total. With no
+numbers, the run starts only when you gave a `SESSIONS` cap. This happens, for example,
+when Claude Code logs in with an API key. Then every session costs real dollars.
 
 **The headroom.** The script notes how much each session raised your plan use. For
 each kind of step, it keeps the biggest rise of this run. A build usually needs the
@@ -156,6 +154,13 @@ most.
 - The 5-hour limit: when its use is 90% or more, or its use plus the headroom reaches
   100%, `--until week` waits for the reset and `--until 5h` stops the run.
 - A limit that is already reached counts the same way.
+- The weekly check comes first: when both hold, the run stops and does not wait.
+
+While the run waits, it checks the clock once a minute. One line says why and until
+when it waits; one line says when it goes on.
+
+During a session, a limit that comes close prints one warning line, for example
+`Warning: the weekly limit is 76% used and close to its end.`
 
 A session can still hit the plan limit in the middle of its work. Then it fails, its
 work may stay uncommitted, and the run stops.
@@ -172,9 +177,9 @@ The run stops when one of these holds:
    design sessions in a row left their entries as they were.
 5. A phase session ran.
 6. Nothing is left that the run may do (steps 4–6 of DESCRIPTION).
-7. A plan limit (see PLAN LIMITS). **(new)**
+7. A plan limit (see PLAN LIMITS).
 
-Today, a build that waits for you also stops the run. After the change it does not.
+A build that waits for you does not stop the run.
 
 ## START CHECKS
 
@@ -187,54 +192,72 @@ Before the first session, the script checks:
 - tracked files have no uncommitted changes;
 - the user variable `OPENROUTER_API_KEY` is set;
 - the `/goal` line can be read from the `autonomous-development` skill;
-- **(new)** the start probe brings plan numbers, or you gave a `SESSIONS` cap.
+- the start probe brings plan numbers, or you gave a `SESSIONS` cap.
 
 If a check fails, the script prints one line that names the problem and exits with
 code 2. No session starts.
 
-## OUTPUT (new)
+## OUTPUT
 
-Every line starts with the time: `HH:MM |  sentence`. Example:
+Every line starts with the time: `HH:MM |  sentence`. A long sentence goes on in the
+next line, which starts with `      |  `. Lines are at most 100 characters; a word longer
+than that, such as a long path, stays whole. Only ASCII signs: a dash prints as `-`.
+Example:
 
 ```
-10:47 |  Run started in MeshBowl. It runs until the weekly limit reaches 80%.
+10:47 |  Run started in MeshBowl. It runs until the weekly limit reaches 80%, and it waits for each
+      |  reset of the 5-hour limit.
 10:47 |  Builds use effort medium. Brainstorming sessions use effort high.
 10:47 |  Plan used now: 5-hour 12%, week 31%.
 10:47 |  Session 1 started: triage of 2 new queue entries. Effort high, up to 30 minutes.
-10:47 |  Entry 1: [phase 4] No launch date of the daily pictures is recorded anywhere ...
+10:47 |  Entry 1: [phase 4] No launch date of the daily pictures is recorded anywhere.
+10:47 |  Entry 2: [phase 4] The store text names 90 pictures, and the plan names 100.
 10:52 |  Decided the launch date entry as a fix: the date goes to the store epic
-11:02 |  Session 1 finished after 15 minutes: 2 entries handled.
-      |  Plan used: 5-hour 18%, week 33%.
+11:02 |  Session 1 finished after 15 minutes: 2 entries handled. Plan used: 5-hour 18%, week 33%.
 11:02 |  Session 2 started: build of 1 open item. Effort medium, no time limit.
+11:02 |  First in line: [phase 4] The launch date goes to the store epic - D41.
 11:30 |  Generated 10 new images for World 1
+12:15 |  Session 2 finished after 1 hour 13 minutes: 1 item closed. Plan used: 5-hour 91%, week 38%.
 12:15 |  The 5-hour limit is 91% used. The run waits for its reset at 13:30.
 13:31 |  The 5-hour limit is reset. The run goes on.
-18:40 |  Run stopped: the weekly limit is 81% used, above your line of 80%.
-18:40 |  Total: 9 sessions in 7 hours 53 minutes. Tokens: 3,912,400 units. ...
+18:40 |  Run stopped: the weekly limit is 81% used, at or above your line of 80%.
+18:40 |  Total: 9 sessions in 7 hours 53 minutes. Tokens: 3,912,400 units, a weighted count of
+      |  tokens. Plan used: 5-hour 40%, week 81%.
+18:40 |  Jev on OpenRouter: less than $0.01 for 6 checks.
 ```
 
+- **Run start:** the project, how the run ends, the cap if you gave one, both efforts,
+  and your plan use from the start probe.
 - **Session start:** what the session does, its effort and time limit, then the full
-  text of its work.
+  text of its work: the entries of a triage (at most 10, the earliest phase first), the
+  first item of a build that is not blocked, the entry of a design.
 - **During a session:** short lines that the session writes when it finishes a piece of
   work, and a warning when your plan limit is close.
 - **Session end:** how long it took, how it ended, and your plan use now. A failure
-  says why.
-- **Run end:** why the run stopped, the totals, what waits for you, what the run did,
-  and the `git log` command that shows all its changes.
+  says why, for example `it failed with an error: <the first 200 characters>`.
+- **Run end:** why the run stopped; after a cap, the next step; the totals; Jev's cost;
+  what waits for you, with the full reply of each build that waits; what the run did,
+  with each closed item, new item, new decision and new entry in full; the `git log`
+  command that shows all its commits; and where the report is saved.
 
 **Units** are a weighted count of tokens: input 1, cache read 0.1, cache write 2,
 output 5. They show how much of your plan the run used.
 
 **Jev's cost** shows only when Jev ran: `Jev on OpenRouter: $0.04 for 6 checks.` This
-is real money on your OpenRouter account. Claude sessions show no dollars, because your
-plan covers them.
+is real money on your OpenRouter account. One check costs about $0.00002, so the line
+usually says `less than $0.01`. If OpenRouter gives no number, the line counts the
+checks only. Claude sessions show no dollars, because your plan covers them.
 
 ## FILES
 
 `~/.claude/auto-loop-reports/<project>-<YYYYMMDD-HHMM>.txt`
 : The report of a run: every line it printed. A second run in the same minute adds
-  `-2`, `-3` and so on. **(new)** Each line is written at once, so the file keeps what
-  was printed even when the window is closed.
+  `-2`, `-3` and so on. Each line is written at once, so the file keeps what was
+  printed even when the window is closed.
+
+`~/.claude/auto-loop-reports/<project>-<YYYYMMDD-HHMM>.jev`
+: Jev's log during a run: one line per check. The run reads it for Jev's cost and
+  deletes it at the end.
 
 `TODO.md`, `PLAN.md`, `docs/epics/`, `docs/epics/decision-log.md`
 : What the sessions read and write in the project.
@@ -281,8 +304,8 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" --pass 0.8 --review 0.5
 
 ## NOTES
 
-- Keep the PowerShell window open. **(new)** The script keeps Windows awake while it
-  runs; the screen may still turn off. Closing the lid of a laptop can still put it to
+- Keep the PowerShell window open. The script keeps Windows awake while it runs; the
+  screen may still turn off. Closing the lid of a laptop can still put it to
   sleep.
 - Don't work in the project while a run goes on. A session may commit your
   half-finished edits, or the run stops on them.

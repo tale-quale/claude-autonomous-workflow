@@ -1088,9 +1088,6 @@ next library change, and the count check would still fail); changing the count c
 
 ## 2026-10-26 — The auto loop runs until a plan limit
 
-Design: [auto-loop-unattended](auto-loop-unattended.md); how to use the script:
-[auto-loop-manual](../auto-loop-manual.md).
-
 ### D111 — Two options set the effort: `--b-effort` for brainstorming, `--g-effort` for builds
 
 **Short:** `auto_loop.py` passes `--effort` to each session: `--b-effort` (default
@@ -1099,28 +1096,6 @@ Design: [auto-loop-unattended](auto-loop-unattended.md); how to use the script:
 `high`, `xhigh`, `max`; a bad value is a failed start check. Rejected: the owner's
 global default for every session (today; builds and designs cannot differ); one option
 for all sessions (the owner wants cheaper builds than designs).
-
-**Understanding summary.**
-- What: `auto_loop.py` gets effort options, plain-sentence output with live progress,
-  the owner's step order, and runs until a plan limit.
-- Why: a run stops early (nono-grid 2026-10-17: after 1 of 4 sessions, on a waiting
-  build); the console is silent during a session and cryptic after it.
-- For: the owner, starting a run in PowerShell on a $20 plan and reading it later.
-- Constraints: the script uses no tokens; new token costs stay small; the owner's
-  earlier stops (drafts, the phase design, the failure stops) stay.
-- Success: a run goes on alone until a limit or the work runs out, and its console
-  says in plain sentences what was done.
-- Non-goals: parallel sessions, retries, changes to the skills' own rules.
-
-**Assumptions.**
-1. The 5-hour line is a fixed 90%; only the week line has an option.
-2. A session that the plan limit cuts fails, and the run stops.
-3. Token units show once, in the run total; commits only as one `git log` line.
-4. A waiting build's full reply goes into "Waits for you"; other replies do not print.
-5. Long text wraps at 100 characters; `—` and similar signs print as plain ASCII.
-6. Jev's answer may hold no cost; then the line counts the checks.
-7. The progress rule costs under 3,000 units per session, an estimate.
-8. One real check run, about 250,000–450,000 units; no real test of a wait.
 
 ### D112 — The console prints `time | sentence` with full texts; Jev's cost shows, Claude's dollars do not
 

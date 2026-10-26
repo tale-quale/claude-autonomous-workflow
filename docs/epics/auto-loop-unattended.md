@@ -1,9 +1,8 @@
 # The auto loop runs until a plan limit
 
-Designed 2026-10-26, reviewed the same day (REVISE, D116), built the same day. Not done
-yet: the check run and the manual. Decisions D111–D116 in
-[decision-log.md](decision-log.md). How to use the script:
-[auto-loop-manual](../auto-loop-manual.md).
+Designed 2026-10-26, reviewed the same day (REVISE, D116), built and checked by one real
+run the same day. Decisions D111–D116 in [decision-log.md](decision-log.md). How to use
+the script: [auto-loop-manual](../auto-loop-manual.md).
 
 This file changes parts of [auto-loop](auto-loop.md): the command, the step choice, the
 stop rules, how the script reads a session, the report and the summary. Where the two
@@ -260,6 +259,39 @@ Gone: dollars and units per session, commit lines, the `--shortstat` line.
 No real test of a wait or a cut: a real wait costs a whole 5-hour window. One real
 check run in a scratch git folder, as in [auto-loop](auto-loop.md), with the probe, one
 build and one design session, and both effort options set away from their defaults.
+
+**Result, 2026-10-26: every condition held.** One run, exit code 0, no second run:
+`auto_loop.py 2 --review 0.01 --b-effort medium --g-effort low` in the toy project
+`auto-loop-unattended/toy` of the temp folder, built as in [auto-loop](auto-loop.md),
+"Checks", part 5. `test_auto_loop.py` (21 tests) and `test_judge.py` (27) passed before.
+
+```
+06:58 |  Plan used now: 5-hour 54%, week 35%.
+06:58 |  Session 1 started: build of 1 open item. Effort low, no time limit.
+06:58 |  README now names the right python command
+06:58 |  Session 1 finished after less than a minute: 1 item closed. Plan used: 5-hour 55%, week
+      |  35%.
+06:58 |  Session 2 started: design of one queue entry. Effort medium, up to 90 minutes.
+06:59 |  Decided to leave main.py as is until phase 2; logged as D2
+06:59 |  Session 2 finished after 1 minute: parked D2: main.py stays one line until phase 2; nothing
+      |  is lost meanwhile. Plan used: 5-hour 57%, week 35%.
+06:59 |  Total: 2 sessions in 1 minute. Tokens: 117,553 units, a weighted count of tokens. Plan
+      |  used: 5-hour 57%, week 35%.
+06:59 |  Jev on OpenRouter: less than $0.01 for 1 check.
+```
+
+- The probe line shows the plan use. Held: the `rate_limit_event` shape of the design
+  is right.
+- Each session printed one `PROGRESS` line before its end line. Held.
+- Each end line shows the plan use. Held.
+- Jev's line shows, and the `.jev` file is gone after the run. Held.
+- All 32 lines of the report start with a time or with `      |  `. Held, by `grep`.
+- The toy project: `README.md` holds `python`, the item is in `TODO_DONE.md`, D2 is in
+  the log, `main.py` is unchanged, two commits, nothing uncommitted.
+- The design got `review 0.05` and no Skeptic review: `auto-design.md` gives none to a
+  decision that changes nothing.
+- The cost: 117,553 units for the probe and both sessions, under the expected
+  250,000–450,000. The plan use rose from 54% to 57% of the 5-hour window.
 
 ## Built 2026-10-26: details that this design left open
 

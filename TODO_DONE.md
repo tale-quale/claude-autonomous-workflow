@@ -996,3 +996,23 @@ Search it by keyword and read only the matching item. Never read it whole.
   Run no headless test: the tests use a stand-in for `claude`.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes.
 
+- [x] [phase 7] The check run of the unattended loop, and the manual — D111–D116 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop-unattended.md`,
+  "Testing". After both items above. It needs the user variable `OPENROUTER_API_KEY`.
+  Expected cost: the probe and 2 headless sessions, 250,000–450,000 units; one run.
+  1. Build the toy project of `docs/epics/auto-loop.md`, "Checks", part 5, in the
+     scratch directory.
+  2. From its root, run this repo's `skills/brainstorming/auto_loop.py` with
+     `2 --review 0.01 --b-effort medium --g-effort low`. Check the report file with
+     `grep`; never read a session's output whole. Stop at once if a session reports the
+     account's limit, and count it as failed.
+  3. It passes when the probe line shows the plan use, each session prints at least one
+     `PROGRESS` line before its end line, each end line shows the plan use, Jev's line
+     shows, and every line of the report starts with a time or with `      |  `. Write
+     the result under "Testing" in the design.
+  4. `docs/auto-loop-manual.md`: remove the "(new)" marks and the note at its top; bring
+     it in line with what was built. `--help` names the same arguments and defaults.
+  5. In `PLAN.md` mark the phase 7 line done when every condition held.
+  If no `PROGRESS` line appears, change no rules text: stop and report.
+  **Done when:** every condition of step 3 holds and the manual matches `--help`.
+

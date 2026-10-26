@@ -3,7 +3,7 @@
 ## 2026-10-26 — The auto loop runs until a plan limit, in the owner's step order
 
 `skills/brainstorming/auto_loop.py`. Decisions D114, D115 and D116, design
-`docs/epics/auto-loop-unattended.md`. The check run and the manual are not done yet.
+`docs/epics/auto-loop-unattended.md`, manual `docs/auto-loop-manual.md`.
 
 - The step order is triage, build, then the design of one `[owner]` entry. A build
   that waits no longer stops the run: its items stay blocked until an item is added
@@ -17,6 +17,10 @@
   the biggest rise of one session of the same kind; `rejected` counts as reached.
 - Every end line and the total show the plan use; a limit warning prints live.
 - On Windows the computer stays awake during the run.
+- One real check run passed: the probe line showed the plan use, each session printed
+  a live progress line, each end line showed the plan use, and Jev's line showed. It
+  cost 117,553 units for the probe, a build at effort `low` and a design at `medium`.
+- The manual describes what was built; its "(new)" marks are gone.
 
 ## 2026-10-26 — The auto loop shows its work live, in sentences, with two effort options
 

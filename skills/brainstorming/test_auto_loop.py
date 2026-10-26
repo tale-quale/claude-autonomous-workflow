@@ -970,7 +970,7 @@ class LoopTest(unittest.TestCase):
             parts = (
                 "--until week|5h", "--week-line N", "--b-effort LEVEL", "--g-effort LEVEL", "--pass LINE",
                 "--review LINE", "(default: no cap", "(default: week)", "(default: 80)", "(default: high)",
-                "(default: medium)", "(default: 0.70)",
+                "(default: medium)", "(default: 0.65", "(default: 0.70)",
             )  # fmt: skip
             for part in parts:
                 self.assertIn(part, shown_help)
