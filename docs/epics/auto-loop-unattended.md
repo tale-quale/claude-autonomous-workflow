@@ -143,7 +143,8 @@ biggest rise of this run; a kind with no session yet uses the biggest rise of an
   100%, or its `status` is `rejected`: `--until 5h` stops the run. `--until week` prints
   why and until when it waits, sleeps until `resetsAt` plus one minute, prints that it
   goes on, forgets the 5-hour use and starts the session. It sleeps in steps of one
-  minute and reads the clock each time.
+  minute and reads the clock each time. For `--until week`, [limit-resume](limit-resume.md)
+  replaces this rule and adds the resume of a cut session (D127).
 - A `status` such as `allowed_warning` during a session: one warning line, live.
 - Ctrl+C during the wait: the run stops as for Ctrl+C, with its summary.
 

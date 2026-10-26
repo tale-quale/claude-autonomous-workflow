@@ -1290,3 +1290,44 @@ run 2 checked again from its log (the owner: the stop's complexity is not worth 
 never measured); a third live run (about 375,000 units, past D125's 2 runs, and the same
 false warning could return); accepting run 2 with the rule unchanged (the warning stays
 a false alarm).
+
+## 2026-10-26 — A cut session goes on after the reset
+
+Epic: [limit-resume](limit-resume.md)
+
+Understanding: with `--until week`, `auto_loop.py` uses each 5-hour window to 100%. A
+session that the 5-hour limit cuts waits for the reset and goes on, like a session run
+by hand, so a cut no longer loses work or stops the run. For the owner's long unattended
+runs. Non-goals: the weekly rules and `--until 5h` stay as they are. Assumptions: overage
+is off on this account (`overageStatus: rejected` in its logs); one `rate_limit_event`
+per model call keeps the use fresh; a helper cut needs no code, because the main
+session's next call is cut too; no paid test of a real cut. From the `## Discovered`
+entry `[phase 7] [owner]` about the cut nono-grid build.
+
+### D127 — `--until week` waits only at the limit and resumes a cut session
+
+**Short:** With `--until week`, the 5-hour window holds the run before a session only at
+100% use or `rejected`; a session cut by the 5-hour limit waits for the reset and goes on
+with `claude -p --resume`: a build sends its `/goal` line again, the other steps the
+hand-run prompt "Your claude.ai usage limit has reset. Continue the task ...". At most 3
+cuts per session; a cut session counts as one session. `--until 5h` and the weekly rules
+stay. Rejected: the 90% line kept, only the guess dropped (up to 10% of each window
+unused); the rules kept, with the resume as a safety net (the 72% wait of 2026-10-26
+stays); a new build after the reset (the current step is done again, and leftover files
+need handling); smaller work to fill the window (it reaches 100% only by luck). Cost,
+accepted by the owner: one cache write of the context per cut, about 250,000 units for a
+context of 200,000 tokens, an estimate.
+
+### D128 — The review of the resume of a cut session: REVISE, thirteen objections
+
+**Short:** A Skeptic review (27,674 tokens) brought 13 objections; the owner agreed with
+every proposed verdict. Accepted: a build sends its `/goal` line again on a resume (1);
+each part takes its own session id, and the next part resumes the latest (2); a live
+check of the resume on haiku before any code, 40,000–80,000 units (3); the week line,
+without the headroom, after the wait (4); no 5-hour rise for a cut session (5); a reset
+time in the past waits 5 minutes and does not count, three in a row fail (6); no result
+text check (7); the cut line prints the session id and `claude --resume <id>` (8); the
+time limit and Ctrl+C are never a cut (9); no resume for a build or triage that is
+already done (11); the cost of a cut helper written down (12). Rejected: overage (10;
+it is off on this account); a stale use number (13; one event per model call, measured
+2026-10-26).

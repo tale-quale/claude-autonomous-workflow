@@ -90,7 +90,7 @@ A mobile game or app starts from what players of its genre love, hate and pay fo
 Claude's new reading in that run stays under 100,000 tokens, and a new session's skill
 list does not hold the skill.
 
-## Phase 7 — The loop runs until a plan limit · done 2026-10-26
+## Phase 7 — The loop runs until a plan limit
 
 A run goes on without the owner until a limit of his plan, and he can read what it did.
 
@@ -98,6 +98,8 @@ A run goes on without the owner until a limit of his plan, and he can read what 
   step order, blocked builds and plan-limit stops —
   [auto-loop-unattended](docs/epics/auto-loop-unattended.md),
   manual: [auto-loop-manual](docs/auto-loop-manual.md) · done 2026-10-26
+- `--until week` uses the 5-hour window to 100%; a session the limit cuts goes on after
+  the reset (D127) — [limit-resume](docs/epics/limit-resume.md)
 
 **Done when:** the tests pass, and one check run shows the plan use, live `PROGRESS`
 lines and Jev's cost, with both effort options set.
