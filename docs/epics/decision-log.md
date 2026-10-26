@@ -1269,3 +1269,12 @@ log lines (15); the cost of tiny items recorded (16); the "Next" line (17). Part
 rejected: "no measured gain" (14): the text costs about 900 units per session, under
 0.5%; the epic now says the gain is not measured, and the stop's rules moved into the
 hook's message.
+
+### D124 — No library skills for phase 8
+
+**Short:** The owner chose no library skill for phase 8: the design fixes every format,
+the hook facts were read from Claude Code 2.1.310 itself, and each skill adds a line to
+every session of this repo. Offered, not chosen: `claude-code-guide` (a community guide
+to settings and hooks, maybe older than the installed Claude Code); `session-handoff`
+(handoff notes; the `HANDOVER.md` format is fixed); `python-testing-patterns` (pytest;
+this repo's tests use `unittest`).
