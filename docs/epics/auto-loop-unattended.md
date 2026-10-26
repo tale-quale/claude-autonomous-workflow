@@ -1,7 +1,9 @@
 # The auto loop runs until a plan limit
 
-Designed 2026-10-26, reviewed the same day (REVISE, D116), not built. Decisions
-D111–D116 in [decision-log.md](decision-log.md). How to use the script:
+Designed 2026-10-26, reviewed the same day (REVISE, D116). Built in part 2026-10-26:
+the effort options, live progress, the console and Jev's cost. Not built yet: the step
+order, blocked items and plan limits. Decisions D111–D116 in
+[decision-log.md](decision-log.md). How to use the script:
 [auto-loop-manual](../auto-loop-manual.md).
 
 This file changes parts of [auto-loop](auto-loop.md): the command, the step choice, the
@@ -180,16 +182,22 @@ the whole session as today. Each line is one JSON object; other lines are skippe
 
 ## Jev's cost
 
-The format of Jev's answer is not known. The build reads one real answer first and
-records its top-level fields here, then writes the code and its tests.
+**Jev's answer.** Read 2026-10-26 from one real design request, status 200. Its
+top-level fields: `model` (`typesafe/jev-1.13-20260917`), `answers` (one object per
+question, each with `noul` and `type`), `usage`, `id` and `provider` (`TypeSafe`).
+`usage` held `input_tokens` 512, `output_tokens` 52 and `cost` 0.0000215: the cost in
+dollars. One check costs about $0.00002, so a run's Jev cost is far below one cent.
 
 The script sets the variable `AUTO_LOOP_JEV_LOG` for triage, design and phase sessions:
 `~/.claude/auto-loop-reports/<report name>.jev`, the run's own report name, so a file
 left by an earlier run is never counted. When the variable is set, `judge.py` adds one
 line per answered request: `{"cost": <number or null>}`, the number from the answer
-when it holds one. At the end the script sums the lines and deletes the file:
+when it holds one. An answered request is one with status 200; the number is
+`usage.cost`. At the end the script sums the lines and deletes the file:
 
 - `Jev on OpenRouter: $0.04 for 6 checks.`
+- `Jev on OpenRouter: less than $0.01 for 6 checks.` when the sum is above 0 and below
+  one cent, the usual case.
 - `Jev on OpenRouter: 6 checks, cost not reported.` when a line has no number.
 - No line when Jev was not asked.
 
@@ -253,6 +261,31 @@ Gone: dollars and units per session, commit lines, the `--shortstat` line.
 No real test of a wait or a cut: a real wait costs a whole 5-hour window. One real
 check run in a scratch git folder, as in [auto-loop](auto-loop.md), with the probe, one
 build and one design session, and both effort options set away from their defaults.
+
+## Built 2026-10-26: details that this design left open
+
+The effort options, live progress, the console and Jev's cost.
+
+- An item's full text is all its lines, joined with spaces. Its first line names it:
+  an item whose text changes but whose first line stays is not closed.
+- A word longer than a line, such as a long path, stays whole on its own line.
+- A session under one minute "finished after less than a minute"; from one hour on, a
+  time reads "1 hour 30 minutes".
+- A failure in words: `it failed with exit code N: <text>`, `it failed with an error:
+  <text>`, `it ended without a result: <text>`, `it could not start: <problem>`, `it
+  ran over its time limit of N minutes`, followed by the files with changes, `it left
+  uncommitted changes in <files>`, `it left new untracked files: <files>`, `it gave no
+  AUTO DESIGN line at the end of its reply`. The text is the result's text, else
+  standard error, else the lines that are no JSON; at most 200 characters.
+- A design's outcome is its `AUTO DESIGN` line without those two words, e.g. `decided
+  D70: <sentence>`. With no such line it is only the word.
+- The report file is made at the start. A `.jev` file of the same name also makes the
+  run take the next number, so a log of another run is never read.
+- The reader of a session looks at the clock once a second, so the time limit and
+  Ctrl+C work while no line comes.
+- An effort level must be written exactly, in lower case: `HIGH` is a bad value.
+- Until the plan limits are built, the run start says how many sessions it may start,
+  and the stop rules and step order stay those of [auto-loop](auto-loop.md).
 
 ## Cost
 

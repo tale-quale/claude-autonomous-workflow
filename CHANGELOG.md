@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-10-26 — The auto loop shows its work live, in sentences, with two effort options
+
+`skills/brainstorming/auto_loop.py`, `skills/brainstorming/judge.py`. Decisions D111,
+D112, D113 and D116, design `docs/epics/auto-loop-unattended.md`. The step order,
+blocked items and plan limits are not built yet.
+
+- `--b-effort` (default `high`) sets the effort of triage, design and phase sessions;
+  `--g-effort` (default `medium`) that of builds. A bad value stops the start, exit 2.
+- Each session runs with a stream of JSON lines and a rule that asks for `PROGRESS:`
+  lines. The console prints them while the session runs. A helper's text and every
+  other line stay out; `PROGRESS:` lines no longer hide the end of a reply.
+- Every line is `HH:MM |  <sentence>`, wrapped at 100 characters, ASCII only. Entries,
+  items and decision headings show in full. Dollars per session, commit lines and the
+  `--shortstat` line are gone; the total shows time and token units.
+- The report file is written line by line, from the start of the run.
+- Jev's cost shows at the end of a run, e.g. `Jev on OpenRouter: less than $0.01 for
+  2 checks.` `judge.py` writes the log for it. One real Jev answer: about $0.00002 per
+  check.
+
 ## 2026-10-23 — The skill finder reads skills one folder deeper
 
 `skills/find-skill/skill_index.py`, `skills/find-skill/SKILL.md`. Decisions D106–D110,

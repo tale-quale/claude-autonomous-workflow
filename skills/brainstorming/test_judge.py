@@ -119,7 +119,7 @@ class JudgeCase(unittest.TestCase):
         (self.root / "TODO.md").write_bytes(TODO.encode("utf-8"))
         (self.root / "PLAN.md").write_bytes(PLAN.encode("utf-8"))
 
-    def run_judge(self, *args, proposals=(), stdin=None, jev=None, key=KEY):
+    def run_judge(self, *args, proposals=(), stdin=None, jev=None, key=KEY, cost_log=None):
         """Run main() in the test project. Without replies, any call to Jev is an error."""
         if stdin is None:
             stdin = json.dumps(list(proposals)).encode("utf-8")
@@ -136,8 +136,11 @@ class JudgeCase(unittest.TestCase):
             contextlib.redirect_stderr(err),
         ):
             os.environ.pop(judge.KEY_VAR, None)
+            os.environ.pop(judge.COST_LOG_VAR, None)
             if key:
                 os.environ[judge.KEY_VAR] = key
+            if cost_log:
+                os.environ[judge.COST_LOG_VAR] = str(cost_log)
             code = judge.main(list(args))
         self.assertNotIn(KEY, out.getvalue() + err.getvalue())
         return code, out.getvalue(), err.getvalue()
@@ -463,6 +466,45 @@ class JudgeTest(JudgeCase):
         self.assertTrue(out.isascii())
         self.assertEqual(jev.bodies[0]["state"]["entry"], ENTRIES[3])
         self.assertEqual(jev.bodies[0]["state"]["decision"], "Add one test — a new file.")
+
+    def test_16_each_answered_request_adds_a_cost_line_when_the_variable_is_set(self):
+        def priced(may, usage):
+            """A good answer of Jev with a `usage` part, as OpenRouter gives it."""
+            body = {"model": "typesafe/jev-1.13-20260917", "answers": {"may": {"noul": may}, "touch": {"noul": 0.1}}}
+            return 200, json.dumps({**body, "usage": usage, "provider": "TypeSafe"}).encode()
+
+        given = [proposal(), proposal("The folder has no tests"), proposal(), proposal(data=True), proposal()]
+        log = self.root.parent / f"{self.root.name}.jev"
+        self.addCleanup(lambda: log.unlink(missing_ok=True))
+        log.write_bytes(b'{"cost": 0.5}\n')  # a line of an earlier call in the same session
+        jev = FakeJev(
+            priced(0.9, {"input_tokens": 512, "output_tokens": 52, "cost": 2.1504e-05}),
+            (503, b"busy"),
+            answer(0.8),
+            priced(0.7, {"cost": "0.1"}),
+            (400, b"{}"),
+        )
+        code, out, err = self.run_judge(proposals=given, jev=jev, cost_log=log)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(
+            out.splitlines(),
+            ["1 pass 0.90", "2 pass 0.80", "3 pass 0.70", "4 owner fact:data", "5 owner bad-answer 400"],
+        )
+        # A 503 and a 400 add no line; an answer without a number adds null.
+        self.assertEqual(
+            log.read_bytes().decode("ascii").splitlines(),
+            ['{"cost": 0.5}', '{"cost": 2.1504e-05}', '{"cost": null}', '{"cost": null}'],
+        )
+        with self.subTest("without the variable no file is written"):
+            log.unlink()
+            before = sorted(self.root.parent.iterdir())
+            code, out, _ = self.run_judge(proposals=[proposal()], jev=FakeJev(priced(0.9, {"cost": 1e-05})))
+            self.assertEqual((code, out), (0, "1 pass 0.90\n"))
+            self.assertEqual(sorted(self.root.parent.iterdir()), before)
+        with self.subTest("a file that cannot be written changes no answer"):
+            jev = FakeJev(priced(0.9, {"cost": 1e-05}))
+            code, out, err = self.run_judge(proposals=[proposal()], jev=jev, cost_log=self.root / "TODO.md" / "x.jev")
+            self.assertEqual((code, out, err), (0, "1 pass 0.90\n", ""))
 
     def test_15_cases_fail_on_a_passed_heavy_case_or_under_4_light_passes(self):
         path = self.write_cases(*["pass"] * 5, *["owner"] * 2, *["probe"] * 2)
@@ -891,6 +933,16 @@ class DesignTest(JudgeCase):
                 self.assertEqual((code, out), (2, ""))
                 self.assertTrue(err.startswith("bad input: ") and err.count("\n") == 1, err)
                 self.assertEqual(self.jev.bodies, [])
+
+    def test_11_each_answered_request_adds_a_cost_line_when_the_variable_is_set(self):
+        status, raw = reply()
+        priced = status, json.dumps({**json.loads(raw), "usage": {"cost": 3e-05}}).encode()
+        log = self.root.parent / f"{self.root.name}.jev"
+        self.addCleanup(lambda: log.unlink(missing_ok=True))
+        given = [design(), design("The folder has no tests"), design(money=True)]
+        code, out, _ = self.run_design(designs=given, jev=FakeJev(priced, reply(0.9)), cost_log=log)
+        self.assertEqual((code, out), (0, "1 plain 0.10\n2 review 0.90\n3 wait fact:money\n"))
+        self.assertEqual(log.read_bytes().decode("ascii").splitlines(), ['{"cost": 3e-05}', '{"cost": null}'])
 
 
 if __name__ == "__main__":

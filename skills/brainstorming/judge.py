@@ -21,6 +21,9 @@ It prints one line per design: "<n> wait <reason>", "<n> review <reason>" or
 "<n> plain <score>". "wait" leaves the design to the owner, and whatever breaks
 gives "wait"; "review" starts the design review.
 
+When auto_loop.py sets AUTO_LOOP_JEV_LOG, each answer of Jev with status 200 adds
+one line `{"cost": <usage.cost or null>}` to that file.
+
 Exit codes: 0 the lines were printed; 1 the live check failed; 2 a bad pass or
 review line or bad input, and with --check or --cases also a missing key.
 Design: docs/epics/auto-triage.md in the workflow repo.
@@ -49,6 +52,7 @@ MIN_PLAIN = 11  # or fewer `plain` cases answer `plain`
 
 KEY_VAR = "OPENROUTER_API_KEY"
 NO_KEY = f"no key: set the user variable {KEY_VAR}"
+COST_LOG_VAR = "AUTO_LOOP_JEV_LOG"  # set by auto_loop.py: the file that gets one line per answered request
 HOST = "openrouter.ai"
 PATH = "/api/alpha/decisions"
 MODEL = "typesafe/jev-1.13"
@@ -194,6 +198,24 @@ def design_state(project: str, entry: str, decision: str, phase: bool = False) -
     return {"project": project, "about_entry": about, "entry": entry, "decision": decision}
 
 
+def log_cost(raw: bytes) -> None:
+    """One line `{"cost": <number or null>}` in the file of AUTO_LOOP_JEV_LOG, when it is set: `usage.cost` of an answer."""
+    path = os.environ.get(COST_LOG_VAR, "").strip()
+    if not path:
+        return
+    try:
+        cost = json.loads(raw)["usage"]["cost"]
+    except (ValueError, KeyError, TypeError):
+        cost = None
+    if isinstance(cost, bool) or not isinstance(cost, (int, float)):
+        cost = None
+    try:
+        with open(path, "a", encoding="ascii") as log:
+            log.write(json.dumps({"cost": cost}) + "\n")
+    except OSError:
+        pass  # the run then shows no cost; the check itself does not change
+
+
 def ask(session: Session, state: dict, questions: dict) -> tuple[float, ...] | str:
     """Jev's scores for one state, one per question, or "no-answer" or "bad-answer <status>"."""
     body = json.dumps({"model": MODEL, "state": state, "questions": questions}).encode("ascii")
@@ -206,6 +228,8 @@ def ask(session: Session, state: dict, questions: dict) -> tuple[float, ...] | s
             status, raw = call_jev(session, body, min(REQUEST_SECONDS, session.deadline - clock()))
         except (OSError, http.client.HTTPException):
             continue
+        if status == 200:
+            log_cost(raw)
         if status == 429 or status >= 500:
             continue
         if session.spent():  # the answer came after the time limit

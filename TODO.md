@@ -2,26 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] Effort options, live progress and the new console of `auto_loop.py` —
-  D111, D112, D113, D116 in `docs/epics/decision-log.md`. Design:
-  `docs/epics/auto-loop-unattended.md`, "The command" (effort options only), "A
-  session", "Jev's cost", "The console and the report".
-  1. Read one real answer of Jev: a scratch script outside the repo sends one design
-     state through `judge.call_jev` and prints the answer's top-level fields and any
-     `usage` part, not the scores. Record the fields in the design, "Jev's cost". Cost:
-     one Jev call.
-  2. `skills/brainstorming/auto_loop.py`: `--b-effort` and `--g-effort`; `--effort`,
-     stream mode and the progress rule (word for word from the design) in each
-     session's command; the stream reader with its time limit and Ctrl+C; `PROGRESS`
-     lines live; the reply's end read without `PROGRESS` lines; the console and report
-     format; the Jev log and its line.
-  3. `skills/brainstorming/judge.py`: the cost line when `AUTO_LOOP_JEV_LOG` is set.
-  4. The tests of the design's "Testing" for these parts, in `test_auto_loop.py` and
-     `test_judge.py`; change the old tests that the new format breaks.
-  Run no headless test: the tests use a stand-in for `claude`.
-  **Done when:** `python skills/brainstorming/test_auto_loop.py` and
-  `python skills/brainstorming/test_judge.py` pass.
-
 - [ ] [phase 7] The step order, blocked items and plan limits of `auto_loop.py` —
   D114, D115, D116 in `docs/epics/decision-log.md`. Design:
   `docs/epics/auto-loop-unattended.md`, "The command", "The step choice", "The stop
