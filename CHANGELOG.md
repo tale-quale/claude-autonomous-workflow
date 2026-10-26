@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-10-26 — A `/goal` session builds one item; the context-line hook is live
+
+`skills/autonomous-development/SKILL.md` (D118, D120, D121). The `/goal` line builds the
+next open item, then stops, and it also accepts `PART DONE`. When open items are left, the
+report ends with "Next: `/clear`, then the `/goal` line." The skill's frontmatter
+registers `context_line.py` as a `PostToolUse` hook, started with `py -3`. At its start a
+session reads `HANDOVER.md` and only the parts its item's section names, and the close
+command names `HANDOVER.md` when the item has a section. `skills/brainstorming/SKILL.md`
+(D119): step 4 sizes each `## Now` item for one session and carries a `HANDOVER.md`
+section into the items that replace it. The live check is still open.
+
 ## 2026-10-26 — The auto loop stops an item after 5 parts
 
 `skills/brainstorming/auto_loop.py` (D122). Before a build, an open item that is still

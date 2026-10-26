@@ -145,6 +145,12 @@ call (`PostToolUse`).
 - If the live check shows that a skill's hook does not fire in a headless session, the
   hook goes into `~/.claude/settings.json` instead. The first-prompt check keeps the
   behavior the same.
+- Built 2026-10-26: the frontmatter runs
+  `py -3 "C:/Users/taleq/.claude/skills/autonomous-development/context_line.py"` for
+  every tool (`matcher: "*"`). The path is written out, the one the skill's
+  `${CLAUDE_SKILL_DIR}` gives on this machine. The Claude Code code shows no sign that it
+  fills in that name in a hook command. Left empty, `py` would not find the file and
+  exit with code 2, and Claude would read that error after every tool call.
 
 The first message, about 200 tokens. `{N}` is the context size, `{LINE}` the line:
 
@@ -293,6 +299,23 @@ Unit tests, no Claude session:
   the start line names the part; both warnings; `goal_line()` reads the new block.
 - Text checks: `grep -c` counts in both skill files, as in earlier epics.
 
+Text checks, run 2026-10-26. In `skills/autonomous-development/SKILL.md`:
+
+1. `grep -c "context_line.py"` prints 1; `grep -c "^  PostToolUse:"` 1; `grep -c "py -3"` 1.
+2. `grep -c "the literal line PART DONE"` prints 1; `grep -c "implement the current
+   outcome"` 0.
+3. `grep -c "One item per session"` prints 1; ``grep -c 'Next: `/clear`, then the `/goal`
+   line'`` 1.
+4. `grep -c "HANDOVER.md"` prints 3: the start, its section, the close command.
+5. `grep -c "Context line:"` prints 1.
+
+In `skills/brainstorming/SKILL.md`: ``grep -c 'one `/goal` session'`` prints 1;
+`grep -c "75,000 for the work after the start"` 1; `grep -c "3–4 code files"` 1;
+`grep -c "HANDOVER.md"` 1.
+
+`goal_line()` reads the new block from the real file. `git ls-files --eol` shows CRLF
+and LF as before.
+
 One live check, headless, in a new git folder in the scratch directory. The toy project
 has tests and one item about twice the size of a line of 50,000 tokens. Run with
 `GOAL_CONTEXT_LINE=50000`: `auto_loop.py 3 --until 5h`. It passes when all of these
@@ -314,6 +337,10 @@ Estimates, except where it says measured.
 
 - Skill text: about 80 tokens more in `autonomous-development`, which every `/goal`
   session loads; about 90 in `brainstorming`. Each under 0.5% of a median session.
+  Measured after the build, 2026-10-26, as bytes / 4: the body of `autonomous-development`
+  grew by 819 bytes, about 200 tokens; that of `brainstorming` by 473 bytes, about 120.
+  The start's reading rules for `HANDOVER.md` take most of the difference. The hook in
+  the frontmatter costs no tokens: the frontmatter does not reach the model.
 - The hook: no model tokens below the line; then about 200 tokens once and about 30 per
   reminder. Time: under 0.2 s per tool call; `py` measured 166 ms.
 - A split: 30,000–50,000 units for the stop's steps and the handover, plus up to about
