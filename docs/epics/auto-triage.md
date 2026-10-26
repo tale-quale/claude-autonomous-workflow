@@ -17,7 +17,7 @@ auto triage only. Reviewed 2026-10-05 (D51).
   those.
 - Important decisions, and decisions that are hard to undo, stay with the owner.
 
-Jev is TypeSafe's decision model on OpenRouter (`typesafe/jev-1.13`). It answers a
+Jev is TypeSafe's decision model on OpenRouter (`typesafe/jev-1.14`). It answers a
 yes/no question about a text with a number from 0 to 1. It writes no text. One request
 costs about $0.00003.
 
@@ -159,7 +159,7 @@ https://openrouter.ai/api/alpha/decisions`, header `Authorization: Bearer <key>`
 body:
 
 ```json
-{"model": "typesafe/jev-1.13",
+{"model": "typesafe/jev-1.14",
  "state": {"project": "<the project line>", "about_entry": "<ABOUT>",
            "policy": "<POLICY>", "entry": "<the entry text>",
            "decision": "<the proposal>"},

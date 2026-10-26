@@ -352,7 +352,7 @@ class JudgeTest(JudgeCase):
         code, out, _ = self.run_judge(proposals=given, jev=jev)
         self.assertEqual((code, out), (0, "1 pass 0.90\n2 pass 0.90\n3 owner bad-entry\n4 owner bad-entry\n"))
         self.assertEqual(jev.bodies[0], {
-            "model": "typesafe/jev-1.13",
+            "model": "typesafe/jev-1.14",
             "state": {
                 "project": PROJECT,
                 "about_entry": judge.ABOUT,
@@ -470,7 +470,7 @@ class JudgeTest(JudgeCase):
     def test_16_each_answered_request_adds_a_cost_line_when_the_variable_is_set(self):
         def priced(may, usage):
             """A good answer of Jev with a `usage` part, as OpenRouter gives it."""
-            body = {"model": "typesafe/jev-1.13-20260917", "answers": {"may": {"noul": may}, "touch": {"noul": 0.1}}}
+            body = {"model": "typesafe/jev-1.14-20260917", "answers": {"may": {"noul": may}, "touch": {"noul": 0.1}}}
             return 200, json.dumps({**body, "usage": usage, "provider": "TypeSafe"}).encode()
 
         given = [proposal(), proposal("The folder has no tests"), proposal(), proposal(data=True), proposal()]
@@ -804,7 +804,7 @@ class DesignTest(JudgeCase):
             (0, "1 review phase\n2 review phase\n3 review phase\n" + "".join(f"{n} wait bad-entry\n" for n in range(4, 11))),
         )
         self.assertEqual(jev.bodies[0], {
-            "model": "typesafe/jev-1.13",
+            "model": "typesafe/jev-1.14",
             "state": {
                 "project": PROJECT,
                 "about_entry": ABOUT_PHASE,
@@ -826,7 +826,7 @@ class DesignTest(JudgeCase):
             code, out, _ = self.run_design(designs=[design()], jev=jev)
             self.assertEqual((code, out), (0, "1 plain 0.10\n"))
             self.assertEqual(jev.bodies[0], {
-                "model": "typesafe/jev-1.13",
+                "model": "typesafe/jev-1.14",
                 "state": {
                     "project": PROJECT,
                     "about_entry": judge.ABOUT,
@@ -893,7 +893,7 @@ class DesignTest(JudgeCase):
                 self.assertEqual(lines[2], "case3 review review 0.70 0.10 0.10")
                 self.assertEqual(lines[8], "case9 plain plain 0.69 0.10 0.10")
                 self.assertEqual(jev.bodies[0], {
-                    "model": "typesafe/jev-1.13",
+                    "model": "typesafe/jev-1.14",
                     "state": {
                         "project": "A small project.",
                         "about_entry": judge.ABOUT,

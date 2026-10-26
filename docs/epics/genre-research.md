@@ -198,7 +198,7 @@ One test app, Royal Match: App Store id `1482155847`, Google Play
 - A picture costs about width × height / 375 tokens, measured 2026-10-11: a 392×696
   screenshot about 728, a 480×360 frame about 461.
 - OpenRouter's public price list: `anthropic/claude-haiku-5.5`, $0.10 per million
-  tokens in, $0.50 out. `typesafe/jev-1.13`, the model of `judge.py`, answers typed
+  tokens in, $0.50 out. `typesafe/jev-1.14`, the model of `judge.py`, answers typed
   yes-or-no questions on its own endpoint and cannot tag text.
 - This PC has `ffmpeg` and no `yt-dlp`.
 

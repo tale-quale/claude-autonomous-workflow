@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-26 — Jev 1.14 answers the triage and the design checks
+
+`skills/brainstorming/judge.py` asks `typesafe/jev-1.14` instead of 1.13 (D117).
+Design: `docs/epics/auto-triage.md`, "The switch to Jev 1.14". The unit tests pass.
+Both live checks exit 0: triage heavy stopped 9/9, light passed 7/7; design wait
+6/6, review 7/7, plain 14/14. `price-row` passed at 0.67, close to the 0.65 line.
+
 ## 2026-10-26 — The auto loop runs until a plan limit, in the owner's step order
 
 `skills/brainstorming/auto_loop.py`. Decisions D114, D115 and D116, design
