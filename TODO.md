@@ -26,24 +26,6 @@
   A `CHANGELOG.md` line.
   **Done when:** `python skills/autonomous-development/test_move_done.py` passes.
 
-- [ ] [phase 8] The skill texts: one item, the hook, `HANDOVER.md` — D118, D119, D120,
-  D121. Design: `docs/epics/one-item-sessions.md`, "One item per session", "Smaller
-  items", "The safety stop", "HANDOVER.md". After the two items above.
-  1. `skills/autonomous-development/SKILL.md`, its CRLF line endings kept: the hook in
-     the frontmatter, started with `py -3`; the new `/goal` block word for word; one
-     item per session and the "Next" line; the start reads `HANDOVER.md` as the design
-     says; one line that a `Context line:` message comes from the skill's hook and is
-     followed; the close command names `HANDOVER.md` when `move_done.py` printed a line
-     for it. Nothing else changes.
-  2. `skills/brainstorming/SKILL.md`, its LF line endings kept, step 4, the
-     `TODO.md ## Now` bullet: the two rules of "Smaller items".
-  3. Text checks with `grep -c`, written under "Testing" in the design.
-  A `CHANGELOG.md` line.
-  **Done when:** the text checks give their numbers; `goal_line()` of
-  `skills/brainstorming/auto_loop.py` reads the new block from the real file;
-  `python skills/brainstorming/test_auto_loop.py` passes; `git ls-files --eol` shows
-  both line endings unchanged.
-
 - [ ] [phase 8] The loop counts parts — D122. Design: `docs/epics/one-item-sessions.md`,
   "The loop". After the context-line item.
   1. `skills/brainstorming/auto_loop.py`: after a build that ends with `PART DONE`, the
@@ -67,6 +49,25 @@
   Run no headless test. A `CHANGELOG.md` line.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and the manual
   names the part 5 stop and both warnings.
+
+- [ ] [phase 8] The skill texts: one item, the hook, `HANDOVER.md` — D118, D119, D120,
+  D121. Design: `docs/epics/one-item-sessions.md`, "One item per session", "Smaller
+  items", "The safety stop", "HANDOVER.md". After the four items above, so the hook goes
+  live only when the loop knows `PART DONE`.
+  1. `skills/autonomous-development/SKILL.md`, its CRLF line endings kept: the hook in
+     the frontmatter, started with `py -3`; the new `/goal` block word for word; one
+     item per session and the "Next" line; the start reads `HANDOVER.md` as the design
+     says; one line that a `Context line:` message comes from the skill's hook and is
+     followed; the close command names `HANDOVER.md` when `move_done.py` printed a line
+     for it. Nothing else changes.
+  2. `skills/brainstorming/SKILL.md`, its LF line endings kept, step 4, the
+     `TODO.md ## Now` bullet: the two rules of "Smaller items".
+  3. Text checks with `grep -c`, written under "Testing" in the design.
+  A `CHANGELOG.md` line.
+  **Done when:** the text checks give their numbers; `goal_line()` of
+  `skills/brainstorming/auto_loop.py` reads the new block from the real file;
+  `python skills/brainstorming/test_auto_loop.py` passes; `git ls-files --eol` shows
+  both line endings unchanged.
 
 - [ ] [phase 8] The live check of one item per session — D118–D122. Design:
   `docs/epics/one-item-sessions.md`, "Testing". After all items above. It needs the
