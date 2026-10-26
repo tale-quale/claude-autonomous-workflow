@@ -77,4 +77,4 @@
   session ("it left uncommitted changes in TODO.md"), and the next run would refuse to
   start on that tree. Toy of the phase 8 live check, session 3471cd12, 2026-10-26.
   The same session's three `Skill` calls for `autonomous-development` were rejected by
-  the settings, so it ran without the skill (`one-item-sessions.md`, "Testing", run 1).
+  the settings, so it ran without the skill (`one-item-sessions.md`, "The safety stop, removed", run 1).
