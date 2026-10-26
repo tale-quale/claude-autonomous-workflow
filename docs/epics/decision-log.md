@@ -1174,27 +1174,6 @@ lines, measured 2026-10-26).
 
 Epic: [one-item-sessions](one-item-sessions.md)
 
-Understanding summary:
-
-- What: `/goal` sessions that stay small, cost less and are rarely cut by the plan
-  limit, at the same code quality.
-- Why: one session built 14 items and reached 564,000 tokens; one item, session 2 of the
-  nono-grid run, reached 199,000 tokens and was cut at 100% of the 5-hour limit with 14
-  files uncommitted.
-- For the owner, by hand and in `auto_loop.py`.
-- Constraints: token cost first; never commit failing tests; each session starts from
-  committed, tested code; brainstorming sessions have no line.
-- Success: the unit tests pass, and one live check ends a part at a clean point and
-  closes the item in the next session.
-- Not in scope: models and effort; how the loop checks the plan limits; the uncommitted
-  work of a session the limit cuts.
-
-Assumptions: the line is 100,000 tokens of context; the size guide of an item is 3–4
-code files with their tests, to be checked against real runs; the open items of
-nono-grid are not split again; `HANDOVER.md` lives in the project root; the hook is
-declared in the skill's frontmatter and started with `py`; a split costs 30,000–50,000
-units plus a session start; all costs use API price ratios, not the plan's own weights.
-
 ### D118 — One `/goal` session builds one `## Now` item, then stops
 
 **Short:** The `/goal` line names "the next open item of TODO.md ## Now", earliest phase
@@ -1286,14 +1265,6 @@ this repo's tests use `unittest`).
 
 Epic: [one-item-sessions](one-item-sessions.md), "Testing".
 
-Understanding summary: the live check of phase 8 cost more than its item allowed. It
-keeps its pass conditions and its limit of 2 runs, at about 300,000 units per run. The
-real line of 100,000 and the rules of the stop do not change.
-
-Assumptions: the toy drops its last 2 modules, `slug.py` and `table.py`; a run starts
-only under about 80% of the 5-hour use; builds keep effort medium; the toy's
-`[owner] [draft]` licence entry stays, since the loop skips it.
-
 ### D125 — The live check runs at the line 35,000 with a toy item of 5 modules
 
 **Short:** The live check runs with `GOAL_CONTEXT_LINE=35000` and a toy item of 5
@@ -1303,14 +1274,6 @@ units per run, 400,000–650,000, about 12 points, for the same checks); the lin
 with the toy's 7 modules (too little room: smaller modules than measured would never
 reach the line, and the run would fail at full cost). Superseded by D126: the live check is dropped
 with the safety stop.
-
-Estimated from the first run of 2026-10-26 with the weights of `auto_loop.py`: a build
-starts at about 24,000 tokens after its reads, and its first step stores them for about
-48,000 units; each module with its tests adds about 4,500 tokens; 121,576 units moved
-the 5-hour use by 3 points. The checks — the hook fires, the stop, the handover, the
-next session continues and closes the item — do not depend on the line's value. The
-cost of the choice: the line is only about 11,000 tokens above a start, so the second
-session may stop at part 2 and a third close the item, for about 130,000 units more.
 
 ## 2026-10-26 — The safety stop and `HANDOVER.md` are removed
 

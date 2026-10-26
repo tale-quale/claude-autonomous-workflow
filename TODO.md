@@ -2,26 +2,6 @@
 
 ## Now
 
-- [ ] [phase 8] Remove the parts from the loop — D126. Design:
-  `docs/epics/one-item-sessions.md`, "The safety stop, removed". First, because
-  `auto_loop.py` imports the hook script.
-  1. `skills/brainstorming/auto_loop.py`: remove everything for `PART DONE` and
-     `HANDOVER.md`: the four part checks (`Run.part()`, `new_part()`), the part 5 stop
-     (`long_item()`), the start line "It continues the item after part N.", both
-     warnings (`Run.check_hook()`, `orphans()`), the context size read only for them
-     (`log_context()`, `Run.context_size()`, the stream's `self.context`) and the import
-     of `context_line`. A build that ends with neither a closed item nor
-     `AWAITING USER DECISION` counts as it did before phase 8. Keep one build per item
-     (D118) and `goal_line()`.
-  2. `skills/brainstorming/test_auto_loop.py`: remove those cases; keep every other test
-     passing.
-  3. `docs/auto-loop-manual.md`: remove parts, `PART DONE`, the part 5 stop, both
-     warnings and the `HANDOVER.md` entry, in the manual's own words.
-  Run no headless test. A `CHANGELOG.md` line.
-  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and
-  `grep -cE "HANDOVER|PART DONE|context_line|part 5|hook did not fire"` prints 0 for each
-  of the three files.
-
 - [ ] [phase 8] Remove the hook and `HANDOVER.md` from the skills — D126. Design:
   `docs/epics/one-item-sessions.md`, "The safety stop, removed" and "Testing". After the
   item above.

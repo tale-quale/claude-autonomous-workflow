@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-26 — The auto loop knows no parts again
+
+`skills/brainstorming/auto_loop.py` (D126). The part checks, the part 5 stop, the start
+line about parts, both warnings and the context reads are gone. The loop no longer imports
+`context_line.py`. A build that neither closes an item nor waits counts as no progress, as
+in phase 7. `test_auto_loop.py` loses the 3 part tests: 21 tests pass. Its constant for a
+build's hand-over entry is now `HANDED_OVER`. `docs/auto-loop-manual.md` reads as in
+phase 7.
+
 ## 2026-10-26 — The context-line hook moves into `~/.claude/settings.json`
 
 With the hook in its frontmatter, a headless build rejected the `autonomous-development`

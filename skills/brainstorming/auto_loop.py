@@ -15,14 +15,9 @@ while it runs and how it ended; at the end why the run stopped, the totals, what
 waits for the owner and what the run did. Each line goes at once to a file outside
 the project.
 
-A build closes an item, or ends with the line PART DONE: then four checks decide
-whether it did one part of its item, and the next build goes on with it. An item
-still open after 5 parts stops the run before the next build.
-
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
-Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md and
-docs/epics/one-item-sessions.md in the workflow repo.
+Design: docs/epics/auto-loop.md and docs/epics/auto-loop-unattended.md in the workflow repo.
 """
 
 import argparse
@@ -41,10 +36,6 @@ from pathlib import Path
 from typing import NamedTuple
 
 import judge
-
-sys.path.insert(0, str(Path(__file__).absolute().parent.parent / "autonomous-development"))
-import context_line  # noqa: E402  the context line, the same as the hook's
-import move_done  # noqa: E402  the match of a HANDOVER.md heading with an item, the same as at the close
 
 MINUTES = {"build": None, "triage": 30, "design": 90, "phase": 120}  # a build has no time limit
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
@@ -80,16 +71,11 @@ FOLDER = Path(__file__).absolute().parent
 SKILL_FILE = FOLDER.parent / "autonomous-development" / "SKILL.md"  # it holds the /goal line
 REVIEW_SKILL = ".claude/skills-archive/multi-agent-brainstorming"  # in the home folder; a design review reads it
 REPORTS = Path.home() / ".claude" / "auto-loop-reports"
-PROJECTS = Path.home() / ".claude" / "projects"  # the session logs: <project folder>/<session id>.jsonl
 EPICS = "docs/epics"
 DECISION_LOG = "docs/epics/decision-log.md"
-HANDOVER = "HANDOVER.md"
 STATUS = ("status", "--short", "--untracked-files=all")
 
 WAITS = "AWAITING USER DECISION"
-PART_DONE = "PART DONE"
-PART = re.compile(r"Part (\d+) of this item\b")  # the line of a HANDOVER.md section that gives its part
-PART_LIMIT = 5  # an open item at this part or more stops the run before a build
 AUTO_DESIGN = "AUTO DESIGN"
 PROGRESS = "PROGRESS:"
 PROGRESS_RULE = (
@@ -416,7 +402,6 @@ class State(NamedTuple):
     items: list[Item]  # the open items of `## Now`
     entries: list[str]  # the entries of `## Discovered`, with their marks
     decisions: list[str]  # the `### ` lines of the decision log
-    parts: dict[str, int | None]  # the sections of HANDOVER.md: each cleaned heading and its part
 
 
 def read_state() -> State:
@@ -424,90 +409,7 @@ def read_state() -> State:
     log = judge.read_text(DECISION_LOG)
     decisions = [line.rstrip() for line in log.split("\n") if line.startswith("### ")]
     head = git("rev-parse", "--short", "HEAD") or ""
-    parts = handover_parts(judge.read_text(HANDOVER))
-    return State(head, open_items(todo), judge.read_marked_entries(todo), decisions, parts)
-
-
-def handover_parts(text: str) -> dict[str, int | None]:
-    """Each section of HANDOVER.md: its heading, cleaned as at the close, and the N of its first line
-    "Part N of this item."; None without such a line."""
-    parts: dict[str, int | None] = {}
-    heading = None
-    for line in text.split("\n"):
-        if line.startswith("## "):
-            heading = move_done.clean(line[3:])
-            parts[heading] = None
-        elif heading is not None and parts[heading] is None:
-            found = PART.match(line.strip())
-            if found:
-                parts[heading] = int(found.group(1))
-    return parts
-
-
-def new_part(before: State, after: State) -> tuple[str, int] | str:
-    """The section of HANDOVER.md that a build wrote as one part of an open item: its heading and its part.
-
-    Exactly one section is new with part 1, or has a part one higher, and its heading names exactly one open
-    item. Otherwise why not, as words.
-    """
-    changed = [(heading, part) for heading, part in after.parts.items() if before.parts.get(heading, 0) != part]
-    if not changed:
-        return f"{HANDOVER} holds no new part"
-    if len(changed) > 1:
-        return f"{HANDOVER} changed {len(changed)} sections: {', '.join(heading for heading, _ in changed)}"
-    heading, part = changed[0]
-    want = (before.parts.get(heading) or 0) + 1
-    if part is None:
-        return f'its {HANDOVER} section "{heading}" gives no part number'
-    if part != want:
-        return f'its {HANDOVER} section "{heading}" is at part {part}, not part {want}'
-    named = sum(move_done.names(heading, item.head) for item in after.items)
-    if named != 1:
-        return f'its {HANDOVER} section "{heading}" names {plural(named, "open item") if named else "no open item"}'
-    return heading, part
-
-
-def long_item(todo: str, blocked: set[str]) -> tuple[str, int] | None:
-    """The first section of HANDOVER.md at part PART_LIMIT or more whose heading names exactly one open item, and
-    that item is not blocked: its heading and its part. None without one."""
-    items = open_items(todo)
-    for heading, part in handover_parts(judge.read_text(HANDOVER)).items():
-        named = [item for item in items if move_done.names(heading, item.head)]
-        if part is not None and part >= PART_LIMIT and len(named) == 1 and named[0].text not in blocked:
-            return heading, part
-    return None
-
-
-def orphans(todo: str) -> list[str]:
-    """The headings of the HANDOVER.md sections that name no open item, cleaned as at the close."""
-    items = open_items(todo)
-    return [
-        heading
-        for heading in handover_parts(judge.read_text(HANDOVER))
-        if not any(move_done.names(heading, item.head) for item in items)
-    ]
-
-
-def log_context(session: str) -> int | None:
-    """The largest context size in a session's log, each line read as the hook reads it; None without one."""
-    if not session.replace("-", "").isalnum():
-        return None
-    sizes: list[int] = []
-    for path in PROJECTS.glob(f"*/{session}.jsonl"):
-        try:
-            with open(path, "rb") as log:
-                for raw in log:
-                    if b'"assistant"' not in raw:
-                        continue
-                    try:
-                        size = context_line.size_of(json.loads(raw))
-                    except ValueError:  # a broken line
-                        continue
-                    if size is not None:
-                        sizes.append(size)
-        except OSError:
-            continue
-    return max(sizes, default=None)
+    return State(head, open_items(todo), judge.read_marked_entries(todo), decisions)
 
 
 def new_entries(before: State, after: State) -> list[str]:
@@ -574,8 +476,6 @@ class Run:
         self.next = ""  # the step that the limit of sessions kept the run from
         self.result: dict | None = None  # the `result` line of the session that runs
         self.other: list[str] = []  # what the session printed that is no JSON object
-        self.session_id = ""  # of the session that runs, from its stream
-        self.context: int | None = None  # its largest context size in the stream; None while no event gave one
         self.windows: dict[str, Window] = {}  # the latest numbers of every plan limit window
         self.rises: dict[str, dict[str, float]] = {}  # by kind of step and window: the biggest rise of one session
         self.uses: dict[str, list[float]] = {}  # by window: the use at the first and the last event of this session
@@ -692,8 +592,7 @@ class Run:
         self.say("The 5-hour limit is reset. The run goes on.")
 
     def take(self, line: str) -> None:
-        """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result, its id
-        and its largest context size are kept."""
+        """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result is kept."""
         try:
             event = json.loads(line)
         except ValueError:
@@ -702,16 +601,11 @@ class Run:
             if line.strip():
                 self.other.append(line.strip())
             return
-        if not self.session_id and isinstance(event.get("session_id"), str):
-            self.session_id = event["session_id"]
         if event.get("type") == "result":
             self.result = event
         elif event.get("type") == "rate_limit_event":
             self.limits(event, live=True)
         elif event.get("type") == "assistant" and not event.get("parent_tool_use_id"):  # a helper's text has one
-            size = context_line.size_of(event)
-            if size is not None:
-                self.context = max(self.context or 0, size)
             message = event.get("message")
             content = message.get("content") if isinstance(message, dict) else None
             for block in content if isinstance(content, list) else []:
@@ -767,15 +661,9 @@ class Run:
             "design": "design of one queue entry",
             "phase": "phase session",
         }[step]
-        more = ""
+        self.say(f"Session {number} started: {words}. Effort {self.efforts[step]}, {limit}.")
         if step == "build":
-            first = next(item for item in before.items if item.text not in self.blocked)
-            parts = (part for heading, part in before.parts.items() if part and move_done.names(heading, first.head))
-            done = next(parts, 0)
-            more = f" It continues the item after part {done}." if done else ""
-        self.say(f"Session {number} started: {words}. Effort {self.efforts[step]}, {limit}.{more}")
-        if step == "build":
-            self.say(f"First in line: {first.text}")
+            self.say(f"First in line: {next(item.text for item in before.items if item.text not in self.blocked)}")
         elif step == "triage":
             for count, text in enumerate(new, 1):
                 self.say(f"Entry {count}: {text}")
@@ -794,39 +682,6 @@ class Run:
         line = sentence(f"Session {number} finished after {duration(clock() - began)}: {outcome}") + self.plan_part()
         self.say(line)
         self.done.append((line, changes(before, read_state())))
-        if step == "build":
-            self.check_hook(number)
-
-    def context_size(self) -> int | None:
-        """The session's largest context: from its stream; without usage there, from its log, as the hook reads it."""
-        return self.context if self.context is not None else log_context(self.session_id)
-
-    def check_hook(self, number: int) -> None:
-        """After a build: a line for the owner when its context passed the line, but the hook left no marker file
-        for its session id."""
-        if not self.session_id.replace("-", "").isalnum():
-            return
-        size = self.context_size()
-        if size is None or size < context_line.line():
-            return
-        if not os.path.exists(os.path.join(context_line.marker_dir(), self.session_id)):
-            self.waits.append((f"Session {number} passed the context line, but the hook did not fire.", []))
-
-    def part(self, before: State, after: State) -> tuple[str, int] | str:
-        """The four checks of a build that ended with PART DONE: the section and the part it wrote, or why not."""
-        if after.head == before.head:
-            return "it made no commit"
-        size, line = self.context_size(), context_line.line()
-        if size is None:
-            return "its context size is unknown: neither its stream nor its session log gives one"
-        if size < line:
-            return f"its context stayed under the line: at most {size:,} of {line:,} tokens"
-        files = git("diff", "--name-only", before.head, "HEAD")
-        if files is None:
-            return "git could not list the files that its commits changed"
-        if not [name for name in files.split("\n") if name.strip() and name not in (HANDOVER, "TODO.md")]:
-            return f"its commits changed no file besides {HANDOVER} and TODO.md"
-        return new_part(before, after)
 
     def session(self, number: int, step: str, entry: str) -> str:
         """Run one session and report it: "ok", "failed", "waits", "no progress" or "unchanged"."""
@@ -840,7 +695,6 @@ class Run:
             env[judge.COST_LOG_VAR] = str(self.jev)  # judge.py adds a line per answer of Jev
         command = session_command(self.claude, self.prompt(step, entry, before.entries), self.efforts[step])
         self.result, self.other, self.uses, self.warned = None, [], {}, set()
-        self.session_id, self.context = "", None
         began = clock()
         try:
             code, err = start_session(command, env, MINUTES[step], self.take)
@@ -894,12 +748,6 @@ class Run:
                 self.waits.append((f"Build in session {number} waits for you. Its reply:", reply[:-1]))
             elif closed > 0:
                 outcome = f"{plural(closed, 'item')} closed"
-            elif reply and reply[-1] == PART_DONE:
-                part = self.part(before, after)
-                if isinstance(part, str):
-                    outcome, verdict = f"it ended with {PART_DONE}, but {part}", "failed"
-                else:
-                    outcome = f"part {part[1]} of {part[0]} done"
             else:
                 outcome, verdict = "no item closed", "no progress"
         elif step == "triage":
@@ -942,13 +790,9 @@ class Run:
         """Sessions in turn until a stop rule holds: the exit code, and why the run stopped."""
         unchanged = 0  # design sessions in a row that left their entries as they were
         while True:
-            todo = judge.read_text("TODO.md")
-            step, entry = choose_step(todo, self.skipped, draft_files(), self.blocked)
+            step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, draft_files(), self.blocked)
             if step == "end":
                 return 0, entry
-            why = self.too_long(todo) if step == "build" else None
-            if why:
-                return 0, why
             held = self.check(step)
             if held and held[0] == "wait":
                 self.wait(held[1])
@@ -968,27 +812,12 @@ class Run:
                 self.next = self.next_step()
                 return 0, f"it started {plural(self.limit, 'session')}, the most you allowed"
 
-    def too_long(self, todo: str) -> str | None:
-        """Before a build: why an item at part PART_LIMIT or more stops the run, and its line for the owner; None
-        while no such item is open."""
-        found = long_item(todo, self.blocked)
-        if found is None:
-            return None
-        heading, part = found
-        line = (
-            f"The item {heading} is still open after {part} parts. {HANDOVER} tells what is done."
-            " Split it in brainstorming, or build it by hand with /goal."
-        )
-        self.waits.append((line, []))
-        return f"an item is still open after {part} parts"
-
     def next_step(self) -> str:
         """The step that the run would take now, as a sentence, with its work in full."""
         todo = judge.read_text("TODO.md")
         step, entry = choose_step(todo, self.skipped, draft_files(), self.blocked)
-        why = self.too_long(todo) if step == "build" else None
-        if step == "end" or why:
-            return f"Nothing is left for a next step: {why or entry}."
+        if step == "end":
+            return f"Nothing is left for a next step: {entry}."
         if step == "build":
             items = open_items(todo)
             first = next(item.text for item in items if item.text not in self.blocked)
@@ -1003,18 +832,15 @@ class Run:
         return sentence(f"The next step would be {step}")
 
     def waiting(self) -> list[tuple[str, list[str]]]:
-        """What the owner must look at: the drafts and the HANDOVER.md sections of no open item on disk, then what the
-        sessions of this run left."""
+        """What the owner must look at: the drafts on disk, then what the sessions of this run left."""
         found: list[tuple[str, list[str]]] = []
         named: set[str] = set()
-        todo = judge.read_text("TODO.md")
-        for entry in judge.read_marked_entries(todo):
+        for entry in judge.read_marked_entries(judge.read_text("TODO.md")):
             if "[draft]" in marks(entry):
                 file = DRAFT_FILE.search(entry)
                 named.update(file.groups() if file else ())
                 found.append((f"A draft: {entry}", []))
         found += [(f"A phase draft: {path}", []) for path in draft_files() if path not in named]
-        found += [(f"{HANDOVER} holds a section for no open item: {heading}.", []) for heading in orphans(todo)]
         return found + self.waits
 
     def jev_line(self) -> str:
