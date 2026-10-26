@@ -1035,3 +1035,14 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** `python skills/autonomous-development/test_context_line.py` passes and
   the timing holds.
 
+- [x] [phase 8] `move_done.py` removes a closed item's `HANDOVER.md` section — D121.
+  Design: `docs/epics/one-item-sessions.md`, "HANDOVER.md".
+  1. `skills/autonomous-development/move_done.py`: after the move, remove the section
+     of each moved item with the match of the design, delete `HANDOVER.md` when no
+     section is left, print one line per change, and print a warning line for a
+     section that matches no open item. Every other byte stays.
+  2. `skills/autonomous-development/test_move_done.py`: the cases for `move_done.py`
+     under "Testing"; the old cases still pass.
+  A `CHANGELOG.md` line.
+  **Done when:** `python skills/autonomous-development/test_move_done.py` passes.
+

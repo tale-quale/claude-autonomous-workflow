@@ -2,17 +2,6 @@
 
 ## Now
 
-- [ ] [phase 8] `move_done.py` removes a closed item's `HANDOVER.md` section — D121.
-  Design: `docs/epics/one-item-sessions.md`, "HANDOVER.md".
-  1. `skills/autonomous-development/move_done.py`: after the move, remove the section
-     of each moved item with the match of the design, delete `HANDOVER.md` when no
-     section is left, print one line per change, and print a warning line for a
-     section that matches no open item. Every other byte stays.
-  2. `skills/autonomous-development/test_move_done.py`: the cases for `move_done.py`
-     under "Testing"; the old cases still pass.
-  A `CHANGELOG.md` line.
-  **Done when:** `python skills/autonomous-development/test_move_done.py` passes.
-
 - [ ] [phase 8] The loop counts parts — D122. Design: `docs/epics/one-item-sessions.md`,
   "The loop". After the context-line item.
   1. `skills/brainstorming/auto_loop.py`: after a build that ends with `PART DONE`, the

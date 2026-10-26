@@ -210,6 +210,10 @@ Part 2 of this item. Code at commit 1a2b3c4.
   the file when no section is left. It prints a line for each change, and the commit
   then names `HANDOVER.md`. A section that matches no open item stays, and the script
   prints a warning line for it.
+- Built 2026-10-26: the match is `names()` in `move_done.py`. It compares a heading with
+  the boxed items of `## Now`, closed and open. A heading that names two of them, even
+  one closed and one open, keeps its section, with an error line and exit code 1. A dry
+  run leaves `HANDOVER.md` alone.
 
 ## The loop (D122)
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-26 — `move_done.py` removes a closed item's `HANDOVER.md` section
+
+`skills/autonomous-development/move_done.py` (D121). When an item of `## Now` closes, the
+script removes its section from `HANDOVER.md`, and deletes the file when no section is
+left. Every other byte stays. A section for no open item stays, with a warning; one whose
+heading names two items stays, with an error and exit code 1. Design:
+`docs/epics/one-item-sessions.md`, "HANDOVER.md". The 16 unit tests pass, 6 of them new.
+
 ## 2026-10-26 — The context-line hook, built but not yet registered
 
 `skills/autonomous-development/context_line.py` (D120). Past 100,000 tokens of context

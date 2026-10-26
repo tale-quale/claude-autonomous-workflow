@@ -1,4 +1,5 @@
-"""Tests for move_done.py, one per case in the design's "Testing" section.
+"""Tests for move_done.py, one per case in the "Testing" sections of
+docs/epics/todo-done-split.md and docs/epics/one-item-sessions.md.
 
     python test_move_done.py
 """
@@ -78,6 +79,51 @@ MIXED_DONE = HEADER + """\
 - [x] **[phase 2]** closed two, no blank line after it
 """
 
+# HANDOVER.md sections. The waiting item keeps its own while another item closes.
+WAITING = """\
+## [phase 4b] Hundred daily pictures.
+
+Part 1 of this item. Code at commit 1a2b3c4.
+
+- Done: the picture list.
+- Read first: `tools/list.py`, `pick()`, lines 1–40.
+
+"""
+
+SHADED = """\
+## [phase 4b] Shaded grids in the pipeline.
+
+Part 2 of this item. Code at commit 5d6e7f8.
+
+- Done: the shrink step.
+- Left: the merge.
+- Read first: `tools/pipeline/shrink.py`, `merge_shades()`, lines 120–185;
+  `docs/epics/shaded-grids.md`, section 2.
+
+"""
+
+PLAIN = """\
+## [phase 8] `move_done.py` removes a closed item's `HANDOVER.md` section — D121.
+
+Part 1 of this item. Code at commit 9a8b7c6.
+
+- Done: the match.
+"""
+
+STALE = "## [phase 3] A renamed item.\n\nPart 1 of this item. Code at commit 0f0f0f0.\n\n"
+
+CLOSED_SHADED = "- [x] **[phase 4b] Shaded grids in the pipeline.** (D106)\n  its detail line\n"
+
+HANDOVER_TODO = (
+    "# TODO\n\n## Now\n\n"
+    "- [ ] **[phase 4b] Hundred daily pictures.** (D37) — *waits for the owner*\n"
+    + CLOSED_SHADED
+    + "- [ ] [phase 8] `move_done.py` removes a closed item's `HANDOVER.md` section — D121.\n"
+    "\n## Discovered\n\n- [phase 4b] a finding\n"
+)
+
+REMOVED_SHADED = "HANDOVER.md: removed the section [phase 4b] Shaded grids in the pipeline."
+
 
 def encode(text, eol="\n", lf_lines=()):
     """Text as bytes with the given line ending; the lines in lf_lines get LF."""
@@ -93,11 +139,12 @@ class MoveDoneTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.todo = self.root / "TODO.md"
         self.done = self.root / "TODO_DONE.md"
+        self.handover = self.root / "HANDOVER.md"
 
-    def run_move(self):
+    def run_move(self, *extra):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = move_done.main(["--dir", str(self.root)])
+            code = move_done.main(["--dir", str(self.root), *extra])
         return code, out.getvalue(), err.getvalue()
 
     def assertFiles(self, *names):
@@ -255,6 +302,131 @@ class MoveDoneTest(unittest.TestCase):
                 self.assertEqual(self.done.read_bytes(), encode(
                     HEADER + "## Now\n- [x] last item\n  its last line has no line break\n", eol
                 ))
+
+    def test_11_closed_item_removes_its_section_and_keeps_every_other_byte(self):
+        lf = {"- Left: the merge.", "Part 1 of this item. Code at commit 1a2b3c4."}
+        for name, eol, lf_lines in (("LF", "\n", ()), ("CRLF", "\r\n", ()), ("mixed", "\r\n", lf)):
+            with self.subTest(name):
+                self.done.unlink(missing_ok=True)
+                self.todo.write_bytes(encode(HANDOVER_TODO, eol))
+                self.handover.write_bytes(encode("# Handover\n\n" + WAITING + SHADED + PLAIN, eol, lf_lines))
+                code, out, err = self.run_move()
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual(self.handover.read_bytes(), encode("# Handover\n\n" + WAITING + PLAIN, eol, lf_lines))
+                self.assertEqual(self.todo.read_bytes(), encode(HANDOVER_TODO.replace(CLOSED_SHADED, ""), eol))
+                self.assertEqual(self.done.read_bytes(), encode(HEADER + "## Now\n" + CLOSED_SHADED, eol))
+                lines = out.splitlines()
+                self.assertTrue(lines[1].startswith("moved 1 item,"), lines[1])
+                self.assertEqual(lines[2:], [REMOVED_SHADED])
+                self.assertFiles("TODO.md", "TODO_DONE.md", "HANDOVER.md")
+
+    def test_12_last_section_deletes_the_file(self):
+        closed_plain = "- [x] [phase 8] `move_done.py` removes a closed item's `HANDOVER.md` section — D121.\n"
+        removed_plain = (
+            "HANDOVER.md: removed the section [phase 8] `move_done.py` removes a closed item's "
+            "`HANDOVER.md` section — D121."
+        )
+        cases = {
+            "one closed item": (CLOSED_SHADED, SHADED, [REMOVED_SHADED]),
+            "two closed items": (CLOSED_SHADED + closed_plain, SHADED + PLAIN, [REMOVED_SHADED, removed_plain]),
+        }
+        for name, (closed, sections, removed) in cases.items():
+            with self.subTest(name):
+                self.done.unlink(missing_ok=True)
+                self.todo.write_bytes(encode("# TODO\n\n## Now\n\n- [ ] an open item\n" + closed + "\n## Discovered\n"))
+                self.handover.write_bytes(encode("# Handover\n\n" + sections))
+                code, out, err = self.run_move()
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual(
+                    [line for line in out.splitlines() if line.startswith("HANDOVER.md")],
+                    removed + ["HANDOVER.md: deleted, no section is left"],
+                )
+                self.assertFiles("TODO.md", "TODO_DONE.md")
+
+    def test_13_no_handover_file_or_no_move_works_as_today(self):
+        with self.subTest("no HANDOVER.md"):
+            self.todo.write_bytes(encode(HANDOVER_TODO))
+            code, out, err = self.run_move()
+            self.assertEqual((code, err), (0, ""))
+            self.assertEqual(len(out.splitlines()), 2)
+            self.assertFiles("TODO.md", "TODO_DONE.md")
+        # Had the script looked at it, it would remove SHADED or warn about STALE.
+        handover = encode("# Handover\n\n" + STALE + SHADED)
+        with self.subTest("nothing to move"):
+            self.todo.write_bytes(encode(HANDOVER_TODO.replace("- [x]", "- [ ]")))
+            self.handover.write_bytes(handover)
+            mtime = self.handover.stat().st_mtime_ns
+            self.assertEqual(self.run_move(), (0, "nothing to move\n", ""))
+            self.assertEqual(self.handover.read_bytes(), handover)
+            self.assertEqual(self.handover.stat().st_mtime_ns, mtime)
+        with self.subTest("a dry run"):
+            self.done.unlink()
+            self.todo.write_bytes(encode(HANDOVER_TODO))
+            code, out, err = self.run_move("--dry-run")
+            self.assertEqual((code, err), (0, ""))
+            self.assertNotIn("HANDOVER.md", out)
+            self.assertEqual(self.handover.read_bytes(), handover)
+            self.assertEqual(self.handover.stat().st_mtime_ns, mtime)
+            self.assertFiles("TODO.md", "HANDOVER.md")
+
+    def test_14_heading_without_its_period_and_other_loose_forms_match(self):
+        self.assertEqual(move_done.clean("  **[phase 4b] Shaded  grids `x`.** : "), "[phase 4b] Shaded grids x")
+        self.assertFalse(move_done.names(" .", "anything"))
+        plain = "- [x] [phase 8] `move_done.py` removes a closed item's `HANDOVER.md` section — D121.\n"
+        cases = {
+            "no period": (CLOSED_SHADED, "[phase 4b] Shaded grids in the pipeline"),
+            "the bold title word for word": (CLOSED_SHADED, "**[phase 4b] Shaded grids in the pipeline.**"),
+            "runs of spaces and a colon": (CLOSED_SHADED, " [phase 4b]  Shaded grids in   the pipeline:"),
+            "no backticks": (plain, "[phase 8] move_done.py removes a closed item's HANDOVER.md section — D121"),
+        }
+        for name, (closed, heading) in cases.items():
+            with self.subTest(name):
+                self.done.unlink(missing_ok=True)
+                self.todo.write_bytes(encode(
+                    "# TODO\n\n## Now\n\n- [ ] **[phase 4b] Hundred daily pictures.** (D37)\n" + closed
+                ))
+                self.handover.write_bytes(encode("# Handover\n\n" + WAITING + f"## {heading}\n\nPart 1 of this item.\n"))
+                code, out, err = self.run_move()
+                self.assertEqual((code, err), (0, ""))
+                self.assertEqual(self.handover.read_bytes(), encode("# Handover\n\n" + WAITING))
+                self.assertIn(f"HANDOVER.md: removed the section {heading.strip()}", out.splitlines())
+
+    def test_15_section_for_no_open_item_stays_with_a_warning(self):
+        warning = "warning: HANDOVER.md holds a section for no open item: [phase 3] A renamed item.\n"
+        cases = {
+            "among other sections": (STALE + SHADED + WAITING, STALE + WAITING),
+            "as the last section": (STALE + SHADED, STALE),
+        }
+        for name, (before, after) in cases.items():
+            with self.subTest(name):
+                self.done.unlink(missing_ok=True)
+                self.todo.write_bytes(encode(HANDOVER_TODO))
+                self.handover.write_bytes(encode("# Handover\n\n" + before))
+                code, out, err = self.run_move()
+                self.assertEqual((code, err), (0, warning))
+                self.assertEqual(self.handover.read_bytes(), encode("# Handover\n\n" + after))
+                self.assertEqual(out.splitlines()[2:], [REMOVED_SHADED])
+
+    def test_16_section_that_names_two_items_stays_with_an_error(self):
+        loop = "## [phase 8] The loop\n\nPart 1 of this item. Code at commit 1234567.\n"
+        counts = "[phase 8] The loop counts parts — D122.\n"
+        stop = "[phase 8] The loop's part 5 stop — D122.\n"
+        cases = {
+            "two open items": f"- [x] [phase 1] Done one\n- [ ] {counts}- [ ] {stop}",
+            "a closed and an open item": f"- [x] {counts}- [ ] {stop}",
+        }
+        for name, items in cases.items():
+            with self.subTest(name):
+                self.done.unlink(missing_ok=True)
+                self.todo.write_bytes(encode("# TODO\n\n## Now\n\n" + items))
+                self.handover.write_bytes(encode("# Handover\n\n" + loop))
+                code, out, err = self.run_move()
+                self.assertEqual((code, err), (1, (
+                    "error: the HANDOVER.md section [phase 8] The loop names 2 items of ## Now, so it stays\n"
+                )))
+                self.assertEqual(self.handover.read_bytes(), encode("# Handover\n\n" + loop))
+                # The move itself is done.
+                self.assertNotIn(b"- [x]", self.todo.read_bytes())
 
 
 if __name__ == "__main__":

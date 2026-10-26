@@ -1,13 +1,17 @@
 """Move closed items from TODO.md to TODO_DONE.md, word for word.
 
 A closed item is a top-level item whose first line starts with "- [x]" or
-"- [X]". After a move it runs cut_log.py on the decision log and prints its
-line. Run it from the project root:
+"- [X]". After a move it removes the HANDOVER.md section of each closed item
+of ## Now, and deletes that file when no section is left. Then it runs
+cut_log.py on the decision log and prints its line. Run it from the project
+root:
 
     python move_done.py [--dir PROJECT] [--dry-run]
 
 Exit codes: 0 moved or nothing to move; 1 safety check failed, nothing written,
-or the cut failed; 2 no TODO.md. Design: ~/.claude/docs/epics/todo-done-split.md.
+or a HANDOVER.md section names two items, or the cut failed; 2 no TODO.md.
+Design: ~/.claude/docs/epics/todo-done-split.md; HANDOVER.md:
+~/.claude/docs/epics/one-item-sessions.md.
 """
 
 import argparse
@@ -32,6 +36,7 @@ Search it by keyword and read only the matching item. Never read it whole.
 
 """
 KEPT_SECTIONS = (b"## Now", b"## Discovered")
+HANDOVER = "HANDOVER.md"
 
 
 @dataclass
@@ -224,6 +229,72 @@ def replace_file(path: Path, data: bytes, mode_from: Path) -> None:
         raise
 
 
+def clean(text: str) -> str:
+    """A HANDOVER.md heading or an item's first line, as the match compares them:
+    no ** or backticks, each run of white space one space, and no dots, colons
+    or spaces at the end."""
+    return " ".join(text.replace("**", "").replace("`", "").split()).rstrip(". :")
+
+
+def names(heading: str, head: str) -> bool:
+    """Whether a HANDOVER.md heading, the text after "## ", names an item, given
+    the item's first line without its box. An empty heading names nothing."""
+    key = clean(heading)
+    return bool(key) and clean(head).startswith(key)
+
+
+def now_items(lines: list[bytes]) -> list[tuple[str, bool]]:
+    """Each boxed item of ## Now: its first line without the box, and whether it is ticked."""
+    return [
+        (lines[item.start][5:].decode("utf-8", "replace"), is_ticked(lines[item.start]))
+        for section in parse(lines)
+        if heading_key(section.heading) == b"## Now"
+        for item in section.items
+        if lines[item.start].startswith(b"- [ ]") or is_ticked(lines[item.start])
+    ]
+
+
+def handover_sections(lines: list[bytes]) -> list[range]:
+    """Each section of HANDOVER.md: its "## " line and every line up to the next one."""
+    starts = [i for i, line in enumerate(lines) if line.startswith(b"## ")]
+    return [range(start, end) for start, end in zip(starts, starts[1:] + [len(lines)])]
+
+
+def update_handover(root: Path, lines: list[bytes]) -> int:
+    """Remove the HANDOVER.md section of each closed item of ## Now, given the
+    lines of TODO.md before the move, and delete the file when no section is
+    left. Every other byte stays. Return 1 when a section names two items of
+    ## Now, closed or open: it stays, as the match cannot tell which is its own."""
+    path = root / HANDOVER
+    if not path.is_file():
+        return 0
+    items = now_items(lines)
+    old = split_lines(path.read_bytes())
+    sections = handover_sections(old)
+    gone, changes, warnings, errors = [], [], [], []
+    for section in sections:
+        heading = old[section.start][3:].decode("utf-8", "replace").strip()
+        named = [ticked for head, ticked in items if names(heading, head)]
+        if len(named) > 1:
+            errors.append(f"error: the HANDOVER.md section {heading} names {len(named)} items of ## Now, so it stays")
+        elif named == [True]:
+            gone.append(section)
+            changes.append(f"HANDOVER.md: removed the section {heading}")
+        elif not named:
+            warnings.append(f"warning: HANDOVER.md holds a section for no open item: {heading}")
+    if gone and len(gone) == len(sections):
+        path.unlink()
+        changes.append("HANDOVER.md: deleted, no section is left")
+    elif gone:
+        removed = {i for section in gone for i in section}
+        replace_file(path, b"".join(line for i, line in enumerate(old) if i not in removed), path)
+    for line in changes:
+        print(line)
+    for line in warnings + errors:
+        print(line, file=sys.stderr)
+    return 1 if errors else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Move ticked items from TODO.md to TODO_DONE.md.")
     parser.add_argument("--dir", default=".", help="project folder with TODO.md (default: current)")
@@ -267,12 +338,15 @@ def main(argv: list[str] | None = None) -> int:
         replace_file(todo_path, new_todo, todo_path)
         report.append(f"moved {items}; TODO.md is now {len(new_todo):,} bytes")
     print("\n".join(report))
-    if args.dry_run or not (root / cut_log.LOG).is_file():
+    if args.dry_run:
         return 0
+    code = update_handover(root, lines)
+    if not (root / cut_log.LOG).is_file():
+        return code
     # The moved items no longer name their decisions, so those can be cut now.
-    code, line = cut_log.cut(root)
-    print(line, file=sys.stderr if code else sys.stdout)
-    return code
+    cut_code, line = cut_log.cut(root)
+    print(line, file=sys.stderr if cut_code else sys.stdout)
+    return cut_code or code
 
 
 if __name__ == "__main__":
