@@ -278,6 +278,7 @@ class LoopTest(unittest.TestCase):
         self.reports = Path(tmp.name) / "reports"
         self.report_file = self.reports / f"toy-{STAMP}.txt"
         self.projects = Path(tmp.name) / "projects"  # the session logs
+        self.markers = Path(tmp.name) / "markers"  # the hook's marker files
         self.git = FakeGit()
         self.write([ITEM], [MAIN])
 
@@ -317,6 +318,7 @@ class LoopTest(unittest.TestCase):
             mock.patch.object(auto_loop, "SKILL_FILE", self.skill),
             mock.patch.object(auto_loop, "REPORTS", self.reports),
             mock.patch.object(auto_loop, "PROJECTS", self.projects),
+            mock.patch.object(auto_loop.context_line, "marker_dir", lambda: str(self.markers)),
             mock.patch.object(auto_loop, "clock", self.clock),
             mock.patch.object(auto_loop, "sleep", sleep or self.clock.sleep),
             mock.patch.object(auto_loop, "keep_awake", self.awake.append),
@@ -1493,6 +1495,21 @@ class LoopTest(unittest.TestCase):
         )
         self.assertEqual(self.claude.prompts(), [GOAL, GOAL, GOAL])  # after a part, a build again
         self.assertIn("Run stopped: it started 3 sessions, the most you allowed.", self.said)
+        starts = [line for line in self.said if " started: " in line]
+        build = "build of 2 open items. Effort medium, no time limit."
+        self.assertEqual(
+            starts,
+            [
+                f"Session 1 started: {build}",
+                f"Session 2 started: {build} It continues the item after part 1.",
+                f"Session 3 started: {build} It continues the item after part 2.",
+            ],
+        )
+        with self.subTest("a section of another item: the start line names no part"):
+            self.write([ITEM, ITEM_2])
+            Path(auto_loop.HANDOVER).write_bytes(handover((ITEM_2[6:], 2)).encode("utf-8"))
+            self.run_loop("1", sessions=[self.then(items=[ITEM_2], commit="D1")])
+            self.assertEqual(self.said[3], f"Session 1 started: {build}")
 
         with self.subTest("GOAL_CONTEXT_LINE sets the line, as for the hook"):
             self.write([ITEM])
@@ -1549,6 +1566,134 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop(sessions=[self.part((HEAD_1, 1), result="PART DONE\nI go on with the help text.")])
             self.assertEqual(code, 1)
             self.assertEqual(self.said[5:7], ["Session 1 finished after 20 minutes: no item closed." + PLAN, "Run stopped: no progress."])
+
+    def waits(self):
+        """The lines under "Waits for you:"; none after "Nothing waits for you."."""
+        if "Nothing waits for you." in self.said:
+            return []
+        end = next(number for number, line in enumerate(self.said) if line.startswith("What the run did:"))
+        return self.said[self.said.index("Waits for you:") + 1 : end]
+
+    def test_20_an_item_at_part_5_stops_the_run_before_a_build(self):
+        def stuck(title, part=5):
+            return (
+                f"- The item {title} is still open after {part} parts. HANDOVER.md tells what is done."
+                " Split it in brainstorming, or build it by hand with /goal."
+            )
+
+        cases = {
+            "the first item at part 5": ((HEAD_1, 5), stuck(TITLE_1)),
+            "the first item at part 7": ((HEAD_1, 7), stuck(TITLE_1, 7)),
+            "an item that is not first in line": ((ITEM_2[6:], 5), stuck("[phase 2] A test checks the greeting - D2")),
+        }
+        for name, (section, line) in cases.items():
+            with self.subTest(name):
+                self.write([ITEM, ITEM_2])
+                Path(auto_loop.HANDOVER).write_bytes(handover(section).encode("utf-8"))
+                code, _, _ = self.run_loop()
+                self.assertEqual(code, 0)
+                self.assertEqual(self.claude.calls, [])  # no session started
+                self.assertEqual(self.said[3], f"Run stopped: an item is still open after {section[1]} parts.")
+                self.assertEqual(self.waits(), [line])
+        with self.subTest("a build that writes part 5 stops the run before the next build"):
+            self.write([ITEM, ITEM_2])
+            Path(auto_loop.HANDOVER).write_bytes(handover((HEAD_1, 4)).encode("utf-8"))
+            self.markers.mkdir(exist_ok=True)
+            (self.markers / "s1").write_bytes(b"120000")  # the hook fired
+            code, _, _ = self.run_loop(sessions=[self.part((HEAD_1, 5))])
+            self.assertEqual(code, 0)
+            self.assertEqual(len(self.claude.calls), 1)
+            self.assertEqual(self.said[3], f"Session 1 started: build of 2 open items. Effort medium, no time limit. It continues the item after part 4.")
+            self.assertEqual(self.said[5:7], [f"Session 1 finished after 20 minutes: part 5 of {TITLE_1} done." + PLAN, "Run stopped: an item is still open after 5 parts."])
+            self.assertEqual(self.waits(), [stuck(TITLE_1)])
+        with self.subTest("after a cap the next step names the stop"):
+            self.git = FakeGit()
+            self.write([ITEM, ITEM_2])
+            Path(auto_loop.HANDOVER).write_bytes(handover((HEAD_1, 4)).encode("utf-8"))
+            code, _, _ = self.run_loop("1", sessions=[self.part((HEAD_1, 5))])
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                self.said[6:8],
+                ["Run stopped: it started 1 session, the most you allowed.", "Nothing is left for a next step: an item is still open after 5 parts."],
+            )
+            self.assertEqual(self.waits(), [stuck(TITLE_1)])
+        for name, (items, section) in {
+            "a section at part 4": ([ITEM, ITEM_2], (HEAD_1, 4)),
+            "a section of two open items": ([ITEM, ITEM.replace("D1.", "D1, the help text.")], ("[phase 1] The README", 5)),
+        }.items():
+            with self.subTest(f"{name} does not stop the run"):
+                self.git = FakeGit()
+                self.write(items)
+                Path(auto_loop.HANDOVER).write_bytes(handover(section).encode("utf-8"))
+                code, _, _ = self.run_loop("1", sessions=[self.then(items=items[1:], commit="D1")])
+                self.assertEqual((code, self.said[5]), (0, "Session 1 finished after 5 minutes: 1 item closed." + PLAN))
+        with self.subTest("a section at part 5 for no open item does not stop the run, and waits for you"):
+            self.git = FakeGit()
+            self.write([ITEM])
+            Path(auto_loop.HANDOVER).write_bytes(handover(("[phase 1] The help text", 5)).encode("utf-8"))
+            code, _, _ = self.run_loop("1", sessions=[self.then(items=[], commit="D1")])
+            self.assertEqual((code, self.said[5]), (0, "Session 1 finished after 5 minutes: 1 item closed." + PLAN))
+            self.assertEqual(self.waits(), ["- HANDOVER.md holds a section for no open item: [phase 1] The help text."])
+        with self.subTest("a blocked item at part 5 does not stop it"):
+            # In the loop a build never starts while an item is blocked: choose_step sees to it. So the rule is
+            # checked on its own.
+            Path(auto_loop.HANDOVER).write_bytes(handover((HEAD_1, 5)).encode("utf-8"))
+            now = todo([ITEM, ITEM_2])
+            self.assertEqual(auto_loop.long_item(now, set()), (auto_loop.move_done.clean(HEAD_1), 5))
+            self.assertIsNone(auto_loop.long_item(now, {full(ITEM)}))
+            self.assertIsNone(auto_loop.long_item(todo([ITEM_2]), set()))
+            Path(auto_loop.HANDOVER).unlink()
+            self.assertIsNone(auto_loop.long_item(now, set()))
+
+    def test_21_warnings_of_the_hook_and_of_handover_sections(self):
+        silent = "- Session 1 passed the context line, but the hook did not fire."
+        cases = {
+            "a build past the line, no marker": ({}, [turn(120_000)], [silent]),
+            "a build past the line, a marker": ({"marker": True}, [turn(120_000)], []),
+            "a build at the line, no marker": ({}, [turn(100_000)], [silent]),
+            "a build under the line": ({}, [turn(99_999)], []),
+            "a line set higher": ({"environ": {"GOAL_CONTEXT_LINE": "200000"}}, [turn(150_000)], []),
+            "a helper past the line": ({}, [turn(150_000, parent="toolu_01")], []),
+            "no usage in the stream: the log past the line": ({"log": True}, [], [silent]),
+        }
+        for name, (given, events, expected) in cases.items():
+            with self.subTest(name):
+                self.write([ITEM])
+                shutil.rmtree(self.markers, ignore_errors=True)
+                shutil.rmtree(self.projects, ignore_errors=True)
+                if given.get("marker"):
+                    self.markers.mkdir()
+                    (self.markers / "s1").write_bytes(b"120000")
+                if given.get("log"):
+                    self.log({"type": "user", "message": {"content": "/goal Follow"}}, turn(130_000))
+                code, _, _ = self.run_loop("1", sessions=[self.then(items=[], commit="D1", events=events)], environ=given.get("environ"))
+                self.assertEqual(code, 0)
+                self.assertEqual(self.waits(), expected)
+        with self.subTest("a failed build past the line warns too"):
+            self.write([ITEM])
+            shutil.rmtree(self.projects, ignore_errors=True)
+            code, _, _ = self.run_loop(sessions=[self.then(events=[turn(120_000)], code=1)])
+            self.assertEqual(code, 1)
+            self.assertEqual(self.waits(), [silent])
+        with self.subTest("a triage past the line: no warning"):
+            self.write([ITEM], [NEW])
+            code, _, _ = self.run_loop("1", sessions=[self.then(entries=[], commit="Triage", events=[turn(150_000)])])
+            self.assertEqual(code, 0)
+            self.assertEqual(self.waits(), [])
+        with self.subTest("a section of an item that the run closed"):
+            self.write([ITEM, ITEM_2])
+            self.markers.mkdir(exist_ok=True)
+            (self.markers / "s1").write_bytes(b"120000")
+            Path(auto_loop.HANDOVER).write_bytes(handover((HEAD_1, 1), (ITEM_2[6:], 2), ("[phase 3] Gone", 1)).encode("utf-8"))
+            code, _, _ = self.run_loop("1", sessions=[self.then(items=[ITEM_2], commit="D1")])
+            self.assertEqual(code, 0)
+            self.assertEqual(
+                self.waits(),
+                [
+                    f"- HANDOVER.md holds a section for no open item: {TITLE_1}.",
+                    "- HANDOVER.md holds a section for no open item: [phase 3] Gone.",
+                ],
+            )
 
 
 class StartSessionTest(unittest.TestCase):

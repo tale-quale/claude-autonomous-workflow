@@ -262,6 +262,13 @@ Also:
   read whole, a 38.7 MB log took 0.08 s. A failed check names its numbers, e.g. "its
   context stayed under the line: at most 99,999 of 100,000 tokens". A section counts as
   changed when it is new or its part differs; two such sections fail check 4.
+- Built 2026-10-26, the stop, the start line and the warnings: `long_item()`, `orphans()`
+  and `Run.check_hook()` in `auto_loop.py`. The stop takes a section whose heading names
+  exactly one open item, and its line gives the real count, e.g. "after 7 parts". After
+  the session cap, the next-step line names the stop too. The hook warning covers every
+  build that ran, a failed one too. In the loop a build never starts while an item is
+  blocked, as `choose_step()` sees to it, so the test checks the blocked case on
+  `long_item()` alone.
 
 ## Testing
 

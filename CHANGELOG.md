@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-26 — The auto loop stops an item after 5 parts
+
+`skills/brainstorming/auto_loop.py` (D122). Before a build, an open item that is still
+open after 5 parts in `HANDOVER.md` stops the run, and "Waits for you" tells the owner to
+split it or build it by hand. A build's start line names the part it continues. "Waits
+for you" warns about a build that passed the context line while the hook left no marker,
+and about a `HANDOVER.md` section for no open item. The manual describes parts,
+`PART DONE`, the stop and both warnings. The 24 unit tests pass, 2 of them new.
+
 ## 2026-10-26 — The auto loop counts parts of an item
 
 `skills/brainstorming/auto_loop.py` (D122). A build that ends with `PART DONE` is progress

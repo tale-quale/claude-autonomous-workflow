@@ -1057,3 +1057,16 @@ Search it by keyword and read only the matching item. Never read it whole.
   Run no headless test: the tests use a stand-in for `claude`. A `CHANGELOG.md` line.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes.
 
+- [x] [phase 8] The loop's part 5 stop, start line and warnings — D122. Design:
+  `docs/epics/one-item-sessions.md`, "The loop". After the item above.
+  1. `skills/brainstorming/auto_loop.py`: before a build, an open item at part 5 or more
+     that is not blocked stops the run with the summary line of the design; a build's
+     start line names the part it continues; the two warnings under "What waits for
+     you".
+  2. `skills/brainstorming/test_auto_loop.py`: those cases.
+  3. `docs/auto-loop-manual.md`: parts, `PART DONE`, the part 5 stop and the warnings,
+     in the manual's own words.
+  Run no headless test. A `CHANGELOG.md` line.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and the manual
+  names the part 5 stop and both warnings.
+

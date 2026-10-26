@@ -1,7 +1,8 @@
 # auto_loop.py — manual
 
-Design and reasons: [auto-loop](epics/auto-loop.md) and
-[auto-loop-unattended](epics/auto-loop-unattended.md), decisions D111–D116.
+Design and reasons: [auto-loop](epics/auto-loop.md),
+[auto-loop-unattended](epics/auto-loop-unattended.md) and
+[one-item-sessions](epics/one-item-sessions.md), decisions D111–D116 and D122.
 
 ## NAME
 
@@ -51,6 +52,27 @@ wait for you. Its open items now count as blocked. The run builds again only whe
 
 The build's question goes to "Waits for you" at the end of the run. The next run forgets
 the blocked items, so its first build may ask the same question once more.
+
+**Parts.** A big item may need more than one build. When a build's context grows past
+the context line (100,000 tokens), the skill's hook tells it to stop at the next clean
+point. The build commits its work, writes what is done and what is left to
+`HANDOVER.md`, and ends its reply with the line `PART DONE`. The script then checks four
+things:
+
+1. The build made a commit.
+2. Its context really passed the line.
+3. Its commits changed a file besides `HANDOVER.md` and `TODO.md`.
+4. `HANDOVER.md` holds exactly one new part, for exactly one open item.
+
+When all four hold, the part counts as progress. The next build goes on with the same
+item, in a new session. When a check fails, the session failed, and its end line names
+the check.
+
+**The part 5 stop.** Before each build, the script reads `HANDOVER.md`. When an open
+item is still open after 5 parts, the run stops before the build, with exit code 0. The
+item goes to "Waits for you": split it in brainstorming, or build it by hand with
+`/goal`. The count comes from the file, so it holds across runs. By hand, there is no
+limit.
 
 **Drafts.** A design that spends money, changes things outside the project, or deletes
 data that git does not hold is not decided by the model. It stays a draft in
@@ -171,13 +193,14 @@ The run stops when one of these holds:
 
 1. It has started `SESSIONS` sessions.
 2. A session failed: it could not start, ran over its time limit, ended with an error,
-   or hit the plan limit.
+   hit the plan limit, or ended with `PART DONE` and failed a check (see Parts).
 3. After a session, files have uncommitted changes, or a new untracked file is there.
-4. No progress: a build closed no item and did not wait; a triage handled no entry; two
-   design sessions in a row left their entries as they were.
+4. No progress: a build closed no item, did no part and did not wait; a triage handled
+   no entry; two design sessions in a row left their entries as they were.
 5. A phase session ran.
 6. Nothing is left that the run may do (steps 4–6 of DESCRIPTION).
 7. A plan limit (see PLAN LIMITS).
+8. Before a build, an open item is still open after 5 parts (see The part 5 stop).
 
 A build that waits for you does not stop the run.
 
@@ -230,15 +253,28 @@ Example:
   and your plan use from the start probe.
 - **Session start:** what the session does, its effort and time limit, then the full
   text of its work: the entries of a triage (at most 10, the earliest phase first), the
-  first item of a build that is not blocked, the entry of a design.
+  first item of a build that is not blocked, the entry of a design. When `HANDOVER.md`
+  holds parts of that item, the start line says so: `It continues the item after part 2.`
 - **During a session:** short lines that the session writes when it finishes a piece of
   work, and a warning when your plan limit is close.
-- **Session end:** how long it took, how it ended, and your plan use now. A failure
-  says why, for example `it failed with an error: <the first 200 characters>`.
+- **Session end:** how long it took, how it ended, and your plan use now. A part says
+  `part 2 of <item> done`. A failure says why, for example `it failed with an error:
+  <the first 200 characters>`.
 - **Run end:** why the run stopped; after a cap, the next step; the totals; Jev's cost;
   what waits for you, with the full reply of each build that waits; what the run did,
   with each closed item, new item, new decision and new entry in full; the `git log`
   command that shows all its commits; and where the report is saved.
+
+**Warnings under "Waits for you".** Besides the drafts, the builds that wait and an item
+after 5 parts, two warnings can show there:
+
+- `Session 3 passed the context line, but the hook did not fire.` The build's context
+  grew past the line, but the hook left no mark for that session. The hook is the part
+  of the skill that starts the stop at a clean point. Without it, the build ran on with
+  no stop. Check that the hook still works.
+- `HANDOVER.md holds a section for no open item: <heading>.` A section stayed in the
+  file, but no open item has that name. Its item may be closed, or its first line may
+  have changed.
 
 **Units** are a weighted count of tokens: input 1, cache read 0.1, cache write 2,
 output 5. They show how much of your plan the run used.
@@ -262,17 +298,26 @@ checks only. Claude sessions show no dollars, because your plan covers them.
 `TODO.md`, `PLAN.md`, `docs/epics/`, `docs/epics/decision-log.md`
 : What the sessions read and write in the project.
 
+`HANDOVER.md`
+: In the project root. One section per item in progress: its part, what is done, what
+  is left. A build writes it at `PART DONE`; the close of the item removes the section.
+  The script reads it for the part 5 stop, the start line and a warning.
+
 ## ENVIRONMENT
 
 `OPENROUTER_API_KEY`
 : Your OpenRouter key, for Jev. Required. Build sessions do not get it, so a project
   cannot spend from it.
 
+`GOAL_CONTEXT_LINE`
+: The context line in tokens, for the hook and for the script's checks of a part.
+  Default: `100000`. Set it lower only for a test run.
+
 ## EXIT STATUS
 
 | Code | Meaning |
 |---|---|
-| `0` | The run ended by its rules: the session cap, nothing left, a phase session, a plan limit. |
+| `0` | The run ended by its rules: the session cap, nothing left, a phase session, a plan limit, an item after 5 parts. |
 | `1` | A session failed, left files behind or made no progress; or you pressed Ctrl+C. |
 | `2` | A start check failed. No session started. This includes no plan numbers without a `SESSIONS` cap. |
 
@@ -317,5 +362,5 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" --pass 0.8 --review 0.5
 ## SEE ALSO
 
 [auto-loop](epics/auto-loop.md), [auto-loop-unattended](epics/auto-loop-unattended.md),
-[auto-triage](epics/auto-triage.md), `skills/brainstorming/auto-triage.md`,
+[one-item-sessions](epics/one-item-sessions.md), [auto-triage](epics/auto-triage.md), `skills/brainstorming/auto-triage.md`,
 `skills/brainstorming/auto-design.md`.
