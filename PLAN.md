@@ -102,12 +102,13 @@ A run goes on without the owner until a limit of his plan, and he can read what 
 **Done when:** the tests pass, and one check run shows the plan use, live `PROGRESS`
 lines and Jev's cost, with both effort options set.
 
-## Phase 8 — Smaller build sessions
+## Phase 8 — Smaller build sessions · done 2026-10-26
 
 A build session does one item and stays small, so the plan limit rarely cuts it.
 
 - One item per `/goal` session and items sized for one session; the safety stop and
-  `HANDOVER.md` are removed (D126) — [one-item-sessions](docs/epics/one-item-sessions.md)
+  `HANDOVER.md` are removed (D126) — [one-item-sessions](docs/epics/one-item-sessions.md) ·
+  done 2026-10-26
 
 **Done when:** the unit tests pass, and the text checks of the epic find no trace of the
 safety stop.

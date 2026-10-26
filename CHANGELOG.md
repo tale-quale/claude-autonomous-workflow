@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-26 — The skills know no hook and no `HANDOVER.md`; phase 8 done
+
+D126. The `/goal` line of `autonomous-development` no longer accepts `PART DONE`. A build
+session no longer reads `HANDOVER.md`, and no `Context line:` message reaches it:
+`context_line.py`, its tests and its `PostToolUse` entry in `~/.claude/settings.json` are
+gone. `move_done.py` and its tests are back to their state before D121. `brainstorming`
+no longer carries a `HANDOVER.md` section into new items. One item per session and the
+size rule stay. The unit tests pass, and every text check of the epic gives its number.
+
 ## 2026-10-26 — The auto loop knows no parts again
 
 `skills/brainstorming/auto_loop.py` (D126). The part checks, the part 5 stop, the start

@@ -1134,3 +1134,27 @@ Search it by keyword and read only the matching item. Never read it whole.
   `grep -cE "HANDOVER|PART DONE|context_line|part 5|hook did not fire"` prints 0 for each
   of the three files.
 
+- [x] [phase 8] Remove the hook and `HANDOVER.md` from the skills — D126. Design:
+  `docs/epics/one-item-sessions.md`, "The safety stop, removed" and "Testing". After the
+  item above.
+  1. `skills/autonomous-development/SKILL.md`, its CRLF line endings kept: the `/goal`
+     block word for word as "One item per session" gives it, without `PART DONE`; the
+     start reads no `HANDOVER.md`; remove the `HANDOVER.md` reading rule, the
+     `Context line:` line and the `HANDOVER.md` part of the close command. Keep one item
+     per session and the "Next" line.
+  2. `skills/brainstorming/SKILL.md`, its LF line endings kept, step 4, the
+     `TODO.md ## Now` bullet: remove the sentence about an item with a section in
+     `HANDOVER.md`.
+  3. `skills/autonomous-development/move_done.py` and `test_move_done.py`: remove the
+     `HANDOVER.md` code and its tests.
+  4. Delete `skills/autonomous-development/context_line.py` and `test_context_line.py`.
+  5. `~/.claude/settings.json`: remove the `PostToolUse` entry that runs
+     `context_line.py`, and the `hooks` key if it is left empty. The owner allowed this
+     edit (D126). Leave every other setting as it is.
+  6. In `PLAN.md` mark the phase 8 line done when the checks pass.
+  A `CHANGELOG.md` line.
+  **Done when:** every text check under "Testing" in the design gives its number;
+  `python skills/autonomous-development/test_move_done.py` and
+  `python skills/brainstorming/test_auto_loop.py` pass; `git ls-files --eol` shows both
+  skill files' line endings unchanged.
+

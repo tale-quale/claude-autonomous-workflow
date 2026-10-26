@@ -1279,24 +1279,6 @@ with the safety stop.
 
 Epic: [one-item-sessions](one-item-sessions.md), "The safety stop, removed".
 
-Understanding summary:
-
-- What: phase 8 keeps one item per `/goal` session (D118) and items sized for one
-  session (D119). The safety stop, `HANDOVER.md` and the loop's parts (D120–D122) are
-  removed.
-- Why: they brought much complexity, and the live check failed twice on its own warning.
-  Their gain was never measured: at most 1.7–3.8 points over D118, an upper estimate,
-  and none for nono-grid session 2.
-- For the owner, by hand and in `auto_loop.py`. The goal stays lower token use.
-- Success: the unit tests pass, and no skill, script, setting or manual mentions the
-  stop.
-- Not in scope: a new live check; any guard for an item that turns out too big.
-
-Assumptions: two build items, the loop first because it imports the hook script; no new
-live check, since run 2 showed one item per session; the live check item is closed as
-replaced; the epic keeps a short note on the removed stop and the live check's findings;
-the `[phase 8]` entry about the hook in by-hand sessions is deleted, as the hook goes.
-
 ### D126 — Remove the safety stop, `HANDOVER.md` and the loop's parts; phase 8 keeps D118 and D119
 
 **Short:** The hook `context_line.py` and its entry in `~/.claude/settings.json`, the
@@ -1308,10 +1290,3 @@ run 2 checked again from its log (the owner: the stop's complexity is not worth 
 never measured); a third live run (about 375,000 units, past D125's 2 runs, and the same
 false warning could return); accepting run 2 with the rule unchanged (the warning stays
 a false alarm).
-
-The facts behind the question, from the logs of live check run 2: session 42801c1a was at
-33,171 tokens at its last tool call and 35,239 at its final reply, with a line of 35,000;
-the warning used the session's largest context, which the hook can never see. Session
-c6824ecf was at 38,204 at a tool call, and the hook fired. A risk first named in the
-design, a too-big item without a safety net, was withdrawn: the stop never helped a
-session like nono-grid session 2.
