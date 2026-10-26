@@ -1,8 +1,7 @@
 # The auto loop runs until a plan limit
 
-Designed 2026-10-26, reviewed the same day (REVISE, D116). Built in part 2026-10-26:
-the effort options, live progress, the console and Jev's cost. Not built yet: the step
-order, blocked items and plan limits. Decisions D111–D116 in
+Designed 2026-10-26, reviewed the same day (REVISE, D116), built the same day. Not done
+yet: the check run and the manual. Decisions D111–D116 in
 [decision-log.md](decision-log.md). How to use the script:
 [auto-loop-manual](../auto-loop-manual.md).
 
@@ -284,8 +283,29 @@ The effort options, live progress, the console and Jev's cost.
 - The reader of a session looks at the clock once a second, so the time limit and
   Ctrl+C work while no line comes.
 - An effort level must be written exactly, in lower case: `HIGH` is a bad value.
-- Until the plan limits are built, the run start says how many sessions it may start,
-  and the stop rules and step order stay those of [auto-loop](auto-loop.md).
+
+The step order, blocked items and plan limits.
+
+- The shape of `rate_limit_event` comes from the design's measure, not from a saved
+  line: `unifiedWindows` is read as a map from a window's name to its numbers. The
+  check run shows whether the probe line gets the plan use.
+- The probe's tokens count in the run's total. A probe that cannot start, runs over 2
+  minutes or ends with an error gives the numbers it printed before, often none.
+  Ctrl+C during the probe: one line, exit code 1, no report.
+- No plan numbers and no cap: one line on standard error, exit code 2, no report, as
+  for a start check.
+- Before a session, the weekly-like windows come first, so a stop wins over a wait.
+  After a wait the step choice and the check run again.
+- A 5-hour window with no reset time stops the run in both modes: it cannot wait.
+- A warning prints once per window and state in a session: `is reached` for
+  `rejected`, `is N% used and close to its end` for `allowed_warning`, the state's own
+  word for any other.
+- `Plan used:` ends every session's end line, the Ctrl+C line and the total; without
+  numbers it is left out. A window's name: `5-hour`, `week`, else its own name with
+  spaces, e.g. `seven day opus`.
+- Blocked items are the full texts after the waiting build, so the line it adds to an
+  item does not clear them. A hand-over entry is found by the start of its text without
+  marks, so the `[owner]` of a triage does not hide it.
 
 ## Cost
 

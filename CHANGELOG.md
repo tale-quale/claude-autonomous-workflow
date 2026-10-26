@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-10-26 — The auto loop runs until a plan limit, in the owner's step order
+
+`skills/brainstorming/auto_loop.py`. Decisions D114, D115 and D116, design
+`docs/epics/auto-loop-unattended.md`. The check run and the manual are not done yet.
+
+- The step order is triage, build, then the design of one `[owner]` entry. A build
+  that waits no longer stops the run: its items stay blocked until an item is added
+  or changed, or a design decides its hand-over entry. Blocked items only: the run
+  ends, exit 0.
+- `sessions` is an optional cap; no default of 4. A start probe on haiku reads the
+  plan use; with no numbers and no cap the run does not start, exit 2.
+- Before each session: a weekly-like window that would reach `--week-line` (default
+  80) stops the run; the 5-hour window at 90%, or one that would reach 100%, makes
+  `--until week` (default) wait for its reset and `--until 5h` stop. The headroom is
+  the biggest rise of one session of the same kind; `rejected` counts as reached.
+- Every end line and the total show the plan use; a limit warning prints live.
+- On Windows the computer stays awake during the run.
+
 ## 2026-10-26 — The auto loop shows its work live, in sentences, with two effort options
 
 `skills/brainstorming/auto_loop.py`, `skills/brainstorming/judge.py`. Decisions D111,

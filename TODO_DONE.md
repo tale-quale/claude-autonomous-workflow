@@ -982,3 +982,17 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` and
   `python skills/brainstorming/test_judge.py` pass.
 
+- [x] [phase 7] The step order, blocked items and plan limits of `auto_loop.py` —
+  D114, D115, D116 in `docs/epics/decision-log.md`. Design:
+  `docs/epics/auto-loop-unattended.md`, "The command", "The step choice", "The stop
+  rules", "Plan limits". After the item above.
+  1. The step choice in its new order, with line 5 and the blocked set.
+  2. `sessions` as an optional cap; `--until` and `--week-line`; the start probe; no
+     plan numbers without a cap exits 2; the headroom per kind of step; every window
+     and `rejected`; the wait in steps of one minute; the plan use lines.
+  3. Windows stays awake during the run, and is released at its end.
+  4. The tests of the design's "Testing" for these parts; change the old tests that the
+     new rules break (a waiting build, the default of 4 sessions).
+  Run no headless test: the tests use a stand-in for `claude`.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes.
+

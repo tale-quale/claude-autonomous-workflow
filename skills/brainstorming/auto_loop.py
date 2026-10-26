@@ -4,12 +4,16 @@ A step is a build, an auto triage, the design of one queue entry or the design o
 the next phase. The script is the loop: it holds no model and uses no tokens. Run
 it from the project root:
 
-    python auto_loop.py [sessions] [--b-effort LEVEL] [--g-effort LEVEL] [--pass LINE] [--review LINE]
+    python auto_loop.py [sessions] [--until week|5h] [--week-line N] [--b-effort LEVEL] [--g-effort LEVEL]
+                        [--pass LINE] [--review LINE]
 
-`sessions` is the most sessions the run may start. Each line the run prints starts
-with the time: what a session does, what it finished while it runs and how it
-ended; at the end why the run stopped, the totals, what waits for the owner and
-what the run did. Each line goes at once to a file outside the project.
+`sessions` is an optional cap on the sessions of the run. The run goes on until a
+plan limit: near the 5-hour limit it waits for the reset (`--until week`) or stops
+(`--until 5h`), and it stops before the weekly use would reach the week line. Each
+line the run prints starts with the time: what a session does, what it finished
+while it runs and how it ended; at the end why the run stopped, the totals, what
+waits for the owner and what the run did. Each line goes at once to a file outside
+the project.
 
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
@@ -33,11 +37,22 @@ from typing import NamedTuple
 
 import judge
 
-DEFAULT_SESSIONS = 4
 MINUTES = {"build": None, "triage": 30, "design": 90, "phase": 120}  # a build has no time limit
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 B_EFFORT = "high"  # the default effort of triage, design and phase sessions: all of them run /brainstorming
 G_EFFORT = "medium"  # the default effort of builds: they run /goal
+UNTIL = ("week", "5h")  # what the run does near the 5-hour limit: wait for its reset, or stop
+WEEK_LINE = 80  # the default week line, in percent
+FIVE_HOUR = "five_hour"  # the 5-hour window; every other window counts like the weekly one
+FIVE_HOUR_LINE = 90  # the 5-hour use, in percent, at which the run waits or stops
+WINDOW_NAMES = {FIVE_HOUR: "5-hour", "seven_day": "week"}
+PROBE = ["-p", "Reply with the word ok.", "--model", "haiku", "--output-format", "stream-json", "--verbose"]
+PROBE_MINUTES = 2
+ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001  # SetThreadExecutionState: the computer stays awake
+NO_PLAN = (
+    "cannot watch the plan limits: the start probe found no plan numbers (a login with an API key has none,"
+    " and it bills real dollars); give a number of sessions to run anyway"
+)
 FIRST_WORDS = 12  # of an entry in a prompt
 TRIAGE_ENTRIES = 10  # the most entries one triage takes
 RESULT_CHARACTERS = 200  # of a failed session's text
@@ -73,7 +88,8 @@ DRAFT_STATUS = "Status: draft by the model"
 DRAFT_FILE = re.compile(r"Draft design: `([^`]+)`")
 PHASE_NUMBER = re.compile(r"\[phase (\d+)")
 
-clock = time.time  # the tests replace the clock
+clock = time.time  # the tests replace the clock and the sleep
+sleep = time.sleep
 
 
 def git(*args: str) -> str | None:
@@ -99,6 +115,18 @@ def stop(process: subprocess.Popen) -> None:
         process.wait(timeout=10)  # its pipes stay with the threads that read them
     except (OSError, ValueError, subprocess.TimeoutExpired):
         pass  # it is gone, or it does not answer; the run reports the session either way
+
+
+def keep_awake(on: bool) -> None:
+    """On Windows the computer does not sleep while the run goes on; the screen may turn off. Elsewhere nothing."""
+    if os.name != "nt":
+        return
+    import ctypes
+
+    try:
+        ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
+    except (AttributeError, OSError):
+        pass  # Windows drops the request when the script ends in any way
 
 
 def read_lines(stream, put) -> None:
@@ -211,6 +239,27 @@ def split_status(status: str) -> tuple[list[str], list[str]]:
     return tracked, [line[3:] for line in lines if line.startswith("??")]
 
 
+class Window(NamedTuple):
+    """The latest numbers of one plan limit window, from a session's `rate_limit_event` lines."""
+
+    use: float  # 0 to 1
+    resets: float | None  # Unix seconds
+    status: str  # `allowed`, `allowed_warning`, `rejected` and the like
+
+
+def window_order(name: str) -> tuple[int, str]:
+    """The 5-hour window first, then the weekly one, then the others by name."""
+    return (0 if name == FIVE_HOUR else 1 if name == "seven_day" else 2), name
+
+
+def limit_name(name: str) -> str:
+    return {FIVE_HOUR: "the 5-hour limit", "seven_day": "the weekly limit"}.get(name, f"the {name.replace('_', ' ')} limit")
+
+
+def percent(use: float) -> int:
+    return round(use * 100)
+
+
 class Item(NamedTuple):
     """An open item of `## Now`: its first line names it; the text is all its lines, line breaks as spaces."""
 
@@ -295,21 +344,25 @@ def goal_line(skill: str) -> str | None:
     return goal if fences == 2 and goal.startswith("/goal ") else None
 
 
-def choose_step(todo: str, skipped: set[str], drafts: list[str]) -> tuple[str, str]:
+def choose_step(todo: str, skipped: set[str], drafts: list[str], blocked: set[str] = frozenset()) -> tuple[str, str]:
     """The next step, and for a design its entry: the first line of the step choice that holds.
 
-    ("end", why) when nothing is left that the run may do.
+    `blocked` holds the full texts of the items that a build of this run could not do. ("end", why) when nothing
+    is left that the run may do.
     """
     entries = judge.read_marked_entries(todo)
-    if open_items(todo):
-        return "build", ""
+    items = open_items(todo)
     if fresh(entries):
         return "triage", ""
+    if any(item.text not in blocked for item in items):
+        return "build", ""
     waiting = [entry for entry in entries if "[draft]" not in marks(entry) and unmarked(entry) not in skipped]
     if waiting:
         return "design", min(waiting, key=phase_number)  # among equals the first in the file
     if entries:
         return "end", "only entries that wait for you are left"
+    if items:
+        return "end", "only work that waits for you is left"
     if drafts:
         return "end", "a phase design waits for you as a draft"
     return "phase", ""
@@ -359,18 +412,20 @@ def read_state() -> State:
     return State(head, open_items(todo), judge.read_marked_entries(todo), decisions)
 
 
+def new_entries(before: State, after: State) -> list[str]:
+    """The entries that a session added to `## Discovered`, with their marks."""
+    old = [unmarked(entry) for entry in before.entries]
+    # A draft keeps its entry and adds two sentences to it: that is no new entry.
+    return [entry for entry in after.entries if not any(unmarked(entry).startswith(start) for start in old)]
+
+
 def changes(before: State, after: State) -> list[str]:
     """What a session changed, for the summary: its items, decisions and new entries, each in full."""
     heads = {item.head for item in before.items}, {item.head for item in after.items}
     lines = [f"Closed item: {item.text}" for item in before.items if item.head not in heads[1]]
     lines += [f"New item: {item.text}" for item in after.items if item.head not in heads[0]]
     lines += [f"New decision: {line[4:]}" for line in after.decisions if line not in before.decisions]
-    old = [unmarked(entry) for entry in before.entries]
-    for entry in after.entries:
-        # A draft keeps its entry and adds two sentences to it: that is no new entry.
-        if not any(unmarked(entry).startswith(start) for start in old):
-            lines.append(f"New entry: {entry}")
-    return lines
+    return lines + [f"New entry: {entry}" for entry in new_entries(before, after)]
 
 
 def reply_lines(result: dict) -> list[str]:
@@ -379,12 +434,18 @@ def reply_lines(result: dict) -> list[str]:
     return [line for line in lines if line and not line.startswith(PROGRESS)]
 
 
+def step_word(step: str) -> str:
+    return {"build": "build", "triage": "triage", "design": "design session", "phase": "phase session"}[step]
+
+
 class Run:
     """One run of the loop: its sessions, every line it printed and what waits for the owner."""
 
     def __init__(
         self,
-        limit: int,
+        limit: int | None,
+        until: str,
+        week_line: int,
         efforts: dict[str, str],
         pass_line: str | None,
         review_line: str,
@@ -392,7 +453,9 @@ class Run:
         goal: str,
         untracked: list[str],
     ):
-        self.limit = limit
+        self.limit = limit  # the cap on the sessions of the run; None without one
+        self.until = until
+        self.week_line = week_line
         self.efforts = efforts  # by step: a build's effort, or that of the brainstorming sessions
         self.pass_line = pass_line
         self.review_line = review_line
@@ -407,10 +470,16 @@ class Run:
         self.done: list[tuple[str, list[str]]] = []  # each session's end sentence, and what the session changed
         self.units = 0
         self.skipped: set[str] = set()  # the entries that a design session left as they were
+        self.blocked: set[str] = set()  # the full texts of the open items that a build of this run could not do
+        self.handover: list[str] = []  # the entries, without marks, that that build added for the owner
         self.waits: list[tuple[str, list[str]]] = []  # what the sessions of this run left for the owner
         self.next = ""  # the step that the limit of sessions kept the run from
         self.result: dict | None = None  # the `result` line of the session that runs
         self.other: list[str] = []  # what the session printed that is no JSON object
+        self.windows: dict[str, Window] = {}  # the latest numbers of every plan limit window
+        self.rises: dict[str, dict[str, float]] = {}  # by kind of step and window: the biggest rise of one session
+        self.uses: dict[str, list[float]] = {}  # by window: the use at the first and the last event of this session
+        self.warned: set[tuple[str, str]] = set()  # the windows and states that this session warned of
 
     def say(self, text: str, indent: str = "", hang: str = "") -> None:
         """One sentence, as lines of at most 100 characters: the first with the time, the others with `      |  `.
@@ -440,6 +509,88 @@ class Run:
         except OSError as problem:
             self.unsaved = problem.strerror or str(problem)
 
+    def limits(self, event: dict, live: bool) -> None:
+        """Keep the numbers of every window of a `rate_limit_event`; a session warns once of a window near its end."""
+        info = event.get("rate_limit_info")
+        windows = info.get("unifiedWindows") if isinstance(info, dict) else None
+        for name, data in windows.items() if isinstance(windows, dict) else ():
+            use = data.get("utilization") if isinstance(data, dict) else None
+            if isinstance(use, bool) or not isinstance(use, (int, float)):
+                continue
+            resets = data.get("resetsAt")
+            resets = resets if isinstance(resets, (int, float)) and not isinstance(resets, bool) else None
+            status = str(data.get("status") or "")
+            self.windows[name] = Window(float(use), resets, status)
+            self.uses.setdefault(name, [float(use)])[1:] = [float(use)]
+            if live and status not in ("", "allowed") and (name, status) not in self.warned:
+                self.warned.add((name, status))
+                state = {"rejected": "is reached", "allowed_warning": f"is {percent(use)}% used and close to its end"}
+                self.say(f"Warning: {limit_name(name)} {state.get(status, f'is {percent(use)}% used: {status}')}.")
+
+    def plan_use(self) -> str:
+        """The plan use as words: "5-hour 12%, week 31%"; empty without numbers."""
+        names = sorted(self.windows, key=window_order)
+        return ", ".join(f"{WINDOW_NAMES.get(name, name.replace('_', ' '))} {percent(self.windows[name].use)}%" for name in names)
+
+    def plan_part(self) -> str:
+        use = self.plan_use()
+        return f" Plan used: {use}." if use else ""
+
+    def keep_rises(self, step: str) -> None:
+        """How much the session that ended raised each window: the biggest such rise per kind of step. A drop is 0."""
+        rises = self.rises.setdefault(step, {})
+        for name, (first, *last) in self.uses.items():
+            rises[name] = max(rises.get(name, 0.0), (last or [first])[0] - first, 0.0)
+
+    def headroom(self, step: str, name: str) -> float:
+        """The biggest rise of one session of this kind; a kind with no session yet takes that of any kind."""
+        if step in self.rises:
+            return self.rises[step].get(name, 0.0)
+        return max((rises.get(name, 0.0) for rises in self.rises.values()), default=0.0)
+
+    def check(self, step: str) -> tuple[str, str] | None:
+        """Before a session: ("stop", why) or ("wait", why) when a plan limit holds; None when the session may start."""
+        for name in sorted(self.windows, key=window_order):
+            window = self.windows[name]
+            if name == FIVE_HOUR:
+                continue
+            use, head = window.use * 100, self.headroom(step, name) * 100
+            if window.status == "rejected":
+                return "stop", f"{limit_name(name)} is reached"
+            if use >= self.week_line:
+                return "stop", f"{limit_name(name)} is {percent(window.use)}% used, at or above your line of {self.week_line}%"
+            if use + head >= self.week_line:
+                return "stop", (
+                    f"{limit_name(name)} is {percent(window.use)}% used, and the next {step_word(step)} would likely"
+                    f" bring it to your line of {self.week_line}%"
+                )
+        five = self.windows.get(FIVE_HOUR)
+        if five is None:
+            return None
+        use, head = five.use * 100, self.headroom(step, FIVE_HOUR) * 100
+        if five.status == "rejected":
+            why = "the 5-hour limit is reached"
+        elif use >= FIVE_HOUR_LINE:
+            why = f"the 5-hour limit is {percent(five.use)}% used"
+        elif use + head >= 100:
+            why = f"the 5-hour limit is {percent(five.use)}% used, and the next {step_word(step)} would likely reach it"
+        else:
+            return None
+        if self.until == "5h":
+            return "stop", why
+        if five.resets is None:
+            return "stop", f"{why}, and its reset time is unknown"
+        return "wait", why
+
+    def wait(self, why: str) -> None:
+        """Sleep until the reset of the 5-hour limit plus one minute, in steps of one minute; then forget its use."""
+        end = self.windows[FIVE_HOUR].resets + 60
+        self.say(f"{why[0].upper()}{why[1:]}. The run waits for its reset at {hour(end - 60)}.")
+        while clock() < end:
+            sleep(min(60, end - clock()))
+        self.windows.pop(FIVE_HOUR)
+        self.say("The 5-hour limit is reset. The run goes on.")
+
     def take(self, line: str) -> None:
         """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result is kept."""
         try:
@@ -452,6 +603,8 @@ class Run:
             return
         if event.get("type") == "result":
             self.result = event
+        elif event.get("type") == "rate_limit_event":
+            self.limits(event, live=True)
         elif event.get("type") == "assistant" and not event.get("parent_tool_use_id"):  # a helper's text has one
             message = event.get("message")
             content = message.get("content") if isinstance(message, dict) else None
@@ -461,6 +614,28 @@ class Run:
                         text = text.strip()
                         if text.startswith(PROGRESS) and text[len(PROGRESS) :].strip():
                             self.say(text[len(PROGRESS) :].strip())
+
+    def probe(self) -> None:
+        """One tiny session on haiku before session 1: its `rate_limit_event` lines bring the first plan numbers."""
+
+        def take(line: str) -> None:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                return
+            if isinstance(event, dict) and event.get("type") == "rate_limit_event":
+                self.limits(event, live=False)
+            elif isinstance(event, dict) and event.get("type") == "result":
+                self.units += units(event)
+
+        env = dict(os.environ)
+        env.pop(judge.KEY_VAR, None)
+        env.pop(judge.COST_LOG_VAR, None)
+        try:
+            start_session([self.claude, *PROBE], env, PROBE_MINUTES, take)
+        except (TimeoutError, OSError):
+            pass  # no numbers, or the few that came before it ended
+        self.uses = {}
 
     def prompt(self, step: str, entry: str, entries: list[str]) -> str:
         if step == "build":
@@ -488,7 +663,7 @@ class Run:
         }[step]
         self.say(f"Session {number} started: {words}. Effort {self.efforts[step]}, {limit}.")
         if step == "build":
-            self.say(f"First in line: {before.items[0].text}")
+            self.say(f"First in line: {next(item.text for item in before.items if item.text not in self.blocked)}")
         elif step == "triage":
             for count, text in enumerate(new, 1):
                 self.say(f"Entry {count}: {text}")
@@ -497,11 +672,14 @@ class Run:
         else:
             self.say("It designs the next phase of PLAN.md.")
 
-    def finish(self, number: int, began: float, outcome: str, before: State, result: dict | None = None) -> None:
-        """Print a session's end sentence, add its units to the total and keep what the session changed."""
+    def finish(
+        self, number: int, step: str, began: float, outcome: str, before: State, result: dict | None = None
+    ) -> None:
+        """Print a session's end sentence with the plan use, add its units and rises, keep what the session changed."""
         if result is not None:
             self.units += units(result)
-        line = sentence(f"Session {number} finished after {duration(clock() - began)}: {outcome}")
+        self.keep_rises(step)
+        line = sentence(f"Session {number} finished after {duration(clock() - began)}: {outcome}") + self.plan_part()
         self.say(line)
         self.done.append((line, changes(before, read_state())))
 
@@ -516,20 +694,22 @@ class Run:
         else:
             env[judge.COST_LOG_VAR] = str(self.jev)  # judge.py adds a line per answer of Jev
         command = session_command(self.claude, self.prompt(step, entry, before.entries), self.efforts[step])
-        self.result, self.other = None, []
+        self.result, self.other, self.uses, self.warned = None, [], {}, set()
         began = clock()
         try:
             code, err = start_session(command, env, MINUTES[step], self.take)
         except TimeoutError:
             tracked, untracked = split_status(git(*STATUS) or "")
             left = f". Files with changes: {', '.join(tracked + untracked)}" if tracked or untracked else ""
-            self.finish(number, began, f"it ran over its time limit of {plural(MINUTES[step], 'minute')}{left}", before)
+            why = f"it ran over its time limit of {plural(MINUTES[step], 'minute')}{left}"
+            self.finish(number, step, began, why, before)
             return "failed"
         except OSError as problem:
-            self.finish(number, began, f"it could not start: {problem}", before)
+            self.finish(number, step, began, f"it could not start: {problem}", before)
             return "failed"
         except KeyboardInterrupt:
-            line = f"Session {number} stopped by Ctrl+C after {duration(clock() - began)}."
+            self.keep_rises(step)
+            line = f"Session {number} stopped by Ctrl+C after {duration(clock() - began)}.{self.plan_part()}"
             self.say(line)
             self.done.append((line, changes(before, read_state())))
             raise
@@ -543,23 +723,24 @@ class Run:
                 else f"it failed with exit code {code}" if code
                 else "it failed with an error"
             )  # fmt: skip
-            self.finish(number, began, f"{why}: {words}" if words else why, before, result)
+            self.finish(number, step, began, f"{why}: {words}" if words else why, before, result)
             return "failed"
         status = git(*STATUS)
         tracked, untracked = split_status(status or "")
         new = sorted(set(untracked) - self.untracked)
         if status is None or tracked:
-            self.finish(number, began, "it left uncommitted changes in " + ", ".join(tracked or ["files"]), before, result)
+            why = "it left uncommitted changes in " + ", ".join(tracked or ["files"])
+            self.finish(number, step, began, why, before, result)
             return "failed"
         if new:
-            self.finish(number, began, f"it left new untracked files: {', '.join(new)}", before, result)
+            self.finish(number, step, began, f"it left new untracked files: {', '.join(new)}", before, result)
             return "failed"
 
         after = read_state()
         reply = reply_lines(result)
         report = next((line for line in reversed(reply) if line.startswith(AUTO_DESIGN)), "")
         said = report[len(AUTO_DESIGN) :].strip()  # its sentence: "decided D70: ..." and the like
-        verdict = "ok"
+        verdict, word = "ok", ""
         if step == "build":
             closed = len(before.items) - len(after.items)
             if reply and reply[-1] == WAITS:
@@ -592,22 +773,36 @@ class Run:
                 self.waits.append((f"Phase session {number}: {said}", []))
             else:
                 outcome, verdict = "it gave no AUTO DESIGN line at the end of its reply", "failed"
-        self.finish(number, began, outcome, before, result)
+        self.finish(number, step, began, outcome, before, result)
+        if verdict == "waits":
+            self.blocked = {item.text for item in after.items}
+            self.handover = [unmarked(entry) for entry in new_entries(before, after)]
+        elif self.blocked:
+            old = {item.text for item in before.items}
+            mine = unmarked(entry)
+            if any(item.text not in old for item in after.items) or (
+                word == "decided" and any(mine.startswith(text) or text.startswith(mine) for text in self.handover)
+            ):
+                self.blocked, self.handover = set(), []
         return verdict
 
     def sessions(self) -> tuple[int, str]:
         """Sessions in turn until a stop rule holds: the exit code, and why the run stopped."""
         unchanged = 0  # design sessions in a row that left their entries as they were
         while True:
-            step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, draft_files())
+            step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, draft_files(), self.blocked)
             if step == "end":
                 return 0, entry
+            held = self.check(step)
+            if held and held[0] == "wait":
+                self.wait(held[1])
+                continue
+            if held:
+                return 0, held[1]
             number = len(self.done) + 1
             verdict = self.session(number, step, entry)
             if verdict == "failed":
                 return 1, f"session {number} failed"
-            if verdict == "waits":
-                return 0, "a build waits for your decision"
             unchanged = unchanged + 1 if verdict == "unchanged" else 0
             if verdict == "no progress" or unchanged == 2:
                 return 1, "no progress"
@@ -620,12 +815,13 @@ class Run:
     def next_step(self) -> str:
         """The step that the run would take now, as a sentence, with its work in full."""
         todo = judge.read_text("TODO.md")
-        step, entry = choose_step(todo, self.skipped, draft_files())
+        step, entry = choose_step(todo, self.skipped, draft_files(), self.blocked)
         if step == "end":
             return f"Nothing is left for a next step: {entry}."
         if step == "build":
             items = open_items(todo)
-            step = f"a build of {plural(len(items), 'open item')}. First in line: {items[0].text}"
+            first = next(item.text for item in items if item.text not in self.blocked)
+            step = f"a build of {plural(len(items), 'open item')}. First in line: {first}"
         elif step == "triage":
             new = len(fresh(judge.read_marked_entries(todo)))
             step = f"a triage of {plural(new, 'new queue entry', 'new queue entries')}"
@@ -673,10 +869,22 @@ class Run:
         money = "less than $0.01" if 0 < total < 0.01 else f"${total:.2f}"
         return f"Jev on OpenRouter: {money} for {checks}."
 
+    def start_lines(self) -> None:
+        """The project, the mode and the week line, the cap if any, both efforts, then the plan use from the probe."""
+        line = f"{self.week_line}%"
+        if self.until == "week":
+            mode = f"It runs until the weekly limit reaches {line}, and it waits for each reset of the 5-hour limit."
+        else:
+            mode = f"It stops at the 5-hour limit, or when the weekly limit reaches {line}."
+        cap = f" It starts at most {plural(self.limit, 'session')}." if self.limit else ""
+        self.say(f"Run started in {Path.cwd().name}. {mode}{cap}")
+        self.say(f"Builds use effort {self.efforts['build']}. Brainstorming sessions use effort {self.efforts['design']}.")
+        use = self.plan_use()
+        self.say(f"Plan used now: {use}." if use else "Plan used now: unknown. The start probe found no plan numbers.")
+
     def loop(self) -> int:
         """The whole run: the start lines, the sessions, then the report's end and the summary. The exit code."""
-        self.say(f"Run started in {Path.cwd().name}. It starts at most {plural(self.limit, 'session')}.")
-        self.say(f"Builds use effort {self.efforts['build']}. Brainstorming sessions use effort {self.efforts['design']}.")
+        self.start_lines()
         try:
             code, reason = self.sessions()
         except KeyboardInterrupt:
@@ -686,7 +894,7 @@ class Run:
             self.say(self.next)
         self.say(
             f"Total: {plural(len(self.done), 'session')} in {duration(clock() - self.began)}."
-            f" Tokens: {self.units:,} units, a weighted count of tokens."
+            f" Tokens: {self.units:,} units, a weighted count of tokens.{self.plan_part()}"
         )
         jev = self.jev_line()
         if jev:
@@ -741,11 +949,16 @@ def effort(text: str, option: str) -> str:
 
 def start(args: argparse.Namespace) -> Run:
     """The start checks, then a run that has started no session. BadInput names the first problem in one line."""
-    limit = DEFAULT_SESSIONS
+    limit = None
     if args.sessions is not None:
         if not (args.sessions.isascii() and args.sessions.isdigit() and int(args.sessions) >= 1):
             raise judge.BadInput(f"bad number of sessions: {args.sessions}")
         limit = int(args.sessions)
+    if args.until not in UNTIL:
+        raise judge.BadInput(f"bad --until: {args.until} (use week or 5h)")
+    line = args.week_line
+    if not (line.isascii() and line.isdigit() and 1 <= int(line) <= 100):
+        raise judge.BadInput(f"bad --week-line: {line} (use a whole number from 1 to 100)")
     brainstorming, build = effort(args.b_effort, "--b-effort"), effort(args.g_effort, "--g-effort")
     efforts = {"build": build, "triage": brainstorming, "design": brainstorming, "phase": brainstorming}
     pass_line = given(args.pass_line, "pass")
@@ -767,15 +980,30 @@ def start(args: argparse.Namespace) -> Run:
     goal = goal_line(judge.read_text(str(SKILL_FILE)))
     if not goal:
         raise judge.BadInput(f"cannot read the /goal line from {SKILL_FILE}")
-    return Run(limit, efforts, pass_line, review_line, claude, goal, untracked)
+    return Run(limit, args.until, int(line), efforts, pass_line, review_line, claude, goal, untracked)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run build, triage, design and phase sessions in turn, each new and headless."
+        description="Run triage, build, design and phase sessions in turn, each new and headless, until a plan limit."
     )
     parser.add_argument(
-        "sessions", nargs="?", help=f"the most sessions this run may start (default: {DEFAULT_SESSIONS})"
+        "sessions",
+        nargs="?",
+        help="the most sessions this run may start (default: no cap; then the run needs the plan numbers)",
+    )
+    parser.add_argument(
+        "--until",
+        default="week",
+        metavar="week|5h",
+        help="near the 5-hour limit: wait for its reset and go on (week), or stop (5h) (default: week)",
+    )
+    parser.add_argument(
+        "--week-line",
+        default=str(WEEK_LINE),
+        metavar="N",
+        help="stop before a session that would likely bring the weekly use to N%% or more: 1 to 100"
+        f" (default: {WEEK_LINE})",
     )
     levels = ", ".join(EFFORTS)
     parser.add_argument(
@@ -803,11 +1031,23 @@ def main(argv: list[str] | None = None) -> int:
         print(problem, file=sys.stderr)
         return 2
     try:
+        run.probe()
+    except KeyboardInterrupt:
+        print("stopped by Ctrl+C before the first session", file=sys.stderr)
+        return 1
+    if not run.windows and run.limit is None:
+        print(NO_PLAN, file=sys.stderr)
+        return 2
+    try:
         REPORTS.mkdir(parents=True, exist_ok=True)
         run.report.write_bytes(b"")  # the file is there from the start, so another run of this minute takes another name
     except OSError as problem:
         run.unsaved = problem.strerror or str(problem)
-    return run.loop()
+    keep_awake(True)
+    try:
+        return run.loop()
+    finally:
+        keep_awake(False)
 
 
 if __name__ == "__main__":
