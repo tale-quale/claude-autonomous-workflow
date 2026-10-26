@@ -1169,3 +1169,103 @@ every line stays. Rejected: the triage only (a second model setting and more tes
 and the same work again when 1.13 goes); the alias `~typesafe/jev-latest` (it switches
 versions with no live check); new lines (both live checks passed on 1.14 at today's
 lines, measured 2026-10-26).
+
+## 2026-10-26 — One item per build session
+
+Epic: [one-item-sessions](one-item-sessions.md)
+
+Understanding summary:
+
+- What: `/goal` sessions that stay small, cost less and are rarely cut by the plan
+  limit, at the same code quality.
+- Why: one session built 14 items and reached 564,000 tokens; one item, session 2 of the
+  nono-grid run, reached 199,000 tokens and was cut at 100% of the 5-hour limit with 14
+  files uncommitted.
+- For the owner, by hand and in `auto_loop.py`.
+- Constraints: token cost first; never commit failing tests; each session starts from
+  committed, tested code; brainstorming sessions have no line.
+- Success: the unit tests pass, and one live check ends a part at a clean point and
+  closes the item in the next session.
+- Not in scope: models and effort; how the loop checks the plan limits; the uncommitted
+  work of a session the limit cuts.
+
+Assumptions: the line is 100,000 tokens of context; the size guide of an item is 3–4
+code files with their tests, to be checked against real runs; the open items of
+nono-grid are not split again; `HANDOVER.md` lives in the project root; the hook is
+declared in the skill's frontmatter and started with `py`; a split costs 30,000–50,000
+units plus a session start; all costs use API price ratios, not the plan's own weights.
+
+### D118 — One `/goal` session builds one `## Now` item, then stops
+
+**Short:** The `/goal` line names "the next open item of TODO.md ## Now", earliest phase
+first; after its close and commit the session stops, and by hand its report ends with
+"Next: /clear, then the /goal line." The loop starts a new build for each item. Rejected:
+the current outcome in one session (today; the 14-item session reached 564,000 tokens
+and 11.0 million units); a split at 100,000 tokens after a commit only (the first option
+offered; the owner's rule replaced it). Cost, accepted by the owner: up to about 100,000
+units for each extra session start, so a session of a few tiny items costs more; about
+11% less in all, an estimate from 21 sessions.
+
+### D119 — Brainstorming sizes each `## Now` item for one session
+
+**Short:** Each item fits one `/goal` session under about 100,000 tokens of context, as a
+guide 3–4 code files with their tests, and ends with its tests passing; bigger work
+becomes several items in build order. When brainstorming replaces or splits an item with
+a `HANDOVER.md` section, it carries what the new items need into them and deletes the
+section. Rejected: nothing more (sessions like session 2 stay costly and the limit cuts
+them); a safety stop alone (session 2 had no clean point after 90,000 tokens); naming
+the items an item builds on (review 13: nothing reads it).
+
+### D120 — A hook starts a safety stop at 100,000 tokens; the session stops where the item's own tests pass
+
+**Short:** `context_line.py`, a `PostToolUse` hook in the skill's frontmatter started with
+`py`, reads the context size from the end of the session log, only in sessions that
+began with the `/goal` line and never for a helper. At 100,000 it adds one message that
+holds the stop's rules, then a short reminder every 25,000 tokens. The session goes on to
+the next point where the tests that the item's "Done when" names pass, commits, writes
+`HANDOVER.md`, commits it and ends with `PART DONE`, which the `/goal` line accepts.
+Rejected: a stop at any point with failing tests (broken code on `main`); every test of
+the project at a part (the owner: more test time, and the same risk as at an item's
+close today); one message only (review 6); a line for brainstorming (the owner). Gain:
+not measured at a clean point; at most 1.7–3.8 points over D118, an upper estimate, and
+none for session 2.
+
+### D121 — `HANDOVER.md`: one section per item in progress, with pointers; `move_done.py` removes it
+
+**Short:** In the project root, one section per item in progress, at most one page: the
+item's title, "Part N of this item. Code at commit <hash>.", what is done and left, the
+choices made, the tests, and pointers (file, function or section, lines). The next
+session reads those parts first: by lines when the files are unchanged since that
+commit, else by name; the item, the epics and the log win over it. Headings match items
+after a loose clean-up. `move_done.py` removes a closed item's section and deletes an
+empty file. Rejected: a note in the `TODO.md` item (every session reads `TODO.md`, and
+the item is the plan, not the progress); one file deleted whole (a waiting item keeps its
+section while another is built); whole-file reads (the owner).
+
+### D122 — The loop counts a checked part as progress; an item at part 5 stops the run
+
+**Short:** After a build that ends with `PART DONE`, `auto_loop.py` checks that HEAD
+moved, the context passed the line, a file besides `HANDOVER.md` and `TODO.md` changed,
+and exactly one section is new or one part higher for one open item; then it counts
+progress and builds again, and a failed check fails the session with its reason. Before
+a build, an open item at part 5 or more that is not blocked stops the run; the owner
+splits it in brainstorming or builds it by hand. The summary warns about a hook that did
+not fire and about sections with no open item. Rejected: a limit of 4 (the owner chose
+5); no limit (one item could spend the plan); a count per run (review 7: each new run
+would start the item again).
+
+### D123 — The review of one item per build session: REVISE, seventeen objections
+
+**Short:** A Skeptic review (84,520 tokens) brought 14 objections, and the designer added
+3; the owner agreed with every proposed verdict, with fix 1 changed. Accepted: the item's
+own tests at a part, the same in both places (1; the owner changed it from every test of
+the project); a loose heading match with a clear error (2); code checks of a part (3);
+the code commit in a section (4); `py` and a loop warning for a silent hook (5);
+reminders every 25,000 tokens (6); part numbers that count across runs (7); exactly one
+section new or one higher (8); the first-prompt check (9); the carry-over at a split and
+the warning for a section with no item (10); a split cost of 30,000–50,000 units (11); a
+live check at 50,000 with at most 3 sessions (12); no "builds on" names (13); skipped
+log lines (15); the cost of tiny items recorded (16); the "Next" line (17). Partly
+rejected: "no measured gain" (14): the text costs about 900 units per session, under
+0.5%; the epic now says the gain is not measured, and the stop's rules moved into the
+hook's message.
