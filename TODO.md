@@ -91,3 +91,8 @@
   (`uncommitted changes in tracked files`). The first build of a run has no rise of its
   own and borrows the triage rise. nono-grid, 2026-10-26: the build started at 68% with a
   borrowed 3%, used 32% in 26 minutes, and left 14 changed files; 17 of 464 tests fail.
+- [phase 2] A pasted `/goal` line sets no goal: Claude Code sends the pasted block as a
+  plain prompt, wrapped in `<pasted_content>`, and no goal evaluator runs in that
+  session. Session logs on this machine, 2026-10-26: none of the 108 by-hand sessions
+  with a pasted `/goal` line had a meta line "A session-scoped Stop hook is now active"
+  before the first reply; all 10 sessions that ran `/goal` as a command had one.
