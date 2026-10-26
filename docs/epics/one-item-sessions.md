@@ -335,6 +335,18 @@ An estimate from the first run of 2026-10-26: a build starts at about 24,000 tok
 its reads, each module with its tests adds about 4,500, and 121,576 units moved the
 5-hour use by 3 points. A session that reports the plan limit fails the check.
 
+Run 1, 2026-10-26, toy commit 4be4e52, 5-hour use 0% at the start: failed. One build,
+session bb43bae7, 2 minutes, 172,111 units, 5-hour use 0% to 4%. It built all 5 modules
+with passing tests (51), moved the item to `TODO_DONE.md` by hand and committed nothing;
+the loop failed it ("it left uncommitted changes in TODO.md") and warned "the hook did
+not fire". The cause, from the session log: its three `Skill` calls for
+`autonomous-development` were rejected by the settings (`"decision":"reject"`,
+`"source":"config"`), so neither the skill nor its hook loaded. The loop allows only
+`Bash,PowerShell,Read`. The toy run of 14:32 (session 3471cd12) shows the same three
+rejections. The last headless build before the hook entered the frontmatter, nono-grid
+session ad9fc569 at 07:22, loaded the skill with the same options. The run's output is
+kept in the toy's `git stash`.
+
 ## Cost
 
 Estimates, except where it says measured.

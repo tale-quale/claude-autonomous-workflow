@@ -21,6 +21,10 @@
   5. In `PLAN.md` mark the phase 8 line done when every condition held.
   If a condition fails in both runs, change no rule text: stop and report.
   **Done when:** every condition holds, written under "Testing".
+  Status 2026-10-26: step 1 done (toy commit 4be4e52). Run 1 failed: the session's
+  settings rejected the skill, so the hook did not fire; written under "Testing". Step 3
+  waits for the owner: Claude Code's safety check blocks an agent's edit of
+  `~/.claude/settings.json`, so the owner adds the hook there or allows the edit.
 
 ## Discovered
 
@@ -52,3 +56,5 @@
   tests. Its reply ended with `AWAITING USER DECISION`. The loop then failed the
   session ("it left uncommitted changes in TODO.md"), and the next run would refuse to
   start on that tree. Toy of the phase 8 live check, session 3471cd12, 2026-10-26.
+  The same session's three `Skill` calls for `autonomous-development` were rejected by
+  the settings, so it ran without the skill (`one-item-sessions.md`, "Testing", run 1).
