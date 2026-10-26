@@ -10,6 +10,7 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -99,6 +100,11 @@ REPLY = [
     "    Which one do you want?",
 ]
 
+# A build that stops at the context line ends its reply as the first Context line message asks.
+PART_REPLY = "Part 1 is done: the README text. Left: the help text.\nNext: /clear, then the /goal line.\nPART DONE\n"
+HEAD_1 = "[phase 1] The README names the right command — D1."  # the first line of ITEM without its box
+TITLE_1 = "[phase 1] The README names the right command - D1"  # its heading as the end line shows it
+
 # 1,000 + 100,000 x 0.1 + 20,000 x 2 + 4,000 x 5 = 71,000 units
 USAGE = {
     "input_tokens": 1000,
@@ -133,6 +139,22 @@ def assistant(said, parent=None):
     """One text of the model in the stream; a helper's text has the id of the tool call that started it."""
     message = {"role": "assistant", "content": [{"type": "text", "text": said}]}
     return {"type": "assistant", "message": message, "parent_tool_use_id": parent, "session_id": "s1"}
+
+
+def turn(size, parent=None, model="claude-opus-5-5"):
+    """One reply of the model in the stream with its usage: its three input numbers add up to `size`."""
+    usage = {"input_tokens": 10, "cache_creation_input_tokens": 990, "cache_read_input_tokens": size - 1000, "output_tokens": 300}
+    message = {"role": "assistant", "model": model, "content": [{"type": "text", "text": "Done."}], "usage": usage}
+    return {"type": "assistant", "message": message, "parent_tool_use_id": parent, "session_id": "s1"}
+
+
+def handover(*sections):
+    """A HANDOVER.md with these sections: each a heading and its part, None for a section without a part line."""
+    text = "# Handover\n"
+    for heading, part in sections:
+        line = f"Part {part} of this item. Code at commit 0000001.\n\n" if part else ""
+        text += f"\n## {heading}\n\n{line}- Done: the README text.\n- Left: the help text.\n"
+    return text
 
 
 def limits(five=0.10, week=0.30, five_status="allowed", week_status="allowed", resets=BASE + 3 * 3600, **more):
@@ -173,15 +195,18 @@ def sentences(out):
 
 
 class FakeGit:
-    """Stands in for auto_loop.git: the commits, the lines of the status, and where the folder lies."""
+    """Stands in for auto_loop.git: the commits and their files, the lines of the status, and where the folder lies."""
 
     def __init__(self):
         self.commits = [("56fc961", "The commit before the run")]
+        self.files = {}  # by commit: the files it changed
         self.status = []  # the lines of `git status --short`
         self.prefix = ""  # the folder inside its git folder: "" at the root, None outside a git folder
+        self.diff = True  # False: `git diff` fails
 
-    def commit(self, subject):
+    def commit(self, subject, files=()):
         self.commits.append((f"{len(self.commits):07x}", subject))
+        self.files[self.commits[-1][0]] = list(files)
 
     def __call__(self, *args):
         if args == ("rev-parse", "--show-prefix"):
@@ -190,6 +215,10 @@ class FakeGit:
             return "\n".join(self.status)
         if args == ("rev-parse", "--short", "HEAD"):
             return self.commits[-1][0]
+        if args[:2] == ("diff", "--name-only") and args[3:] == ("HEAD",):
+            hashes = [commit for commit, _ in self.commits]
+            after = hashes[hashes.index(args[2]) + 1 :]
+            return "\n".join(sorted({name for commit in after for name in self.files[commit]})) if self.diff else None
         raise AssertionError(f"a git command that the script should not run: {args}")
 
 
@@ -248,6 +277,7 @@ class LoopTest(unittest.TestCase):
         self.skill.write_bytes(SKILL.encode("utf-8"))
         self.reports = Path(tmp.name) / "reports"
         self.report_file = self.reports / f"toy-{STAMP}.txt"
+        self.projects = Path(tmp.name) / "projects"  # the session logs
         self.git = FakeGit()
         self.write([ITEM], [MAIN])
 
@@ -286,6 +316,7 @@ class LoopTest(unittest.TestCase):
             mock.patch.object(auto_loop.shutil, "which", lambda name: claude),
             mock.patch.object(auto_loop, "SKILL_FILE", self.skill),
             mock.patch.object(auto_loop, "REPORTS", self.reports),
+            mock.patch.object(auto_loop, "PROJECTS", self.projects),
             mock.patch.object(auto_loop, "clock", self.clock),
             mock.patch.object(auto_loop, "sleep", sleep or self.clock.sleep),
             mock.patch.object(auto_loop, "keep_awake", self.awake.append),
@@ -294,6 +325,7 @@ class LoopTest(unittest.TestCase):
         ):
             os.environ.pop(judge.KEY_VAR, None)
             os.environ.pop(judge.COST_LOG_VAR, None)
+            os.environ.pop("GOAL_CONTEXT_LINE", None)
             if key:
                 os.environ[judge.KEY_VAR] = key
             os.environ.update(environ or {})
@@ -1418,6 +1450,105 @@ class LoopTest(unittest.TestCase):
                 auto_loop.keep_awake(False)
             calls = windll.kernel32.SetThreadExecutionState.call_args_list
             self.assertEqual([call.args for call in calls], [(0x80000001,), (0x80000000,)])
+
+    def part(self, *sections, sizes=(60_000, 120_000), files=("README.md", "HANDOVER.md"), commit=True, result=PART_REPLY):
+        """A build that ends with PART DONE: it writes HANDOVER.md with these sections, commits these files, and
+        its stream shows these context sizes. No sections: it leaves HANDOVER.md as it was."""
+
+        def session():
+            if sections:
+                Path(auto_loop.HANDOVER).write_bytes(handover(*sections).encode("utf-8"))
+            if commit:
+                self.git.commit("Part of D1", files)
+            self.clock.now += 20 * 60
+            return stream(result, events=[turn(size) if isinstance(size, int) else size for size in sizes])
+
+        return session
+
+    def log(self, *lines):
+        """The log of the session with the id s1, in a project folder of the logs. A text is a line as it is."""
+        folder = self.projects / "C--Users-owner-toy"
+        folder.mkdir(parents=True, exist_ok=True)
+        text = "".join((line if isinstance(line, str) else json.dumps(line)) + "\n" for line in lines)
+        (folder / "s1.jsonl").write_bytes(text.encode("utf-8"))
+
+    def test_19_a_build_that_ends_with_part_done(self):
+        self.write([ITEM, ITEM_2])
+        bold = f"**{HEAD_1}**"  # the bold title of an item, as the heading word for word
+        sessions = [
+            self.part((HEAD_1, 1)),
+            self.part((bold, 2), sizes=(140_000,)),
+            self.then(items=[ITEM_2], commit="The README names the right command (D1)"),
+        ]
+        code, _, _ = self.run_loop("3", sessions=sessions)
+        self.assertEqual(code, 0)
+        ends = [line for line in self.said if " finished after " in line]
+        self.assertEqual(
+            ends[:3],
+            [
+                f"Session 1 finished after 20 minutes: part 1 of {TITLE_1} done." + PLAN,
+                f"Session 2 finished after 20 minutes: part 2 of {TITLE_1} done." + PLAN,
+                "Session 3 finished after 5 minutes: 1 item closed." + PLAN,
+            ],
+        )
+        self.assertEqual(self.claude.prompts(), [GOAL, GOAL, GOAL])  # after a part, a build again
+        self.assertIn("Run stopped: it started 3 sessions, the most you allowed.", self.said)
+
+        with self.subTest("GOAL_CONTEXT_LINE sets the line, as for the hook"):
+            self.write([ITEM])
+            Path(auto_loop.HANDOVER).unlink()
+            code, _, _ = self.run_loop("1", sessions=[self.part((HEAD_1, 1), sizes=(50_000,))], environ={"GOAL_CONTEXT_LINE": "50000"})
+            self.assertEqual((code, self.said[5]), (0, f"Session 1 finished after 20 minutes: part 1 of {TITLE_1} done." + PLAN))
+        with self.subTest("no usage in the stream: the session log gives the context size"):
+            self.write([ITEM])
+            Path(auto_loop.HANDOVER).unlink()
+            main = {"type": "assistant", "message": {"model": "claude-opus-5-5", "usage": turn(110_000)["message"]["usage"]}}
+            self.log({"type": "user", "message": {"content": "/goal Follow"}}, main, {**main, "isSidechain": True}, '{"type": "assistant", "mess')
+            code, _, _ = self.run_loop("1", sessions=[self.part((HEAD_1, 1), sizes=())])
+            self.assertEqual((code, self.said[5]), (0, f"Session 1 finished after 20 minutes: part 1 of {TITLE_1} done." + PLAN))
+
+        under = "its context stayed under the line: at most "
+        section = f'its HANDOVER.md section "{TITLE_1}"'
+        helper, synthetic = turn(150_000, parent="toolu_01"), turn(150_000, model="<synthetic>")
+        sidechain = {"type": "assistant", "isSidechain": True, "message": {"model": "claude-opus-5-5", "usage": turn(150_000)["message"]["usage"]}}
+        failures = {
+            "no commit": ({}, self.part((HEAD_1, 1), commit=False), "it made no commit"),
+            "a context under the line": ({}, self.part((HEAD_1, 1), sizes=(60_000, 99_999)), under + "99,999 of 100,000 tokens"),
+            "a helper's or a synthetic context does not count": ({}, self.part((HEAD_1, 1), sizes=(60_000, helper, synthetic)), under + "60,000 of 100,000 tokens"),
+            "a helper's line in the log does not count": ({"log": [sidechain, '{"type": "assistant", "mess']}, self.part((HEAD_1, 1), sizes=()), "its context size is unknown: neither its stream nor its session log gives one"),
+            "no usage and no log": ({}, self.part((HEAD_1, 1), sizes=()), "its context size is unknown: neither its stream nor its session log gives one"),
+            "only HANDOVER.md and TODO.md changed": ({}, self.part((HEAD_1, 1), files=("HANDOVER.md", "TODO.md")), "its commits changed no file besides HANDOVER.md and TODO.md"),
+            "git diff fails": ({"diff": False}, self.part((HEAD_1, 1)), "git could not list the files that its commits changed"),
+            "no new part": ({}, self.part(), "HANDOVER.md holds no new part"),
+            "two new sections": ({}, self.part((HEAD_1, 1), (ITEM_2[6:], 1)), f"HANDOVER.md changed 2 sections: {TITLE_1}, [phase 2] A test checks the greeting - D2"),
+            "a new section at part 2": ({}, self.part((HEAD_1, 2)), f"{section} is at part 2, not part 1"),
+            "a section two parts higher": ({"before": [(HEAD_1, 1)]}, self.part((HEAD_1, 3)), f"{section} is at part 3, not part 2"),
+            "a section without a part line": ({}, self.part((HEAD_1, None)), f"{section} gives no part number"),
+            "a heading of no open item": ({}, self.part(("[phase 1] The help text", 1)), 'its HANDOVER.md section "[phase 1] The help text" names no open item'),
+            "a heading of two open items": ({"items": [ITEM, ITEM.replace("D1.", "D1, the help text.")]}, self.part(("[phase 1] The README", 1)), 'its HANDOVER.md section "[phase 1] The README" names 2 open items'),
+        }  # fmt: skip
+        for name, (given, session, why) in failures.items():
+            with self.subTest(name):
+                self.git = FakeGit()
+                self.git.diff = given.get("diff", True)
+                self.write(given.get("items", [ITEM, ITEM_2]))
+                Path(auto_loop.HANDOVER).unlink(missing_ok=True)
+                if "before" in given:
+                    Path(auto_loop.HANDOVER).write_bytes(handover(*given["before"]).encode("utf-8"))
+                shutil.rmtree(self.projects, ignore_errors=True)
+                if "log" in given:
+                    self.log(*given["log"])
+                code, _, _ = self.run_loop(sessions=[session])
+                self.assertEqual(code, 1)
+                line = auto_loop.plain(f"Session 1 finished after 20 minutes: it ended with PART DONE, but {why}.")
+                self.assertEqual(self.said[5:7], [line + PLAN, "Run stopped: session 1 failed."])
+        with self.subTest("PART DONE inside the reply is no part"):
+            self.git = FakeGit()
+            self.write([ITEM])
+            Path(auto_loop.HANDOVER).unlink(missing_ok=True)
+            code, _, _ = self.run_loop(sessions=[self.part((HEAD_1, 1), result="PART DONE\nI go on with the help text.")])
+            self.assertEqual(code, 1)
+            self.assertEqual(self.said[5:7], ["Session 1 finished after 20 minutes: no item closed." + PLAN, "Run stopped: no progress."])
 
 
 class StartSessionTest(unittest.TestCase):

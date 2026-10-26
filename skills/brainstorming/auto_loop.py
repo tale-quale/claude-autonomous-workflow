@@ -15,9 +15,13 @@ while it runs and how it ended; at the end why the run stopped, the totals, what
 waits for the owner and what the run did. Each line goes at once to a file outside
 the project.
 
+A build closes an item, or ends with the line PART DONE: then four checks decide
+whether it did one part of its item, and the next build goes on with it.
+
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
-Design: docs/epics/auto-loop.md and docs/epics/auto-loop-unattended.md in the workflow repo.
+Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md and
+docs/epics/one-item-sessions.md in the workflow repo.
 """
 
 import argparse
@@ -36,6 +40,10 @@ from pathlib import Path
 from typing import NamedTuple
 
 import judge
+
+sys.path.insert(0, str(Path(__file__).absolute().parent.parent / "autonomous-development"))
+import context_line  # noqa: E402  the context line, the same as the hook's
+import move_done  # noqa: E402  the match of a HANDOVER.md heading with an item, the same as at the close
 
 MINUTES = {"build": None, "triage": 30, "design": 90, "phase": 120}  # a build has no time limit
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
@@ -71,11 +79,15 @@ FOLDER = Path(__file__).absolute().parent
 SKILL_FILE = FOLDER.parent / "autonomous-development" / "SKILL.md"  # it holds the /goal line
 REVIEW_SKILL = ".claude/skills-archive/multi-agent-brainstorming"  # in the home folder; a design review reads it
 REPORTS = Path.home() / ".claude" / "auto-loop-reports"
+PROJECTS = Path.home() / ".claude" / "projects"  # the session logs: <project folder>/<session id>.jsonl
 EPICS = "docs/epics"
 DECISION_LOG = "docs/epics/decision-log.md"
+HANDOVER = "HANDOVER.md"
 STATUS = ("status", "--short", "--untracked-files=all")
 
 WAITS = "AWAITING USER DECISION"
+PART_DONE = "PART DONE"
+PART = re.compile(r"Part (\d+) of this item\b")  # the line of a HANDOVER.md section that gives its part
 AUTO_DESIGN = "AUTO DESIGN"
 PROGRESS = "PROGRESS:"
 PROGRESS_RULE = (
@@ -402,6 +414,7 @@ class State(NamedTuple):
     items: list[Item]  # the open items of `## Now`
     entries: list[str]  # the entries of `## Discovered`, with their marks
     decisions: list[str]  # the `### ` lines of the decision log
+    parts: dict[str, int | None]  # the sections of HANDOVER.md: each cleaned heading and its part
 
 
 def read_state() -> State:
@@ -409,7 +422,69 @@ def read_state() -> State:
     log = judge.read_text(DECISION_LOG)
     decisions = [line.rstrip() for line in log.split("\n") if line.startswith("### ")]
     head = git("rev-parse", "--short", "HEAD") or ""
-    return State(head, open_items(todo), judge.read_marked_entries(todo), decisions)
+    parts = handover_parts(judge.read_text(HANDOVER))
+    return State(head, open_items(todo), judge.read_marked_entries(todo), decisions, parts)
+
+
+def handover_parts(text: str) -> dict[str, int | None]:
+    """Each section of HANDOVER.md: its heading, cleaned as at the close, and the N of its first line
+    "Part N of this item."; None without such a line."""
+    parts: dict[str, int | None] = {}
+    heading = None
+    for line in text.split("\n"):
+        if line.startswith("## "):
+            heading = move_done.clean(line[3:])
+            parts[heading] = None
+        elif heading is not None and parts[heading] is None:
+            found = PART.match(line.strip())
+            if found:
+                parts[heading] = int(found.group(1))
+    return parts
+
+
+def new_part(before: State, after: State) -> tuple[str, int] | str:
+    """The section of HANDOVER.md that a build wrote as one part of an open item: its heading and its part.
+
+    Exactly one section is new with part 1, or has a part one higher, and its heading names exactly one open
+    item. Otherwise why not, as words.
+    """
+    changed = [(heading, part) for heading, part in after.parts.items() if before.parts.get(heading, 0) != part]
+    if not changed:
+        return f"{HANDOVER} holds no new part"
+    if len(changed) > 1:
+        return f"{HANDOVER} changed {len(changed)} sections: {', '.join(heading for heading, _ in changed)}"
+    heading, part = changed[0]
+    want = (before.parts.get(heading) or 0) + 1
+    if part is None:
+        return f'its {HANDOVER} section "{heading}" gives no part number'
+    if part != want:
+        return f'its {HANDOVER} section "{heading}" is at part {part}, not part {want}'
+    named = sum(move_done.names(heading, item.head) for item in after.items)
+    if named != 1:
+        return f'its {HANDOVER} section "{heading}" names {plural(named, "open item") if named else "no open item"}'
+    return heading, part
+
+
+def log_context(session: str) -> int | None:
+    """The largest context size in a session's log, each line read as the hook reads it; None without one."""
+    if not session.replace("-", "").isalnum():
+        return None
+    sizes: list[int] = []
+    for path in PROJECTS.glob(f"*/{session}.jsonl"):
+        try:
+            with open(path, "rb") as log:
+                for raw in log:
+                    if b'"assistant"' not in raw:
+                        continue
+                    try:
+                        size = context_line.size_of(json.loads(raw))
+                    except ValueError:  # a broken line
+                        continue
+                    if size is not None:
+                        sizes.append(size)
+        except OSError:
+            continue
+    return max(sizes, default=None)
 
 
 def new_entries(before: State, after: State) -> list[str]:
@@ -476,6 +551,8 @@ class Run:
         self.next = ""  # the step that the limit of sessions kept the run from
         self.result: dict | None = None  # the `result` line of the session that runs
         self.other: list[str] = []  # what the session printed that is no JSON object
+        self.session_id = ""  # of the session that runs, from its stream
+        self.context: int | None = None  # its largest context size in the stream; None while no event gave one
         self.windows: dict[str, Window] = {}  # the latest numbers of every plan limit window
         self.rises: dict[str, dict[str, float]] = {}  # by kind of step and window: the biggest rise of one session
         self.uses: dict[str, list[float]] = {}  # by window: the use at the first and the last event of this session
@@ -592,7 +669,8 @@ class Run:
         self.say("The 5-hour limit is reset. The run goes on.")
 
     def take(self, line: str) -> None:
-        """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result is kept."""
+        """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result, its id
+        and its largest context size are kept."""
         try:
             event = json.loads(line)
         except ValueError:
@@ -601,11 +679,16 @@ class Run:
             if line.strip():
                 self.other.append(line.strip())
             return
+        if not self.session_id and isinstance(event.get("session_id"), str):
+            self.session_id = event["session_id"]
         if event.get("type") == "result":
             self.result = event
         elif event.get("type") == "rate_limit_event":
             self.limits(event, live=True)
         elif event.get("type") == "assistant" and not event.get("parent_tool_use_id"):  # a helper's text has one
+            size = context_line.size_of(event)
+            if size is not None:
+                self.context = max(self.context or 0, size)
             message = event.get("message")
             content = message.get("content") if isinstance(message, dict) else None
             for block in content if isinstance(content, list) else []:
@@ -683,6 +766,24 @@ class Run:
         self.say(line)
         self.done.append((line, changes(before, read_state())))
 
+    def part(self, before: State, after: State) -> tuple[str, int] | str:
+        """The four checks of a build that ended with PART DONE: the section and the part it wrote, or why not."""
+        if after.head == before.head:
+            return "it made no commit"
+        size, line = self.context, context_line.line()
+        if size is None:  # no usage in the stream: the session's log, as the hook reads it
+            size = log_context(self.session_id)
+        if size is None:
+            return "its context size is unknown: neither its stream nor its session log gives one"
+        if size < line:
+            return f"its context stayed under the line: at most {size:,} of {line:,} tokens"
+        files = git("diff", "--name-only", before.head, "HEAD")
+        if files is None:
+            return "git could not list the files that its commits changed"
+        if not [name for name in files.split("\n") if name.strip() and name not in (HANDOVER, "TODO.md")]:
+            return f"its commits changed no file besides {HANDOVER} and TODO.md"
+        return new_part(before, after)
+
     def session(self, number: int, step: str, entry: str) -> str:
         """Run one session and report it: "ok", "failed", "waits", "no progress" or "unchanged"."""
         before = read_state()
@@ -695,6 +796,7 @@ class Run:
             env[judge.COST_LOG_VAR] = str(self.jev)  # judge.py adds a line per answer of Jev
         command = session_command(self.claude, self.prompt(step, entry, before.entries), self.efforts[step])
         self.result, self.other, self.uses, self.warned = None, [], {}, set()
+        self.session_id, self.context = "", None
         began = clock()
         try:
             code, err = start_session(command, env, MINUTES[step], self.take)
@@ -748,6 +850,12 @@ class Run:
                 self.waits.append((f"Build in session {number} waits for you. Its reply:", reply[:-1]))
             elif closed > 0:
                 outcome = f"{plural(closed, 'item')} closed"
+            elif reply and reply[-1] == PART_DONE:
+                part = self.part(before, after)
+                if isinstance(part, str):
+                    outcome, verdict = f"it ended with {PART_DONE}, but {part}", "failed"
+                else:
+                    outcome = f"part {part[1]} of {part[0]} done"
             else:
                 outcome, verdict = "no item closed", "no progress"
         elif step == "triage":

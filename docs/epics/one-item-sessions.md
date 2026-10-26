@@ -256,6 +256,12 @@ Also:
 - The line and the marker folder come from `context_line.py`: one source. The session id
   comes from the stream.
 - The session cap counts sessions as today; each part is one session.
+- Built 2026-10-26, the four checks: `Run.part()` in `auto_loop.py`. It takes the line and
+  the sum of the three numbers from `context_line.py`, and the cleaning and the match of a
+  heading from `move_done.py`. The session log is `~/.claude/projects/*/<session id>.jsonl`;
+  read whole, a 38.7 MB log took 0.08 s. A failed check names its numbers, e.g. "its
+  context stayed under the line: at most 99,999 of 100,000 tokens". A section counts as
+  changed when it is new or its part differs; two such sections fail check 4.
 
 ## Testing
 

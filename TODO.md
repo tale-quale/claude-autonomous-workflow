@@ -2,17 +2,6 @@
 
 ## Now
 
-- [ ] [phase 8] The loop counts parts — D122. Design: `docs/epics/one-item-sessions.md`,
-  "The loop". After the context-line item.
-  1. `skills/brainstorming/auto_loop.py`: after a build that ends with `PART DONE`, the
-     four checks of the design; then `part N of <item> done` as progress and a build
-     again; a failed check fails the session with its reason. The line and the marker
-     folder come from `context_line.py`: one source.
-  2. `skills/brainstorming/test_auto_loop.py`: the part cases for `auto_loop.py` under
-     "Testing".
-  Run no headless test: the tests use a stand-in for `claude`. A `CHANGELOG.md` line.
-  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes.
-
 - [ ] [phase 8] The loop's part 5 stop, start line and warnings — D122. Design:
   `docs/epics/one-item-sessions.md`, "The loop". After the item above.
   1. `skills/brainstorming/auto_loop.py`: before a build, an open item at part 5 or more

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-26 — The auto loop counts parts of an item
+
+`skills/brainstorming/auto_loop.py` (D122). A build that ends with `PART DONE` is progress
+when four checks pass: it committed, its context passed the line, its commits changed more
+than `HANDOVER.md` and `TODO.md`, and `HANDOVER.md` holds exactly one new part of one open
+item. The end line then says `part N of <item> done`, and the next build goes on. A failed
+check fails the session and names the check. Design: `docs/epics/one-item-sessions.md`,
+"The loop". The 22 unit tests pass, 1 of them new with 18 cases.
+
 ## 2026-10-26 — `move_done.py` removes a closed item's `HANDOVER.md` section
 
 `skills/autonomous-development/move_done.py` (D121). When an item of `## Now` closes, the
