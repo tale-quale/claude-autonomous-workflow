@@ -2,12 +2,6 @@
 name: autonomous-development
 description: Execute the current PLAN.md outcome in small, verified increments. Invoked by the user, typically inside a /goal loop.
 disable-model-invocation: false
-hooks:
-  PostToolUse:
-    - matcher: "*"
-      hooks:
-        - type: command
-          command: 'py -3 "C:/Users/taleq/.claude/skills/autonomous-development/context_line.py"'
 ---
 
 # Autonomous Development

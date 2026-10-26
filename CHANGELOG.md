@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-26 — The context-line hook moves into `~/.claude/settings.json`
+
+With the hook in its frontmatter, a headless build rejected the `autonomous-development`
+skill, so the skill and the hook never loaded (live check run 1). The same command now
+runs from `~/.claude/settings.json`, and the frontmatter holds no hook. In run 2 both
+builds loaded the skill, the first ended with part 1, and the second closed the item. The
+live check waits for a decision about the loop's "hook did not fire" warning.
+
 ## 2026-10-26 — A `/goal` session builds one item; the context-line hook is live
 
 `skills/autonomous-development/SKILL.md` (D118, D120, D121). The `/goal` line builds the

@@ -151,6 +151,9 @@ call (`PostToolUse`).
   `${CLAUDE_SKILL_DIR}` gives on this machine. The Claude Code code shows no sign that it
   fills in that name in a hook command. Left empty, `py` would not find the file and
   exit with code 2, and Claude would read that error after every tool call.
+- Moved 2026-10-26, after live check run 1: a headless build rejected the skill while it
+  declared the hook, so the same command now lives in `~/.claude/settings.json` and the
+  frontmatter holds no hook. Text check 1 below now gives 0 for each count.
 
 The first message, about 200 tokens. `{N}` is the context size, `{LINE}` the line:
 
@@ -346,6 +349,28 @@ not fire". The cause, from the session log: its three `Skill` calls for
 rejections. The last headless build before the hook entered the frontmatter, nono-grid
 session ad9fc569 at 07:22, loaded the skill with the same options. The run's output is
 kept in the toy's `git stash`.
+
+Then step 3: the hook moved from the skill's frontmatter into `~/.claude/settings.json`,
+the same command for every tool. The owner allowed the edit of that file.
+
+Run 2, 2026-10-26, toy commit 4be4e52, 5-hour use 6% to 12%, 374,441 units for 3
+sessions in 4 minutes. Both builds loaded the skill, with no rejection.
+
+- Session 1 (c6824ecf) built `words`, `freq` and `sentences`, passed the line at 35,949
+  after a tool call, got the Context line message (marker file written), and ended with
+  `PART DONE`: commits 9228c29 and d52f2df. The 32 tests pass at 9228c29. Held.
+- `HANDOVER.md` at d52f2df holds the item's section with "Part 1 of this item. Code at
+  commit 9228c29." and three pointers with lines. Held.
+- Session 2 (42801c1a) started with "It continues the item after part 1." Held.
+- Session 2 built `wrap` and `roman` and closed the item in commit d606d3c (48 tests);
+  `HANDOVER.md` is gone after it. Held.
+- The summary warned "Session 2 passed the context line, but the hook did not fire."
+  Failed. From the session log: its context was 33,171 at its last tool call and 35,239
+  only at its final reply, after which no tool call ran. The hook runs only after a tool
+  call, so it had no chance to speak; the warning uses the largest context of the session.
+
+The third session was a triage of a toy-only entry. The condition about the warning
+failed in both runs, so the check stops here (see `TODO.md`).
 
 ## Cost
 

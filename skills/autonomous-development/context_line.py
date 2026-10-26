@@ -1,7 +1,7 @@
 """A hook for /goal sessions: past a line of context, it asks for a safety stop.
 
-Claude Code runs it after every tool call (PostToolUse) of a session that loaded
-the autonomous-development skill, with the hook input as JSON on stdin. It reads
+Claude Code runs it after every tool call (PostToolUse) of every session, from
+~/.claude/settings.json, with the hook input as JSON on stdin. It reads
 the context size from the end of the session log. At or above the line it prints
 the first message once, as additionalContext; then a reminder each time the
 context has grown by STEP more. A marker file per session holds the size at which

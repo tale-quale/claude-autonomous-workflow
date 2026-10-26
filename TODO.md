@@ -21,10 +21,10 @@
   5. In `PLAN.md` mark the phase 8 line done when every condition held.
   If a condition fails in both runs, change no rule text: stop and report.
   **Done when:** every condition holds, written under "Testing".
-  Status 2026-10-26: step 1 done (toy commit 4be4e52). Run 1 failed: the session's
-  settings rejected the skill, so the hook did not fire; written under "Testing". Step 3
-  waits for the owner: Claude Code's safety check blocks an agent's edit of
-  `~/.claude/settings.json`, so the owner adds the hook there or allows the edit.
+  Status 2026-10-26: steps 1–3 done; both runs written under "Testing". Run 2 held every
+  condition but the last: the summary warned that the hook did not fire in session 2,
+  whose context passed the line only after its last tool call. The 2 runs are used. It
+  waits for the `[phase 8] [design]` entry in `## Discovered`.
 
 ## Discovered
 
@@ -58,3 +58,15 @@
   start on that tree. Toy of the phase 8 live check, session 3471cd12, 2026-10-26.
   The same session's three `Skill` calls for `autonomous-development` were rejected by
   the settings, so it ran without the skill (`one-item-sessions.md`, "Testing", run 1).
+- [phase 8] [design] The live check's last condition failed in both runs. In run 2 the
+  loop warned "Session 2 passed the context line, but the hook did not fire." Session
+  42801c1a's context was 33,171 at its last tool call and 35,239 only at its final
+  reply; the hook runs only after a tool call. The warning in `Run.check_hook()` uses the
+  session's largest context. Question: what makes the live check pass now — a different
+  warning rule, a third run, or accepting run 2? The owner chose: the 35,000 line and at
+  most 2 runs (D125); a run costs about 375,000 units, 6 points of the 5-hour use. All
+  else: `docs/epics/one-item-sessions.md`, "Testing", runs 1 and 2.
+- [phase 8] The hook in `~/.claude/settings.json` also fires in a by-hand session whose
+  first prompt is a pasted `/goal` line: this session got the Context line message at
+  about 101,142 tokens. The message has no case for a session that stops to wait for a
+  decision; it asks for `HANDOVER.md` and `PART DONE`. Seen 2026-10-26.
