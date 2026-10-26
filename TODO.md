@@ -2,29 +2,49 @@
 
 ## Now
 
-- [ ] [phase 8] The live check of one item per session — D118–D122, D125. Design:
-  `docs/epics/one-item-sessions.md`, "Testing". After all items above. It needs the
-  user variable `OPENROUTER_API_KEY`. Expected cost: about 300,000–350,000 units per
-  run, at most 2 runs. Start a run only when the 5-hour use is under about 80%.
-  1. The toy project is built: `%TEMP%/one-item-sessions/toy`, commit 14a450d, 7
-     modules in one item. Cut its item to 5 modules: remove `slug.py` and `table.py`
-     from the item in its `TODO.md`, "seven" to "five" in its "Done when", and their
-     sections in its `docs/epics/textkit.md`. Commit in the toy's git folder; its tree
-     must be clean before the run.
-  2. From its root, with `GOAL_CONTEXT_LINE=35000`, run this repo's
-     `skills/brainstorming/auto_loop.py 3 --until 5h`. Check the report file with
-     `grep`; never read a session's output whole. Stop at once if a session reports the
-     account's limit, and count it as failed.
-  3. If the summary says the hook did not fire, move the hook into
-     `~/.claude/settings.json` as the design says, and run once more.
-  4. It passes when every condition under "Testing" holds. Write the result there.
-  5. In `PLAN.md` mark the phase 8 line done when every condition held.
-  If a condition fails in both runs, change no rule text: stop and report.
-  **Done when:** every condition holds, written under "Testing".
-  Status 2026-10-26: steps 1–3 done; both runs written under "Testing". Run 2 held every
-  condition but the last: the summary warned that the hook did not fire in session 2,
-  whose context passed the line only after its last tool call. The 2 runs are used. It
-  waits for the `[phase 8] [design]` entry in `## Discovered`.
+- [ ] [phase 8] Remove the parts from the loop — D126. Design:
+  `docs/epics/one-item-sessions.md`, "The safety stop, removed". First, because
+  `auto_loop.py` imports the hook script.
+  1. `skills/brainstorming/auto_loop.py`: remove everything for `PART DONE` and
+     `HANDOVER.md`: the four part checks (`Run.part()`, `new_part()`), the part 5 stop
+     (`long_item()`), the start line "It continues the item after part N.", both
+     warnings (`Run.check_hook()`, `orphans()`), the context size read only for them
+     (`log_context()`, `Run.context_size()`, the stream's `self.context`) and the import
+     of `context_line`. A build that ends with neither a closed item nor
+     `AWAITING USER DECISION` counts as it did before phase 8. Keep one build per item
+     (D118) and `goal_line()`.
+  2. `skills/brainstorming/test_auto_loop.py`: remove those cases; keep every other test
+     passing.
+  3. `docs/auto-loop-manual.md`: remove parts, `PART DONE`, the part 5 stop, both
+     warnings and the `HANDOVER.md` entry, in the manual's own words.
+  Run no headless test. A `CHANGELOG.md` line.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and
+  `grep -cE "HANDOVER|PART DONE|context_line|part 5|hook did not fire"` prints 0 for each
+  of the three files.
+
+- [ ] [phase 8] Remove the hook and `HANDOVER.md` from the skills — D126. Design:
+  `docs/epics/one-item-sessions.md`, "The safety stop, removed" and "Testing". After the
+  item above.
+  1. `skills/autonomous-development/SKILL.md`, its CRLF line endings kept: the `/goal`
+     block word for word as "One item per session" gives it, without `PART DONE`; the
+     start reads no `HANDOVER.md`; remove the `HANDOVER.md` reading rule, the
+     `Context line:` line and the `HANDOVER.md` part of the close command. Keep one item
+     per session and the "Next" line.
+  2. `skills/brainstorming/SKILL.md`, its LF line endings kept, step 4, the
+     `TODO.md ## Now` bullet: remove the sentence about an item with a section in
+     `HANDOVER.md`.
+  3. `skills/autonomous-development/move_done.py` and `test_move_done.py`: remove the
+     `HANDOVER.md` code and its tests.
+  4. Delete `skills/autonomous-development/context_line.py` and `test_context_line.py`.
+  5. `~/.claude/settings.json`: remove the `PostToolUse` entry that runs
+     `context_line.py`, and the `hooks` key if it is left empty. The owner allowed this
+     edit (D126). Leave every other setting as it is.
+  6. In `PLAN.md` mark the phase 8 line done when the checks pass.
+  A `CHANGELOG.md` line.
+  **Done when:** every text check under "Testing" in the design gives its number;
+  `python skills/autonomous-development/test_move_done.py` and
+  `python skills/brainstorming/test_auto_loop.py` pass; `git ls-files --eol` shows both
+  skill files' line endings unchanged.
 
 ## Discovered
 
@@ -58,15 +78,3 @@
   start on that tree. Toy of the phase 8 live check, session 3471cd12, 2026-10-26.
   The same session's three `Skill` calls for `autonomous-development` were rejected by
   the settings, so it ran without the skill (`one-item-sessions.md`, "Testing", run 1).
-- [phase 8] [design] The live check's last condition failed in both runs. In run 2 the
-  loop warned "Session 2 passed the context line, but the hook did not fire." Session
-  42801c1a's context was 33,171 at its last tool call and 35,239 only at its final
-  reply; the hook runs only after a tool call. The warning in `Run.check_hook()` uses the
-  session's largest context. Question: what makes the live check pass now — a different
-  warning rule, a third run, or accepting run 2? The owner chose: the 35,000 line and at
-  most 2 runs (D125); a run costs about 375,000 units, 6 points of the 5-hour use. All
-  else: `docs/epics/one-item-sessions.md`, "Testing", runs 1 and 2.
-- [phase 8] The hook in `~/.claude/settings.json` also fires in a by-hand session whose
-  first prompt is a pasted `/goal` line: this session got the Context line message at
-  about 101,142 tokens. The message has no case for a session that stops to wait for a
-  decision; it asks for `HANDOVER.md` and `PART DONE`. Seen 2026-10-26.

@@ -106,9 +106,8 @@ lines and Jev's cost, with both effort options set.
 
 A build session does one item and stays small, so the plan limit rarely cuts it.
 
-- One item per `/goal` session, items sized for one session, and a safety stop with
-  `HANDOVER.md` near 100,000 tokens of context —
-  [one-item-sessions](docs/epics/one-item-sessions.md)
+- One item per `/goal` session and items sized for one session; the safety stop and
+  `HANDOVER.md` are removed (D126) — [one-item-sessions](docs/epics/one-item-sessions.md)
 
-**Done when:** the unit tests pass, and one live check on a toy project ends a part at a
-clean point and closes the item in the next session.
+**Done when:** the unit tests pass, and the text checks of the epic find no trace of the
+safety stop.

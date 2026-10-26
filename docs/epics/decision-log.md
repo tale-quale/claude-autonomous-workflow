@@ -1214,7 +1214,8 @@ becomes several items in build order. When brainstorming replaces or splits an i
 a `HANDOVER.md` section, it carries what the new items need into them and deletes the
 section. Rejected: nothing more (sessions like session 2 stay costly and the limit cuts
 them); a safety stop alone (session 2 had no clean point after 90,000 tokens); naming
-the items an item builds on (review 13: nothing reads it).
+the items an item builds on (review 13: nothing reads it). Its `HANDOVER.md` sentence
+superseded by D126: the file is removed.
 
 ### D120 — A hook starts a safety stop at 100,000 tokens; the session stops where the item's own tests pass
 
@@ -1229,6 +1230,7 @@ the project at a part (the owner: more test time, and the same risk as at an ite
 close today); one message only (review 6); a line for brainstorming (the owner). Gain:
 not measured at a clean point; at most 1.7–3.8 points over D118, an upper estimate, and
 none for session 2.
+Superseded by D126: the safety stop is removed.
 
 ### D121 — `HANDOVER.md`: one section per item in progress, with pointers; `move_done.py` removes it
 
@@ -1240,7 +1242,8 @@ commit, else by name; the item, the epics and the log win over it. Headings matc
 after a loose clean-up. `move_done.py` removes a closed item's section and deletes an
 empty file. Rejected: a note in the `TODO.md` item (every session reads `TODO.md`, and
 the item is the plan, not the progress); one file deleted whole (a waiting item keeps its
-section while another is built); whole-file reads (the owner).
+section while another is built); whole-file reads (the owner). Superseded by D126:
+`HANDOVER.md` is removed.
 
 ### D122 — The loop counts a checked part as progress; an item at part 5 stops the run
 
@@ -1252,7 +1255,7 @@ a build, an open item at part 5 or more that is not blocked stops the run; the o
 splits it in brainstorming or builds it by hand. The summary warns about a hook that did
 not fire and about sections with no open item. Rejected: a limit of 4 (the owner chose
 5); no limit (one item could spend the plan); a count per run (review 7: each new run
-would start the item again).
+would start the item again). Superseded by D126: the loop counts no parts.
 
 ### D123 — The review of one item per build session: REVISE, seventeen objections
 
@@ -1298,7 +1301,8 @@ modules: about 300,000–350,000 units per run, about 8 points of the 5-hour use
 2 runs. Rejected: the line 50,000 with about 10 modules, as "Testing" said (about 500,000
 units per run, 400,000–650,000, about 12 points, for the same checks); the line 50,000
 with the toy's 7 modules (too little room: smaller modules than measured would never
-reach the line, and the run would fail at full cost).
+reach the line, and the run would fail at full cost). Superseded by D126: the live check is dropped
+with the safety stop.
 
 Estimated from the first run of 2026-10-26 with the weights of `auto_loop.py`: a build
 starts at about 24,000 tokens after its reads, and its first step stores them for about
@@ -1307,3 +1311,44 @@ the 5-hour use by 3 points. The checks — the hook fires, the stop, the handove
 next session continues and closes the item — do not depend on the line's value. The
 cost of the choice: the line is only about 11,000 tokens above a start, so the second
 session may stop at part 2 and a third close the item, for about 130,000 units more.
+
+## 2026-10-26 — The safety stop and `HANDOVER.md` are removed
+
+Epic: [one-item-sessions](one-item-sessions.md), "The safety stop, removed".
+
+Understanding summary:
+
+- What: phase 8 keeps one item per `/goal` session (D118) and items sized for one
+  session (D119). The safety stop, `HANDOVER.md` and the loop's parts (D120–D122) are
+  removed.
+- Why: they brought much complexity, and the live check failed twice on its own warning.
+  Their gain was never measured: at most 1.7–3.8 points over D118, an upper estimate,
+  and none for nono-grid session 2.
+- For the owner, by hand and in `auto_loop.py`. The goal stays lower token use.
+- Success: the unit tests pass, and no skill, script, setting or manual mentions the
+  stop.
+- Not in scope: a new live check; any guard for an item that turns out too big.
+
+Assumptions: two build items, the loop first because it imports the hook script; no new
+live check, since run 2 showed one item per session; the live check item is closed as
+replaced; the epic keeps a short note on the removed stop and the live check's findings;
+the `[phase 8]` entry about the hook in by-hand sessions is deleted, as the hook goes.
+
+### D126 — Remove the safety stop, `HANDOVER.md` and the loop's parts; phase 8 keeps D118 and D119
+
+**Short:** The hook `context_line.py` and its entry in `~/.claude/settings.json`, the
+part checks, the part 5 stop and both warnings of `auto_loop.py`, the `HANDOVER.md`
+code of `move_done.py`, `PART DONE` in the `/goal` line and every skill or manual line
+about them are removed. Phase 8 is done when the unit tests pass and the text checks
+find no trace. Rejected: a warning rule that counts only steps with a tool call, then
+run 2 checked again from its log (the owner: the stop's complexity is not worth a gain
+never measured); a third live run (about 375,000 units, past D125's 2 runs, and the same
+false warning could return); accepting run 2 with the rule unchanged (the warning stays
+a false alarm).
+
+The facts behind the question, from the logs of live check run 2: session 42801c1a was at
+33,171 tokens at its last tool call and 35,239 at its final reply, with a line of 35,000;
+the warning used the session's largest context, which the hook can never see. Session
+c6824ecf was at 38,204 at a tool call, and the hook fired. A risk first named in the
+design, a too-big item without a safety net, was withdrawn: the stop never helped a
+session like nono-grid session 2.

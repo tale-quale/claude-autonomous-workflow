@@ -1089,3 +1089,28 @@ Search it by keyword and read only the matching item. Never read it whole.
   `python skills/brainstorming/test_auto_loop.py` passes; `git ls-files --eol` shows
   both line endings unchanged.
 
+- [x] [phase 8] The live check of one item per session — D118–D122, D125. Design:
+  `docs/epics/one-item-sessions.md`, "Testing". After all items above. It needs the
+  user variable `OPENROUTER_API_KEY`. Expected cost: about 300,000–350,000 units per
+  run, at most 2 runs. Start a run only when the 5-hour use is under about 80%.
+  1. The toy project is built: `%TEMP%/one-item-sessions/toy`, commit 14a450d, 7
+     modules in one item. Cut its item to 5 modules: remove `slug.py` and `table.py`
+     from the item in its `TODO.md`, "seven" to "five" in its "Done when", and their
+     sections in its `docs/epics/textkit.md`. Commit in the toy's git folder; its tree
+     must be clean before the run.
+  2. From its root, with `GOAL_CONTEXT_LINE=35000`, run this repo's
+     `skills/brainstorming/auto_loop.py 3 --until 5h`. Check the report file with
+     `grep`; never read a session's output whole. Stop at once if a session reports the
+     account's limit, and count it as failed.
+  3. If the summary says the hook did not fire, move the hook into
+     `~/.claude/settings.json` as the design says, and run once more.
+  4. It passes when every condition under "Testing" holds. Write the result there.
+  5. In `PLAN.md` mark the phase 8 line done when every condition held.
+  If a condition fails in both runs, change no rule text: stop and report.
+  **Done when:** every condition holds, written under "Testing".
+  Status 2026-10-26: steps 1–3 done; both runs written under "Testing". Run 2 held every
+  condition but the last: the summary warned that the hook did not fire in session 2,
+  whose context passed the line only after its last tool call. The 2 runs are used. It
+  waits for the `[phase 8] [design]` entry in `## Discovered`.
+  Status 2026-10-26: replaced by D126. The safety stop is removed, and the live check
+  with it.
