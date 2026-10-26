@@ -1159,3 +1159,22 @@ tests of the limit path (14). Rejected: a waiting build with uncommitted files (
 build skill commits before it waits); an untested `--effort` (10; measured 2026-10-26);
 a cap on Jev's spend (13; at most one or two calls per session); a real test of a wait
 (14; it costs a whole 5-hour window).
+
+## 2026-10-26 — Jev 1.14
+
+Understanding: `judge.py` moves from `typesafe/jev-1.13` to `typesafe/jev-1.14`, in the
+triage and in the design mode, because 1.14 is the newest release and 1.13 will go
+some day. The lines were set on 1.13 and must hold on 1.14. Success: the unit tests
+and both live checks pass on 1.14 with today's lines. Not in scope: new lines, the
+`jev-latest` alias, other decision models.
+
+Assumptions: the lines stay (the side-by-side run supports it); the price stays about
+the same, and the auto loop's cost line shows the real one; old records keep 1.13.
+
+### D117 — Jev 1.14 in both modes, same lines, pinned version
+
+**Short:** `judge.py` asks `typesafe/jev-1.14` in the triage and in the design mode;
+every line stays. Rejected: the triage only (a second model setting and more tests,
+and the same work again when 1.13 goes); the alias `~typesafe/jev-latest` (it switches
+versions with no live check); new lines (both live checks passed on 1.14 at today's
+lines, measured 2026-10-26).

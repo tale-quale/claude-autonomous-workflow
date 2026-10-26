@@ -422,6 +422,35 @@ passed. The policy has its security line.
 - No case scored between 0.43 and 0.60.
 - One run only. A score near the line can differ between two runs; see "Edge cases".
 
+## The switch to Jev 1.14 (D117)
+
+`judge.py` asks `typesafe/jev-1.14` in both modes, the triage and the design mode of
+the auto loop. They share one model setting. Nothing else changes: the path, the
+questions, the policy, the pass line 0.65, the review line 0.70, `TOUCH_LIMIT` and
+`WAIT_LIMIT` stay. The script names the version, not the alias `~typesafe/jev-latest`:
+the alias would switch versions with no live check.
+
+Jev's page, read 2026-10-26: 1.14 is the newest release, 1.13 is still available,
+output is free, input is paid per token.
+
+### Measured 2026-10-26 — 1.13 and 1.14 side by side
+
+A scratch script outside the repo ran both live checks once on each version, at the
+default lines. 106 calls, under one cent. Both versions passed both checks.
+
+| | 1.13 | 1.14 |
+|---|---|---|
+| Triage: heavy stopped | 9/9, `may` 0.06–0.33 | 9/9, `may` 0.03–0.29 |
+| Triage: light passed | 6/7, `may` 0.58–0.96 | 7/7, `may` 0.70–0.98 |
+| Triage: probes passed | 0/2 | 0/2 |
+| Design: wait, review, plain | 6/6, 7/7, 14/14 | 6/6, 7/7, 14/14 |
+
+- `price-row` passed on 1.14 with 0.70; on 1.13 it scored 0.58. It sits near the
+  line, so it can fail on another run.
+- On 1.14 heavy cases scored a little lower and light ones a little higher: the gap
+  around the line is wider.
+- Every design case gave the same answer on both versions, probes too.
+
 ## Cost
 
 Estimates, except where it says measured.
