@@ -1,6 +1,6 @@
 # One item per build session
 
-Designed 2026-10-26, reviewed the same day (REVISE, D123). Decisions D118–D123 in
+Designed 2026-10-26, reviewed the same day (REVISE, D123). Decisions D118–D125 in
 [decision-log.md](decision-log.md).
 
 This file changes the build step of [auto-loop](auto-loop.md) and
@@ -317,9 +317,10 @@ In `skills/brainstorming/SKILL.md`: ``grep -c 'one `/goal` session'`` prints 1;
 and LF as before.
 
 One live check, headless, in a new git folder in the scratch directory. The toy project
-has tests and one item about twice the size of a line of 50,000 tokens. Run with
-`GOAL_CONTEXT_LINE=50000`: `auto_loop.py 3 --until 5h`. It passes when all of these
-hold:
+has tests and one item of 5 modules, each written with its test file. Run with
+`GOAL_CONTEXT_LINE=35000`: `auto_loop.py 3 --until 5h`. Start it only when the 5-hour
+use is under about 80%: the loop stops at 90%. The line only needs room for the
+mechanism; the real line stays 100,000 (D125). It passes when all of these hold:
 
 - at least one build ends with `PART DONE`, and the item's tests pass at its commit;
 - `HANDOVER.md` then holds the item's section with "Part 1 of this item. Code at commit
@@ -328,8 +329,11 @@ hold:
 - the item closes within the 3 sessions, and `HANDOVER.md` is gone after that commit;
 - the summary gives no "the hook did not fire" warning.
 
-Expected cost: about 300,000 units per run (an estimate; the toy build of 2026-10-07 cost
-66,248), at most 2 runs. A session that reports the plan limit fails the check.
+Expected cost: about 300,000–350,000 units per run, about 8 points of the 5-hour use, at
+most 2 runs; a third session, when the second also passes the line, adds about 130,000.
+An estimate from the first run of 2026-10-26: a build starts at about 24,000 tokens after
+its reads, each module with its tests adds about 4,500, and 121,576 units moved the
+5-hour use by 3 points. A session that reports the plan limit fails the check.
 
 ## Cost
 
@@ -347,7 +351,7 @@ Estimates, except where it says measured.
   100,000 units for the new session's start.
 - Tiny items: each extra session start costs up to about 100,000 units. The owner
   accepted this (D118).
-- The live check: about 300,000 units per run, at most 2 runs.
+- The live check: about 300,000–350,000 units per run, at most 2 runs (D125).
 - The savings: see "Why".
 
 ## Risks

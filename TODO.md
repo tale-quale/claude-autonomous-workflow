@@ -2,12 +2,16 @@
 
 ## Now
 
-- [ ] [phase 8] The live check of one item per session — D118–D122. Design:
+- [ ] [phase 8] The live check of one item per session — D118–D122, D125. Design:
   `docs/epics/one-item-sessions.md`, "Testing". After all items above. It needs the
-  user variable `OPENROUTER_API_KEY`. Expected cost: about 300,000 units per run, at
-  most 2 runs.
-  1. Build the toy project of "Testing" in the scratch directory, in a new git folder.
-  2. From its root, with `GOAL_CONTEXT_LINE=50000`, run this repo's
+  user variable `OPENROUTER_API_KEY`. Expected cost: about 300,000–350,000 units per
+  run, at most 2 runs. Start a run only when the 5-hour use is under about 80%.
+  1. The toy project is built: `%TEMP%/one-item-sessions/toy`, commit 14a450d, 7
+     modules in one item. Cut its item to 5 modules: remove `slug.py` and `table.py`
+     from the item in its `TODO.md`, "seven" to "five" in its "Done when", and their
+     sections in its `docs/epics/textkit.md`. Commit in the toy's git folder; its tree
+     must be clean before the run.
+  2. From its root, with `GOAL_CONTEXT_LINE=35000`, run this repo's
      `skills/brainstorming/auto_loop.py 3 --until 5h`. Check the report file with
      `grep`; never read a session's output whole. Stop at once if a session reports the
      account's limit, and count it as failed.
@@ -17,9 +21,6 @@
   5. In `PLAN.md` mark the phase 8 line done when every condition held.
   If a condition fails in both runs, change no rule text: stop and report.
   **Done when:** every condition holds, written under "Testing".
-  Status: waits for the `[phase 8] [design]` entry on the check's cost in
-  `## Discovered`. The toy project is built: `%TEMP%/one-item-sessions/toy`, commit
-  14a450d, 7 modules in one item.
 
 ## Discovered
 
@@ -45,19 +46,6 @@
   session. Session logs on this machine, 2026-10-26: none of the 108 by-hand sessions
   with a pasted `/goal` line had a meta line "A session-scoped Stop hook is now active"
   before the first reply; all 10 sessions that ran `/goal` as a command had one.
-- [phase 8] [design] The live check of one item per session costs more than its item
-  allows. Blocking question: run it as "Testing" says at a higher cost, or change the
-  check so it fits about 300,000 units per run? Already chosen: the line 50,000, an
-  item about twice that line, about 300,000 units per run, at most 2 runs
-  (`docs/epics/one-item-sessions.md`, "Testing"). Measured 2026-10-26 in the toy
-  `%TEMP%/one-item-sessions/toy`: a build starts at about 24,000 tokens after its
-  reads, and each module with its tests adds about 4,500. A first run failed on an
-  unclear rule of the toy spec (now fixed) and reached no part: 2 modules in 10 calls,
-  121,576 units, the 5-hour use from 78% to 81%. Estimates from those numbers: at the
-  line 50,000 the item needs about 10 modules, and one run costs about 500,000 units
-  (400,000–650,000), about 12 points of the 5-hour use. At a line of 35,000 with about
-  5 modules, a run costs about 300,000 units. Either run needs room in the 5-hour
-  window: the loop stops at 90%.
 - [phase 7] A headless build that met an unclear rule did not hand it over as D103
   says. It wrote its question into the `## Now` item, added no `[design]` entry and
   committed nothing: not `TODO.md`, and not the 2 modules it had finished with passing

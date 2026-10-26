@@ -1264,7 +1264,7 @@ the code commit in a section (4); `py` and a loop warning for a silent hook (5);
 reminders every 25,000 tokens (6); part numbers that count across runs (7); exactly one
 section new or one higher (8); the first-prompt check (9); the carry-over at a split and
 the warning for a section with no item (10); a split cost of 30,000–50,000 units (11); a
-live check at 50,000 with at most 3 sessions (12); no "builds on" names (13); skipped
+live check at 50,000 with at most 3 sessions (12; its line superseded by D125: a run cost about 500,000 units); no "builds on" names (13); skipped
 log lines (15); the cost of tiny items recorded (16); the "Next" line (17). Partly
 rejected: "no measured gain" (14): the text costs about 900 units per session, under
 0.5%; the epic now says the gain is not measured, and the stop's rules moved into the
@@ -1278,3 +1278,32 @@ every session of this repo. Offered, not chosen: `claude-code-guide` (a communit
 to settings and hooks, maybe older than the installed Claude Code); `session-handoff`
 (handoff notes; the `HANDOVER.md` format is fixed); `python-testing-patterns` (pytest;
 this repo's tests use `unittest`).
+
+## 2026-10-26 — The phase 8 live check runs at a line of 35,000
+
+Epic: [one-item-sessions](one-item-sessions.md), "Testing".
+
+Understanding summary: the live check of phase 8 cost more than its item allowed. It
+keeps its pass conditions and its limit of 2 runs, at about 300,000 units per run. The
+real line of 100,000 and the rules of the stop do not change.
+
+Assumptions: the toy drops its last 2 modules, `slug.py` and `table.py`; a run starts
+only under about 80% of the 5-hour use; builds keep effort medium; the toy's
+`[owner] [draft]` licence entry stays, since the loop skips it.
+
+### D125 — The live check runs at the line 35,000 with a toy item of 5 modules
+
+**Short:** The live check runs with `GOAL_CONTEXT_LINE=35000` and a toy item of 5
+modules: about 300,000–350,000 units per run, about 8 points of the 5-hour use, at most
+2 runs. Rejected: the line 50,000 with about 10 modules, as "Testing" said (about 500,000
+units per run, 400,000–650,000, about 12 points, for the same checks); the line 50,000
+with the toy's 7 modules (too little room: smaller modules than measured would never
+reach the line, and the run would fail at full cost).
+
+Estimated from the first run of 2026-10-26 with the weights of `auto_loop.py`: a build
+starts at about 24,000 tokens after its reads, and its first step stores them for about
+48,000 units; each module with its tests adds about 4,500 tokens; 121,576 units moved
+the 5-hour use by 3 points. The checks — the hook fires, the stop, the handover, the
+next session continues and closes the item — do not depend on the line's value. The
+cost of the choice: the line is only about 11,000 tokens above a start, so the second
+session may stop at part 2 and a third close the item, for about 130,000 units more.
