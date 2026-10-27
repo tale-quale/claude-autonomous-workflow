@@ -30,7 +30,7 @@ FOLDER = Path(auto_loop.__file__).absolute().parent.as_posix()
 DESIGN = f'/brainstorming auto design: read "{FOLDER}/auto-design.md" in your first turn and follow it.'
 TIME = re.compile(r"\d\d:\d\d \|  ")
 MORE = "      |  "
-START = "Run started in toy. It runs until the weekly limit reaches 80%, and it waits for each reset of the 5-hour limit."
+START = "Run started in toy. It runs until the weekly limit reaches 100%, and it waits for each reset of the 5-hour limit."
 EFFORTS = "Builds use effort medium. Brainstorming sessions use effort high."
 PLAN_NOW = "Plan used now: 5-hour 10%, week 30%."
 PLAN = " Plan used: 5-hour 10%, week 30%."  # the end of every end line, with the numbers of the probe
@@ -977,7 +977,7 @@ class LoopTest(unittest.TestCase):
             shown_help = " ".join(out.getvalue().split())
             parts = (
                 "--until week|5h", "--week-line N", "--b-effort LEVEL", "--g-effort LEVEL", "--pass LINE",
-                "--review LINE", "(default: no cap", "(default: week)", "(default: 80)", "(default: high)",
+                "--review LINE", "(default: no cap", "(default: week)", "(default: 100)", "(default: high)",
                 "(default: medium)", "(default: 0.65", "(default: 0.70)",
             )  # fmt: skip
             for part in parts:
@@ -1305,10 +1305,10 @@ class LoopTest(unittest.TestCase):
                 self.assertEqual(self.said[5], "Session 1 finished after 5 minutes: 1 item closed. Plan used: 5-hour 20%, week 40%.")
         with self.subTest("a third window counts like the weekly one, before session 1"):
             self.write([ITEM])
-            code, _, _ = self.run_loop(probe=probe(limits(seven_day_opus=0.82)))
+            code, _, _ = self.run_loop(probe=probe(limits(seven_day_opus=1.0)))
             self.assertEqual(code, 0)
-            self.assertEqual(self.said[2], "Plan used now: 5-hour 10%, week 30%, seven day opus 82%.")
-            self.assertEqual(self.said[3], "Run stopped: the seven day opus limit is 82% used, at or above your line of 80%.")
+            self.assertEqual(self.said[2], "Plan used now: 5-hour 10%, week 30%, seven day opus 100%.")
+            self.assertEqual(self.said[3], "Run stopped: the seven day opus limit is 100% used, at or above your line of 100%.")
             self.assertEqual(self.claude.calls, [])
         with self.subTest("a weekly window that is rejected stops the run"):
             code, _, _ = self.run_loop(probe=probe(limits(week=0.5, week_status="rejected")))
@@ -1316,8 +1316,8 @@ class LoopTest(unittest.TestCase):
         for mode in ("week", "5h"):
             with self.subTest("the week line stops the run in both modes", mode=mode):
                 self.write([ITEM])
-                code, _, _ = self.run_loop("--until", mode, probe=probe(limits(week=0.80)))
-                self.assertEqual((code, self.said[3]), (0, "Run stopped: the weekly limit is 80% used, at or above your line of 80%."))
+                code, _, _ = self.run_loop("--until", mode, probe=probe(limits(week=1.0)))
+                self.assertEqual((code, self.said[3]), (0, "Run stopped: the weekly limit is 100% used, at or above your line of 100%."))
                 self.assertEqual(self.claude.calls, [])
                 code, _, _ = self.run_loop("1", "--until", mode, "--week-line", "81", sessions=[build()], probe=probe(limits(week=0.80)))
                 self.assertEqual(len(self.claude.calls), 1)
@@ -1325,17 +1325,17 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM, ITEM_2], [NEW])
             owner = NEW.replace("[phase 2]", "[phase 2] [owner]")
             sessions = [
-                self.then(entries=[owner], events=[limits(week=0.70), limits(week=0.74)]),  # a triage: +4
-                self.then(items=[ITEM_2], events=[limits(week=0.74), limits(week=0.76)]),  # a build: +2
-                self.then(items=[], events=[limits(week=0.76), limits(week=0.77)]),  # 76 + 2 < 80: it starts; +1
+                self.then(entries=[owner], events=[limits(week=0.90), limits(week=0.94)]),  # a triage: +4
+                self.then(items=[ITEM_2], events=[limits(week=0.94), limits(week=0.96)]),  # a build: +2
+                self.then(items=[], events=[limits(week=0.96), limits(week=0.97)]),  # 96 + 2 < 100: it starts; +1
             ]
-            code, _, _ = self.run_loop(sessions=sessions, probe=probe(limits(week=0.70)))
+            code, _, _ = self.run_loop(sessions=sessions, probe=probe(limits(week=0.90)))
             self.assertEqual(code, 0)
             self.assertEqual(len(self.claude.calls), 3)
             # A design has no session yet: it takes the biggest rise of any kind, the triage's 4.
             self.assertIn(
-                "Run stopped: the weekly limit is 77% used, and the next design session would likely bring it to your line"
-                " of 80%.",
+                "Run stopped: the weekly limit is 97% used, and the next design session would likely bring it to your line"
+                " of 100%.",
                 self.said,
             )
         with self.subTest("a drop after a reset counts as 0"):
@@ -1379,7 +1379,7 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM])
             code, _, _ = self.run_loop("--until", "5h", probe=probe(limits(five=0.91)))
             self.assertEqual((code, self.said[3]), (0, "Run stopped: the 5-hour limit is 91% used."))
-            self.assertEqual(self.said[0], "Run started in toy. It stops at the 5-hour limit, or when the weekly limit reaches 80%.")
+            self.assertEqual(self.said[0], "Run started in toy. It stops at the 5-hour limit, or when the weekly limit reaches 100%.")
             self.assertEqual((self.claude.calls, self.clock.sleeps), ([], []))
         with self.subTest("a rejected 5-hour window waits; with no reset time the run stops"):
             self.write([ITEM])
@@ -1606,11 +1606,11 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(self.claude.prompts()[1], auto_loop.RESUME_PROMPT)
         with self.subTest("after the wait, a weekly window at the week line stops the run and fails the session"):
             self.write([ITEM])
-            code, _, _ = self.run_loop(sessions=[cut(week=0.80)])
+            code, _, _ = self.run_loop(sessions=[cut(week=1.0)])
             self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 1, [60] * 61))
-            why = "the weekly limit is 80% used, at or above your line of 80%. To go on by hand: claude --resume s1"
+            why = "the weekly limit is 100% used, at or above your line of 100%. To go on by hand: claude --resume s1"
             self.assertIn(
-                f"Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: {why}. Plan used: week 80%.", self.said
+                f"Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: {why}. Plan used: week 100%.", self.said
             )
             self.assertIn(f"Run stopped: session 1 failed after the wait: {why}.", self.said)
             self.assertNotIn("Session 1 goes on after the reset.", self.said)

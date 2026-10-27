@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-10-27 — The default week line is 100
+
+`skills/brainstorming/auto_loop.py` (D130). With no `--week-line`, a run may use the
+whole week, in both `--until` modes. The headroom check stays, so the run still stops
+before a session that would likely reach 100%. `--week-line N` keeps part of the week.
+`test_auto_loop.py`: the tests of the default expect 100; 23 tests pass.
+`docs/auto-loop-manual.md` gives 100 as the default and its examples use it.
+
 ## 2026-10-26 — A session commits the files its own commands made
 
 `skills/autonomous-development/SKILL.md`, step 8 (D129). A file that the session's own

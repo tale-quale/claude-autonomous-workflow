@@ -1342,8 +1342,3 @@ stops before a session that would likely reach 100%. Rejected: 100 only for an
 explicit `--until week` (two defaults for one mode, harder to explain); 100 for the
 `week` mode and 80 for `5h` (the owner wants one simple default); a way to switch the
 weekly check off (a session cut by the weekly limit fails midway).
-
-- Understanding: a run with no `--week-line` uses the whole week. Cost: none; no new
-  reads or sessions.
-- Assumptions: `rejected` still stops the run; an explicit `--week-line N` wins in both
-  modes; the manual changes with the code, in the same item.

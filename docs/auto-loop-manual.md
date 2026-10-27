@@ -77,10 +77,11 @@ data that git does not hold is not decided by the model. It stays a draft in
   Example: `--until 5h`.
 
 `--week-line N`
-: The weekly limit line, in percent. A whole number from 1 to 100. Default: `80`.
+: The weekly limit line, in percent. A whole number from 1 to 100. Default: `100`.
   Before each session, the run stops when that session would likely bring your weekly
-  plan use to N% or more. This works in both `--until` modes. Set it lower to keep part
-  of your week for your own work.
+  plan use to N% or more. This works in both `--until` modes. With the default, the run
+  may use your whole week. To keep part of the week for your own work, set a lower
+  line: `--week-line 80` keeps about a fifth of it.
   Example: `--week-line 60`.
 
 `--b-effort LEVEL`
@@ -246,8 +247,8 @@ than that, such as a long path, stays whole. Only ASCII signs: a dash prints as 
 Example:
 
 ```
-10:47 |  Run started in MeshBowl. It runs until the weekly limit reaches 80%, and it waits for each
-      |  reset of the 5-hour limit.
+10:47 |  Run started in MeshBowl. It runs until the weekly limit reaches 100%, and it waits for
+      |  each reset of the 5-hour limit.
 10:47 |  Builds use effort medium. Brainstorming sessions use effort high.
 10:47 |  Plan used now: 5-hour 12%, week 31%.
 10:47 |  Session 1 started: triage of 2 new queue entries. Effort high, up to 30 minutes.
@@ -261,9 +262,10 @@ Example:
 12:15 |  Session 2 finished after 1 hour 13 minutes: 1 item closed. Plan used: 5-hour 100%, week 38%.
 12:15 |  The 5-hour limit is 100% used. The run waits for its reset at 13:30.
 13:31 |  The 5-hour limit is reset. The run goes on.
-18:40 |  Run stopped: the weekly limit is 81% used, at or above your line of 80%.
+18:40 |  Run stopped: the weekly limit is 97% used, and the next build would likely bring it to your
+      |  line of 100%.
 18:40 |  Total: 9 sessions in 7 hours 53 minutes. Tokens: 3,912,400 units, a weighted count of
-      |  tokens. Plan used: 5-hour 40%, week 81%.
+      |  tokens. Plan used: 5-hour 40%, week 97%.
 18:40 |  Jev on OpenRouter: less than $0.01 for 6 checks.
 ```
 
@@ -319,7 +321,7 @@ checks only. Claude sessions show no dollars, because your plan covers them.
 
 ## EXAMPLES
 
-Run with the defaults: wait for 5-hour resets, stop at 80% of the week.
+Run with the defaults: wait for 5-hour resets, use the whole week.
 
 ```
 python "$HOME\.claude\skills\brainstorming\auto_loop.py"
