@@ -2,6 +2,49 @@
 
 ## Now
 
+- [ ] [phase 7] The review effort in `auto_loop.py` — D131, D132 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/review-effort.md`, "The option",
+  "The flow", "Lines", "The rules file", "Edge cases", "Testing".
+  1. The pre-check of "Testing" first: 2 tiny headless runs in a scratch folder,
+     expected 30,000–60,000 units. Write where the effort shows into the epic. If no
+     source shows it, stop and hand the question over.
+  2. `skills/brainstorming/auto_loop.py`: `--r-effort` with its help text; the prompt
+     sentence `Review effort: <level>.` only when it differs from `--b-effort`; the pause
+     and the review part with `--effort`, `--resume` and `review it`; the switch line,
+     the warning and the run-start line; a cut resumes at the effort of its part; a
+     second pause or no session id fails; the units and time of both parts.
+  3. `skills/brainstorming/auto-design.md`: step 4 word for word from the epic; the same
+     step in the copy of the rules file in `docs/epics/auto-loop.md`.
+  4. The unit tests of "Testing"; change the old tests that the new rules break (the
+     run-start line, the design prompt).
+  Run no other headless test: the tests use a stand-in for `claude`.
+  **Done when:** the pre-check is written in the epic,
+  `python skills/brainstorming/test_auto_loop.py` passes, and `git ls-files --eol`
+  shows the line endings of `auto-design.md` unchanged.
+
+- [ ] [phase 7] The live check of the review effort, and the manual — D131, D132 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/review-effort.md`, "Testing", "The
+  live check". After the item above. It needs the user variable `OPENROUTER_API_KEY`.
+  Expected cost: the probe and 1 headless session with a review, 150,000–400,000
+  units; one run.
+  1. Build the toy project of `docs/epics/auto-loop.md`, "Checks", part 5, in the
+     scratch directory.
+  2. From its root, run this repo's `skills/brainstorming/auto_loop.py` with
+     `1 --review 0.01 --b-effort medium --r-effort high`. Check the report file and the
+     session log with `grep`; never read a session's output whole. Stop at once if the
+     session reports the account's limit, and count it as failed.
+  3. It passes when every condition of "The live check" holds. Write the result, the
+     cache numbers and the time of each part under "Testing" in the epic.
+  4. `docs/auto-loop-manual.md`: `--r-effort` in the usage line and the options, with
+     the example `--r-effort high` for a cheaper run; the run-start line with three
+     efforts; the switch line and the warning. `docs/epics/auto-loop-unattended.md`:
+     `--r-effort` in the command and the option list. `--help` names the same arguments
+     and defaults.
+  5. A `CHANGELOG.md` entry.
+  If the second part does not run at the new effort, change no code: stop and report.
+  **Done when:** every condition of "The live check" holds and the manual matches
+  `--help`.
+
 ## Discovered
 
 - [phase 2] [owner] A long `/goal` session that waits more than an hour for the owner writes its

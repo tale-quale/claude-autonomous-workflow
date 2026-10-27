@@ -1342,3 +1342,49 @@ stops before a session that would likely reach 100%. Rejected: 100 only for an
 explicit `--until week` (two defaults for one mode, harder to explain); 100 for the
 `week` mode and 80 for `5h` (the owner wants one simple default); a way to switch the
 weekly check off (a session cut by the weekly limit fails midway).
+
+## 2026-10-27 — The review runs at its own effort
+
+Epic: [review-effort](review-effort.md)
+
+Understanding summary:
+
+- A new option `--r-effort LEVEL` for `auto_loop.py`, default `xhigh`: the effort of
+  the design review in design and phase sessions.
+- Why: by hand the owner raises the effort to `xhigh` before "review it"; the loop
+  should do the same.
+- The design part keeps `--b-effort`, builds keep `--g-effort`, triage has no review.
+- Success: a reviewed design runs its review and all after it at `--r-effort`, in the
+  same conversation.
+- Not included: other effort changes inside a session; an effort for triage.
+
+Assumptions: the prompt names the review effort and the helper starts at it; no pause
+when both efforts are equal (changed by the review, D132); the time limit counts both
+parts; a cut resumes at the effort of its part; one pause per session; no limit check
+between the parts; the same value checks as the other effort options.
+
+### D131 — A design or phase session pauses before its review and resumes at `--r-effort`
+
+**Short:** `--r-effort LEVEL` (default `xhigh`) sets the effort of the review in design
+and phase sessions. The session writes its epic file and ends its turn with `AUTO DESIGN
+review <epic file>`; the script resumes the same conversation with `--effort
+<r-effort>` and the prompt `review it`, as the owner does by hand. Rejected: only the
+Skeptic helper at the review effort (the session's own verdicts and changes stay at the
+lower effort, unlike the work by hand). Cost, accepted by the owner: one resume per
+reviewed design, likely one cache write of about 75,000–125,000 units, about +30% on a
+reviewed design, an estimate.
+
+### D132 — The review of the review effort: REVISE, thirteen objections
+
+**Short:** A Skeptic review (24,799 tokens) brought 13 objections; the owner agreed with
+every proposed verdict. Accepted: the pause line once per session, and a second check
+that answers `review` goes on to persist (1, 11); a source other than the script must
+show the new effort, with a pre-check before any code (4); a warning when a helper
+starts before the pause (7); the expensive cache case is the expected one (8); no pause
+when both efforts are equal (9); the pause uses the existing `AUTO DESIGN` match and is
+checked first (10). In part: the live check records each part's time, and the limits
+change only on evidence (3). Rejected: files left by a failed review part (2; as a
+failed design session today); no effort setting for the helper (5; the helper tool has
+one); `review it` starts a bigger review (6; the skill's review allows one helper); phase
+sessions miss the rule (12; they read the same rules file); a stray pause line in a build
+or triage (13; the script reads the pause only in design and phase sessions).
