@@ -52,7 +52,7 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" [sessions] [--until wee
   the run needs plan numbers (see "Plan limits").
 - `--until week` (default): near the 5-hour limit the run waits for its reset and goes on.
 - `--until 5h`: near the 5-hour limit the run stops.
-- `--week-line N`: a whole number from 1 to 100, default 80. In both modes the run stops
+- `--week-line N`: a whole number from 1 to 100, default 100 (D130). In both modes the run stops
   before a session that would likely bring the weekly use to N% or more.
 - `--b-effort`, `--g-effort`: one of `low`, `medium`, `high`, `xhigh`, `max`. Both
   `--b-effort high` and `--b-effort=high` work. Measured 2026-10-26: `claude -p` with

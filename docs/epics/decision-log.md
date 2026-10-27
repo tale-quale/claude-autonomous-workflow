@@ -1135,7 +1135,7 @@ cheaper than the file).
 
 **Short:** A start probe on haiku and every session's `rate_limit_event` lines give the
 plan use of every window. Before a session, with the biggest rise of one session of the
-same kind as headroom: a weekly-like window that would reach the week line (default 80)
+same kind as headroom: a weekly-like window that would reach the week line (default 80; superseded by D130: the default is 100)
 stops the run; a 5-hour window at 90%, or that would reach 100%, makes `--until week`
 (default) wait for its reset and `--until 5h` stop; `rejected` counts as reached. No
 plan numbers and no `sessions` cap: exit 2 before session 1. `sessions` becomes an
@@ -1333,3 +1333,17 @@ them for earlier work and recorded them in `## Discovered`; the loop failed the 
 for new untracked files and stopped the run. Rejected: the loop ignores `.uid` files
 (fixes only Godot and hides the same case for other tools); no change. Cost: about 30
 tokens per build session, an estimate.
+
+### D130 — The default week line is 100
+
+**Short:** `--week-line` defaults to 100 in both `--until` modes. The owner passes
+`--week-line N` to keep part of the week. The headroom check stays, so a run still
+stops before a session that would likely reach 100%. Rejected: 100 only for an
+explicit `--until week` (two defaults for one mode, harder to explain); 100 for the
+`week` mode and 80 for `5h` (the owner wants one simple default); a way to switch the
+weekly check off (a session cut by the weekly limit fails midway).
+
+- Understanding: a run with no `--week-line` uses the whole week. Cost: none; no new
+  reads or sessions.
+- Assumptions: `rejected` still stops the run; an explicit `--week-line N` wins in both
+  modes; the manual changes with the code, in the same item.

@@ -2,6 +2,19 @@
 
 ## Now
 
+- [ ] [phase 7] The default week line is 100 — D130 in `docs/epics/decision-log.md`.
+  Design: `docs/epics/auto-loop-unattended.md`, "The command".
+  1. `skills/brainstorming/auto_loop.py`: `WEEK_LINE` is 100; the help text says
+     `(default: 100)`.
+  2. `skills/brainstorming/test_auto_loop.py`: the tests that rely on the default
+     expect 100 (the start lines, the help text, the default stops); the tests that
+     pass `--week-line` stay. All tests pass.
+  3. `docs/auto-loop-manual.md`: the option text says `Default: 100` and tells how to
+     keep part of the week; the examples that show the default use 100%, not 80%
+     (the start line, the stop line, "Run with the defaults"). No text in the manual
+     still gives 80 as the default.
+  4. A `CHANGELOG.md` entry.
+
 ## Discovered
 
 - [phase 2] [owner] A long `/goal` session that waits more than an hour for the owner writes its
