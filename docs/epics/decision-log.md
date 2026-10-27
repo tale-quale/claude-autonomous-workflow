@@ -1322,3 +1322,14 @@ time limit and Ctrl+C are never a cut (9); no resume for a build or triage that 
 already done (11); the cost of a cut helper written down (12). Rejected: overage (10;
 it is off on this account); a stale use number (13; one event per model call, measured
 2026-10-26).
+
+### D129 — A file that a session's own commands made belongs to its item
+
+**Short:** `autonomous-development`, step 8: a file that the session's own commands made
+(a tool's generated file, even for an older source) is a file of the item; the session
+commits it, or deletes it if it is junk. Seen 2026-10-26 in nono-grid, session 10: Godot
+made two `.uid` files for older scripts during the session's test runs; the session took
+them for earlier work and recorded them in `## Discovered`; the loop failed the session
+for new untracked files and stopped the run. Rejected: the loop ignores `.uid` files
+(fixes only Godot and hides the same case for other tools); no change. Cost: about 30
+tokens per build session, an estimate.

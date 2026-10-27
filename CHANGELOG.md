@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-26 — A session commits the files its own commands made
+
+`skills/autonomous-development/SKILL.md`, step 8 (D129). A file that the session's own
+commands made, such as a tool's generated file for an older source, counts as a file of
+the item: the session commits it or deletes it. Before, such a file stayed untracked and
+the loop failed the session.
+
 ## 2026-10-26 — The safety rules of a cut session; phase 7 done
 
 `skills/brainstorming/auto_loop.py` (D127, D128). A cut build or triage that is already
