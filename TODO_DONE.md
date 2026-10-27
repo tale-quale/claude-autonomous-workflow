@@ -1177,3 +1177,19 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** the live check passed and is written in the epic, and
   `python skills/brainstorming/test_auto_loop.py` passes.
 
+- [x] [phase 7] The safety rules of the resume, and the manual — D127, D128 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/limit-resume.md`, "A cut" (steps 1
+  and 4, the reset time in the past, Ctrl+C during the wait). After the item above.
+  1. No resume for a build or a triage that is already done; a design or phase session
+     goes on.
+  2. The week line after the wait: the stop, the failed session, the id and
+     `claude --resume <id>` in the stop line.
+  3. A reset time in the past: a 5-minute wait, not counted; three in a row fail.
+  4. Ctrl+C during the wait of a cut.
+  5. The tests of "Testing" for these parts.
+  6. `docs/auto-loop-manual.md`: the new `--until week` rule, and how to go on by hand
+     after a stop.
+  Run no headless test: the tests use a stand-in for `claude`.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and the manual
+  states the new rule.
+

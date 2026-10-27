@@ -65,10 +65,13 @@ data that git does not hold is not decided by the model. It stays a draft in
   Example: `auto_loop.py 10`.
 
 `--until week|5h`
-: What the run does when the 5-hour limit of your plan is close (90% used).
-  - `week` (default): the run waits until the 5-hour limit resets, then goes on. It runs
-    until the weekly limit reaches the week line, or the work runs out.
-  - `5h`: the run stops. You start it again later.
+: What the run does at the 5-hour limit of your plan.
+  - `week` (default): the run uses each 5-hour window to 100%. At the limit it waits
+    until the limit resets, then goes on. A session that the limit cuts in the middle
+    also waits, then goes on (see PLAN LIMITS, "A cut session"). The run goes on until
+    the weekly limit reaches the week line, or the work runs out.
+  - `5h`: the run stops when the 5-hour limit is close (90% used). You start it again
+    later.
 
   If your plan gives no reset time, the run stops in both modes.
   Example: `--until 5h`.
@@ -151,8 +154,10 @@ most.
 
 - The weekly limit (and any other long limit): the run stops when its use plus the
   headroom reaches the week line.
-- The 5-hour limit: when its use is 90% or more, or its use plus the headroom reaches
-  100%, `--until week` waits for the reset and `--until 5h` stops the run.
+- The 5-hour limit with `--until week`: the run waits for the reset only when the limit
+  is reached (100% used). There is no 90% line and no headroom.
+- The 5-hour limit with `--until 5h`: when its use is 90% or more, or its use plus the
+  headroom reaches 100%, the run stops.
 - A limit that is already reached counts the same way.
 - The weekly check comes first: when both hold, the run stops and does not wait.
 
@@ -162,8 +167,43 @@ when it waits; one line says when it goes on.
 During a session, a limit that comes close prints one warning line, for example
 `Warning: the weekly limit is 76% used and close to its end.`
 
-A session can still hit the plan limit in the middle of its work. Then it fails, its
-work may stay uncommitted, and the run stops.
+**A cut session.** With `--until week`, a session may reach the 5-hour limit in the
+middle of its work. Claude Code then ends it with an error. The run calls this a cut.
+
+1. A build or a triage that is already done ends there: its tree is clean, and it
+   closed an item or handled an entry. A design or phase session always goes on.
+2. The run prints the cut line with the session id, for example
+   `Session 2 was cut by the 5-hour limit. The run waits for its reset at 19:50. To go on
+   by hand: claude --resume 3f2a...`.
+3. It waits until the reset plus one minute.
+4. It checks the weekly limit again, without the headroom. At the week line, or when the
+   limit is reached, the run stops, and the session counts as failed.
+5. Otherwise it resumes the same session: the same command plus `--resume <id>`. A build
+   gets its `/goal` line again. Other sessions get the prompt that Claude Code sends to a
+   session you run by hand after a reset.
+
+Limits of a cut:
+
+- A session may be cut 3 times. A fourth cut fails it.
+- When the reset time is already past, the run waits 5 minutes instead. Such a cut does
+  not count toward the 3. Three of them in a row fail the session.
+- A cut with no reset time or no session id fails the session.
+- With `--until 5h`, or when another limit cuts the session, the session fails.
+- The run's own time limit and Ctrl+C are never a cut. Ctrl+C during the wait stops the
+  run with its summary.
+
+A cut session counts as one session. Its time limit counts only its working time, not
+the wait. Its end line says how often it was cut, for example `Session 2 finished after
+41 minutes, cut 1 time by the 5-hour limit: 1 item closed.` Each cut costs one new cache
+write of the session's context, because the cache is gone after the wait.
+
+**Go on by hand after a stop.** When a cut session fails or the run stops after a cut,
+the session's work is not lost. The cut line and the stop line name the session id.
+
+1. Wait until the limit resets.
+2. In the project folder, run `claude --resume <session id>`.
+3. Tell it to go on. For a build, send the `/goal` line again.
+4. When it is done and the tree is clean, start `auto_loop.py` again.
 
 ## STOP RULES
 
@@ -171,7 +211,8 @@ The run stops when one of these holds:
 
 1. It has started `SESSIONS` sessions.
 2. A session failed: it could not start, ran over its time limit, ended with an error,
-   or hit the plan limit.
+   or hit a plan limit that the run does not wait for (see PLAN LIMITS, "A cut
+   session").
 3. After a session, files have uncommitted changes, or a new untracked file is there.
 4. No progress: a build closed no item and did not wait; a triage handled no entry; two
    design sessions in a row left their entries as they were.
@@ -217,8 +258,8 @@ Example:
 11:02 |  Session 2 started: build of 1 open item. Effort medium, no time limit.
 11:02 |  First in line: [phase 4] The launch date goes to the store epic - D41.
 11:30 |  Generated 10 new images for World 1
-12:15 |  Session 2 finished after 1 hour 13 minutes: 1 item closed. Plan used: 5-hour 91%, week 38%.
-12:15 |  The 5-hour limit is 91% used. The run waits for its reset at 13:30.
+12:15 |  Session 2 finished after 1 hour 13 minutes: 1 item closed. Plan used: 5-hour 100%, week 38%.
+12:15 |  The 5-hour limit is 100% used. The run waits for its reset at 13:30.
 13:31 |  The 5-hour limit is reset. The run goes on.
 18:40 |  Run stopped: the weekly limit is 81% used, at or above your line of 80%.
 18:40 |  Total: 9 sessions in 7 hours 53 minutes. Tokens: 3,912,400 units, a weighted count of

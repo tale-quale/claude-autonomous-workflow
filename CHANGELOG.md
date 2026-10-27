@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-10-26 — The safety rules of a cut session; phase 7 done
+
+`skills/brainstorming/auto_loop.py` (D127, D128). A cut build or triage that is already
+done (clean tree, an item closed or an entry handled) ends with no resume; a design or
+phase session goes on. After the wait, a weekly window at the week line or `rejected`
+stops the run without the headroom; the session fails, and the end line and the stop line
+name `claude --resume <id>`. A reset time in the past waits 5 minutes and does not count
+toward the 3 cuts; three such cuts in a row fail the session. Ctrl+C during the wait
+prints the session's Ctrl+C end line and the run's summary. `test_auto_loop.py`: 23 tests
+pass. `docs/auto-loop-manual.md` states the new `--until week` rule, a cut session, and
+how to go on by hand after a stop.
+
 ## 2026-10-26 — `--until week` uses the 5-hour window to 100% and resumes a cut session
 
 `skills/brainstorming/auto_loop.py` (D127, D128). With `--until week` the run waits

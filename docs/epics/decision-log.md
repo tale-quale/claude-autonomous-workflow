@@ -1295,15 +1295,6 @@ a false alarm).
 
 Epic: [limit-resume](limit-resume.md)
 
-Understanding: with `--until week`, `auto_loop.py` uses each 5-hour window to 100%. A
-session that the 5-hour limit cuts waits for the reset and goes on, like a session run
-by hand, so a cut no longer loses work or stops the run. For the owner's long unattended
-runs. Non-goals: the weekly rules and `--until 5h` stay as they are. Assumptions: overage
-is off on this account (`overageStatus: rejected` in its logs); one `rate_limit_event`
-per model call keeps the use fresh; a helper cut needs no code, because the main
-session's next call is cut too; no paid test of a real cut. From the `## Discovered`
-entry `[phase 7] [owner]` about the cut nono-grid build.
-
 ### D127 — `--until week` waits only at the limit and resumes a cut session
 
 **Short:** With `--until week`, the 5-hour window holds the run before a session only at

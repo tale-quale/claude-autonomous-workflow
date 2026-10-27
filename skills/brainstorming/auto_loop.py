@@ -48,6 +48,8 @@ WEEK_LINE = 80  # the default week line, in percent
 FIVE_HOUR = "five_hour"  # the 5-hour window; every other window counts like the weekly one
 FIVE_HOUR_LINE = 90  # the 5-hour use, in percent, at which `--until 5h` stops
 CUTS = 3  # the most times the 5-hour limit may cut one session with `--until week`
+LATE_CUTS = 3  # the most cuts in a row whose reset time is past; they wait LATE_MINUTES and do not count toward CUTS
+LATE_MINUTES = 5
 WINDOW_NAMES = {FIVE_HOUR: "5-hour", "seven_day": "week"}
 PROBE = ["-p", "Reply with the word ok.", "--model", "haiku", "--output-format", "stream-json", "--verbose"]
 PROBE_MINUTES = 2
@@ -487,6 +489,7 @@ class Run:
         self.handover: list[str] = []  # the entries, without marks, that that build added for the owner
         self.waits: list[tuple[str, list[str]]] = []  # what the sessions of this run left for the owner
         self.next = ""  # the step that the limit of sessions kept the run from
+        self.stopping = ""  # why a failed session stops the run, when its end says more than that it failed
         self.result: dict | None = None  # the `result` line of the session that runs
         self.other: list[str] = []  # what the session printed that is no JSON object
         self.windows: dict[str, Window] = {}  # the latest numbers of every plan limit window
@@ -570,22 +573,29 @@ class Run:
             return self.rises[step].get(name, 0.0)
         return max((rises.get(name, 0.0) for rises in self.rises.values()), default=0.0)
 
-    def check(self, step: str) -> tuple[str, str] | None:
-        """Before a session: ("stop", why) or ("wait", why) when a plan limit holds; None when the session may start."""
+    def weekly(self, step: str, headroom: bool = True) -> str | None:
+        """Why a weekly-like window stops the run: `rejected`, at the week line, or, with the headroom, close to it."""
         for name in sorted(self.windows, key=window_order):
             window = self.windows[name]
             if name == FIVE_HOUR:
                 continue
-            use, head = window.use * 100, self.headroom(step, name) * 100
+            use, head = window.use * 100, self.headroom(step, name) * 100 if headroom else 0.0
             if window.status == "rejected":
-                return "stop", f"{limit_name(name)} is reached"
+                return f"{limit_name(name)} is reached"
             if use >= self.week_line:
-                return "stop", f"{limit_name(name)} is {percent(window.use)}% used, at or above your line of {self.week_line}%"
+                return f"{limit_name(name)} is {percent(window.use)}% used, at or above your line of {self.week_line}%"
             if use + head >= self.week_line:
-                return "stop", (
+                return (
                     f"{limit_name(name)} is {percent(window.use)}% used, and the next {step_word(step)} would likely"
                     f" bring it to your line of {self.week_line}%"
                 )
+        return None
+
+    def check(self, step: str) -> tuple[str, str] | None:
+        """Before a session: ("stop", why) or ("wait", why) when a plan limit holds; None when the session may start."""
+        held = self.weekly(step)
+        if held:
+            return "stop", held
         five = self.windows.get(FIVE_HOUR)
         if five is None:
             return None
@@ -610,12 +620,11 @@ class Run:
         """Sleep until the reset of the 5-hour limit plus one minute, in steps of one minute; then forget its use."""
         resets = self.windows[FIVE_HOUR].resets
         self.say(f"{why[0].upper()}{why[1:]}. The run waits for its reset at {hour(resets)}.")
-        self.sleep_past(resets)
+        self.sleep_until(resets + 60)
         self.say("The 5-hour limit is reset. The run goes on.")
 
-    def sleep_past(self, resets: float) -> None:
-        """Sleep until a reset of the 5-hour limit plus one minute, in steps of one minute; then forget its use."""
-        end = resets + 60
+    def sleep_until(self, end: float) -> None:
+        """Sleep until this time, in steps of one minute; then forget the use of the 5-hour limit."""
         while clock() < end:
             sleep(min(60, end - clock()))
         self.windows.pop(FIVE_HOUR, None)
@@ -726,6 +735,26 @@ class Run:
         self.say(line)
         self.done.append((line, changes(before, read_state())))
 
+    def interrupted(self, number: int, step: str, seconds: float, before: State, cuts: int) -> None:
+        """Print the end sentence of a session that Ctrl+C stopped, in a part or in the wait of a cut."""
+        self.keep_rises(step, cuts)
+        line = f"Session {number} stopped by Ctrl+C after {duration(seconds)}{cut_words(cuts)}.{self.plan_part()}"
+        self.say(line)
+        self.done.append((line, changes(before, read_state())))
+
+    def is_done(self, step: str, before: State) -> bool:
+        """Whether a cut build or triage is done, as at its end: a clean tree, and an item closed or an entry handled."""
+        if step not in ("build", "triage"):
+            return False  # a design or phase session gives its outcome in its final reply
+        status = git(*STATUS)
+        tracked, untracked = split_status(status or "")
+        if status is None or tracked or set(untracked) - self.untracked:
+            return False
+        after = read_state()
+        if step == "build":
+            return len(after.items) < len(before.items)
+        return len(fresh(after.entries)) < len(fresh(before.entries))
+
     def session(self, number: int, step: str, entry: str) -> str:
         """Run one session and report it: "ok", "failed", "waits", "no progress" or "unchanged"."""
         before = read_state()
@@ -739,6 +768,7 @@ class Run:
         prompt = self.prompt(step, entry, before.entries)
         self.uses = {}  # over all parts of the session
         spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
+        late, past = 0, 0  # the cuts in a row whose reset time was past, and all such cuts
         while True:
             command = session_command(self.claude, prompt, self.efforts[step]) + (["--resume", resume] if resume else [])
             self.result, self.other, self.warned, self.cut, self.started_id = None, [], set(), False, None
@@ -757,11 +787,7 @@ class Run:
                 self.finish(number, step, spent + clock() - began, f"it could not start: {problem}", before, cuts=cuts)
                 return "failed"
             except KeyboardInterrupt:
-                spent += clock() - began
-                self.keep_rises(step, cuts)
-                line = f"Session {number} stopped by Ctrl+C after {duration(spent)}{cut_words(cuts)}.{self.plan_part()}"
-                self.say(line)
-                self.done.append((line, changes(before, read_state())))
+                self.interrupted(number, step, spent + clock() - began, before, cuts)
                 raise
             spent += clock() - began
             result = self.result
@@ -770,22 +796,46 @@ class Run:
                 break
             # The 5-hour limit cut this part: wait for its reset, then resume the latest session id.
             cuts += 1
+            if self.is_done(step, before):
+                failed = False  # it ends here, with no resume
+                break
             if result is not None:
                 self.units += units(result)
             resume = str((result or {}).get("session_id") or self.started_id or "")
             resets = self.windows[FIVE_HOUR].resets
+            is_late = resets is not None and resets <= clock()
+            late, past = (late + 1, past + 1) if is_late else (0, past)
             by_hand = f" To go on by hand: claude --resume {resume}" if resume else ""
             why = (
-                f"a session may be cut {plural(CUTS, 'time')}.{by_hand}" if cuts > CUTS
+                f"a session may be cut {plural(CUTS, 'time')}.{by_hand}" if cuts - past > CUTS
                 else f"its reset time is unknown.{by_hand}" if resets is None
                 else "its session id is unknown" if not resume
+                else f"its reset time was past {plural(LATE_CUTS, 'time')} in a row.{by_hand}" if late >= LATE_CUTS
                 else ""
             )  # fmt: skip
             if why:
                 self.finish(number, step, spent, why, before, cuts=cuts)
                 return "failed"
-            self.say(f"Session {number} was cut by the 5-hour limit. The run waits for its reset at {hour(resets)}.{by_hand}")
-            self.sleep_past(resets)
+            if is_late:
+                self.say(
+                    f"Session {number} was cut by the 5-hour limit. Its reset time {hour(resets)} is past, so the run"
+                    f" waits {plural(LATE_MINUTES, 'minute')}.{by_hand}"
+                )
+                end = clock() + LATE_MINUTES * 60
+            else:
+                self.say(f"Session {number} was cut by the 5-hour limit. The run waits for its reset at {hour(resets)}.{by_hand}")
+                end = resets + 60
+            try:
+                self.sleep_until(end)
+            except KeyboardInterrupt:
+                self.interrupted(number, step, spent, before, cuts)
+                raise
+            held = self.weekly(step, headroom=False)
+            if held:
+                why = f"{held}. To go on by hand: claude --resume {resume}"
+                self.finish(number, step, spent, why, before, cuts=cuts)
+                self.stopping = f"session {number} failed after the wait: {why}"
+                return "failed"
             self.say(f"Session {number} goes on after the reset.")
             prompt = self.goal if step == "build" else RESUME_PROMPT  # a build sets its goal again
 
@@ -876,7 +926,7 @@ class Run:
             number = len(self.done) + 1
             verdict = self.session(number, step, entry)
             if verdict == "failed":
-                return 1, f"session {number} failed"
+                return 1, self.stopping or f"session {number} failed"
             unchanged = unchanged + 1 if verdict == "unchanged" else 0
             if verdict == "no progress" or unchanged == 2:
                 return 1, "no progress"

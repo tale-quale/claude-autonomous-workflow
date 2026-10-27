@@ -1555,6 +1555,123 @@ class LoopTest(unittest.TestCase):
                 self.said,
             )
 
+    def test_20_the_safety_rules_of_a_cut(self):
+        hit = "You've hit your session limit - resets 11:47am (Europe/Berlin)"
+        rejected = dict(code=1, result=hit, events=[limits(five=1.0, five_status="rejected", resets=BASE + 3600)])
+
+        def cut(minutes=20, resets="in an hour", week=0.30, first=()):
+            def part():
+                self.clock.now += minutes * 60
+                at = self.clock.now + 3600 if resets == "in an hour" else resets
+                return stream(hit, code=1, events=[*first, limits(five=1.0, week=week, five_status="rejected", resets=at)])
+
+            return part
+
+        with self.subTest("a cut build that is done ends with no resume"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop("1", sessions=[self.then(items=[], commit="Fix the README", minutes=20, **rejected)])
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (0, 1, []))
+            self.assertIn(
+                "Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: 1 item closed."
+                " Plan used: 5-hour 100%, week 30%.",
+                self.said,
+            )
+            self.assertFalse(any("was cut" in line for line in self.said), self.said)
+        with self.subTest("a cut triage that is done ends with no resume"):
+            self.write([], [NEW])
+            owner = NEW.replace("[phase 2]", "[phase 2] [owner]")
+            code, _, _ = self.run_loop("1", sessions=[self.then(entries=[owner], minutes=20, **rejected)])
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (0, 1, []))
+            self.assertIn("Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: 1 entry handled.", " ".join(self.said))
+
+        def dirty():
+            self.git.status = [" M README.md"]
+            return self.then(items=[], minutes=20, **rejected)()
+
+        def clean():
+            self.git.status = []
+            return self.then(items=[])()
+
+        with self.subTest("a cut build with a closed item but changes left goes on"):
+            self.git = FakeGit()
+            self.write([ITEM])
+            code, _, _ = self.run_loop("1", sessions=[dirty, clean])
+            self.assertEqual((code, len(self.claude.calls)), (0, 2))
+            self.assertIn("Session 1 goes on after the reset.", self.said)
+        with self.subTest("a cut design goes on, even with its entry gone"):
+            self.write([], [MAIN])
+            parts = [self.then(entries=[], minutes=20, **rejected), self.then(entries=[], result="AUTO DESIGN decided D2: done.")]
+            code, _, _ = self.run_loop("1", sessions=parts)
+            self.assertEqual((code, len(self.claude.calls)), (0, 2))
+            self.assertEqual(self.claude.prompts()[1], auto_loop.RESUME_PROMPT)
+        with self.subTest("after the wait, a weekly window at the week line stops the run and fails the session"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop(sessions=[cut(week=0.80)])
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 1, [60] * 61))
+            why = "the weekly limit is 80% used, at or above your line of 80%. To go on by hand: claude --resume s1"
+            self.assertIn(
+                f"Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: {why}. Plan used: week 80%.", self.said
+            )
+            self.assertIn(f"Run stopped: session 1 failed after the wait: {why}.", self.said)
+            self.assertNotIn("Session 1 goes on after the reset.", self.said)
+        with self.subTest("after the wait, a rejected weekly window stops the run"):
+            self.write([ITEM])
+
+            def week_rejected():
+                self.clock.now += 20 * 60
+                event = limits(five=1.0, five_status="rejected", week=0.50, week_status="rejected", resets=self.clock.now + 3600)
+                return stream(hit, code=1, events=[event])
+
+            code, _, _ = self.run_loop(sessions=[week_rejected])
+            self.assertEqual((code, len(self.claude.calls)), (1, 1))
+            self.assertIn(
+                "Run stopped: session 1 failed after the wait: the weekly limit is reached. To go on by hand: claude --resume s1.",
+                self.said,
+            )
+        with self.subTest("after the wait, the week line takes no headroom"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop("1", sessions=[cut(first=[limits(week=0.30)], week=0.79), self.then(items=[])])
+            self.assertEqual((code, len(self.claude.calls)), (0, 2))
+            self.assertIn("Session 1 goes on after the reset.", self.said)
+        with self.subTest("a reset time in the past: a 5-minute wait that does not count toward the 3 cuts"):
+            self.write([ITEM])
+            parts = [cut(resets=BASE), cut(), cut(resets=BASE), cut(), cut(), self.then(items=[])]
+            code, _, _ = self.run_loop("1", sessions=parts)
+            self.assertEqual((code, len(self.claude.calls)), (0, 6))
+            self.assertIn(
+                "Session 1 was cut by the 5-hour limit. Its reset time 10:47 is past, so the run waits 5 minutes."
+                " To go on by hand: claude --resume s1",
+                self.said,
+            )
+            self.assertEqual(self.clock.sleeps[:5], [60] * 5)
+            self.assertIn("cut 5 times by the 5-hour limit: 1 item closed.", " ".join(self.said))
+        with self.subTest("three cuts in a row with a past reset time fail the session"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop(sessions=[cut(resets=BASE), cut(resets=BASE), cut(resets=BASE)])
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 3, [60] * 10))
+            self.assertIn(
+                "Session 1 finished after 1 hour, cut 3 times by the 5-hour limit: its reset time was past 3 times in a"
+                " row. To go on by hand: claude --resume s1. Plan used: 5-hour 100%, week 30%.",
+                self.said,
+            )
+        with self.subTest("a past reset time between two others breaks the row"):
+            self.write([ITEM])
+            parts = [cut(resets=BASE), cut(resets=BASE), cut(), cut(resets=BASE), cut(resets=BASE), self.then(items=[])]
+            code, _, _ = self.run_loop("1", sessions=parts)
+            self.assertEqual((code, len(self.claude.calls)), (0, 6))
+
+        def interrupt(seconds):
+            raise KeyboardInterrupt
+
+        with self.subTest("Ctrl+C during the wait of a cut stops the run with its summary"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop(sessions=[cut()], sleep=interrupt)
+            self.assertEqual((code, len(self.claude.calls)), (1, 1))
+            line = "Session 1 stopped by Ctrl+C after 20 minutes, cut 1 time by the 5-hour limit. Plan used: 5-hour 100%, week 30%."
+            self.assertEqual(self.said.count(line), 2)  # when it stops, and in "What the run did"
+            self.assertIn("Run stopped: you pressed Ctrl+C.", self.said)
+            self.assertNotIn("Session 1 goes on after the reset.", self.said)
+
 
 class StartSessionTest(unittest.TestCase):
     """start_session with a real process: a small Python program in the place of `claude`."""
