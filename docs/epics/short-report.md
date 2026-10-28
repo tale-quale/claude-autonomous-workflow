@@ -148,6 +148,12 @@ Unit tests in `skills/brainstorming/test_auto_loop.py`, with the stand-in for `c
 The old tests that print `First in line` or full item texts change to the new lines.
 No headless run.
 
+Built 2026-10-27: the twelve tests are `test_22` of `test_auto_loop.py`, and all 25
+tests pass. Details of the code: a heading line ends an item, so the `## Now` headings
+of `TODO_DONE.md` never join an item's text; each closed, new or removed item of a key
+prints its own line; a key open before and after is changed when it has more new texts
+than new items.
+
 ## Cost
 
 - The skill line: about 35 tokens in every build's start-up text. Written once to the

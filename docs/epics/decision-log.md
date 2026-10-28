@@ -1379,25 +1379,6 @@ or triage (13; the script reads the pause only in design and phase sessions).
 
 Epic: [short-report](short-report.md)
 
-Understanding summary:
-
-- The run report shows each `## Now` item as one short line, its title; a closed item
-  gets one more line, `Done: …`, from the build's own report.
-- Why: the report of the nono-grid run of 2026-10-26 had 2,464 lines; full item texts
-  hid what each session did.
-- For the owner, reading the report after a run.
-- Limit: the only new token cost is the `Done:` line, an estimated 300–350 units per
-  build.
-- The same change fixes three faults of those lines: a wrong "First in line", false
-  closes after an edited first line, and no decisions for `####` headings.
-- Success: the unit tests of the epic pass; no headless run.
-- Not included: queue entries stay in full; the low token total and the build sizes
-  went to `## Discovered`.
-
-Assumptions: entries and the full replies under `Waits for you:` stay; the `Done:` rule
-goes into the global build skill, so by-hand `/goal` reports get it too; the live end
-line stays; the item lines show only in the run-end summary; one `## Now` item, phase 7.
-
 ### D133 — Report items show as their title, a closed one with the build's `Done:` line
 
 **Short:** In the run-end summary a `## Now` item shows as its bold title (or its first

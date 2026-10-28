@@ -267,7 +267,6 @@ Example:
 10:52 |  Decided the launch date entry as a fix: the date goes to the store epic
 11:02 |  Session 1 finished after 15 minutes: 2 entries handled. Plan used: 5-hour 18%, week 33%.
 11:02 |  Session 2 started: build of 1 open item. Effort medium, no time limit.
-11:02 |  First in line: [phase 4] The launch date goes to the store epic - D41.
 11:30 |  Generated 10 new images for World 1
 12:15 |  Session 2 finished after 1 hour 13 minutes: 1 item closed. Plan used: 5-hour 100%, week 38%.
 12:15 |  The 5-hour limit is 100% used. The run waits for its reset at 13:30.
@@ -281,9 +280,9 @@ Example:
 
 - **Run start:** the project, how the run ends, the cap if you gave one, all three
   efforts, and your plan use from the start probe.
-- **Session start:** what the session does, its effort and time limit, then the full
-  text of its work: the entries of a triage (at most 10, the earliest phase first), the
-  first item of a build that is not blocked, the entry of a design.
+- **Session start:** what the session does, its effort and time limit. A triage then
+  shows the full text of its entries (at most 10, the earliest phase first), and a design
+  the full text of its entry. A build shows only how many items are open.
 - **During a session:** short lines that the session writes when it finishes a piece of
   work, and a warning when your plan limit is close.
 - **The review:** when a design or phase session pauses for its review, one line says
@@ -294,9 +293,14 @@ Example:
 - **Session end:** how long it took, how it ended, and your plan use now. A failure
   says why, for example `it failed with an error: <the first 200 characters>`.
 - **Run end:** why the run stopped; after a cap, the next step; the totals; Jev's cost;
-  what waits for you, with the full reply of each build that waits; what the run did,
-  with each closed item, new item, new decision and new entry in full; the `git log`
-  command that shows all its commits; and where the report is saved.
+  what waits for you, with the full reply of each build that waits; what the run did;
+  the `git log` command that shows all its commits; and where the report is saved.
+- **What the run did:** under each session's end, its closed, new, changed and removed
+  items by title. A title is the bold text at the start of an item, with its decision
+  numbers, or else its first sentence. Under a closed item stands the build's `Done:`
+  line, which says what now works differently. New decisions and new entries follow in
+  full. Removed item: the item left `## Now` without being closed; a renamed item shows
+  as removed and new.
 
 **Units** are a weighted count of tokens: input 1, cache read 0.1, cache write 2,
 output 5. They show how much of your plan the run used.

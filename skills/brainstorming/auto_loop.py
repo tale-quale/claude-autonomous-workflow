@@ -18,8 +18,8 @@ the project.
 
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
-Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/limit-resume.md and
-docs/epics/review-effort.md in the workflow repo.
+Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/limit-resume.md,
+docs/epics/review-effort.md and docs/epics/short-report.md in the workflow repo.
 """
 
 import argparse
@@ -34,6 +34,7 @@ import sys
 import textwrap
 import threading
 import time
+from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
 
@@ -101,6 +102,16 @@ HELPER_TOOL = "Agent"  # the tool that starts a helper, such as the Skeptic of a
 DRAFT_STATUS = "Status: draft by the model"
 DRAFT_FILE = re.compile(r"Draft design: `([^`]+)`")
 PHASE_NUMBER = re.compile(r"\[phase (\d+)")
+TODO_DONE = "TODO_DONE.md"
+BOXES = {"- [ ]": False, "- [x]": True, "- [X]": True}  # whether an item with this box is ticked
+BOLD_KEY = re.compile(r"\*\*(.+?)\*\*")  # at the start of an item's first line, right after its box
+GROUP = re.compile(r"\s*(\([^)]*\))")  # the group in parentheses right after a bold key: its decision numbers
+SENTENCE_END = re.compile(r"\.(?= [A-Z])")  # `v2.1` and `e.g. the` end no sentence
+KEY_CHARACTERS = 120  # of a key that is a first sentence
+DONE_LINE = re.compile(r"(?:[-*] )?[*_]*Done[*_]*:[*_]*(.*)")  # a line of a build's report: `**Done:** X` and the like
+# A heading line and the ID of a decision heading, as cut_log.py reads them.
+HEADING = re.compile(r"(#{1,6})[ \t]+(.*)")
+DECISION_ID = re.compile(r"(D|ADR-)(\d+)(?![A-Za-z0-9])")
 
 clock = time.time  # the tests replace the clock and the sleep
 sleep = time.sleep
@@ -275,26 +286,53 @@ def percent(use: float) -> int:
 
 
 class Item(NamedTuple):
-    """An open item of `## Now`: its first line names it; the text is all its lines, line breaks as spaces."""
+    """An item of `## Now` or TODO_DONE.md, without its box: the text is all its lines, line breaks as spaces."""
 
-    head: str
     text: str
+    key: str  # what matches the item before and after a session
+    title: str  # what the summary prints: the key, and after a bold key its group in parentheses
+
+
+def item(lines: list[str]) -> Item:
+    """An item from its lines. The key is the bold text at the start of its first line, or else its first sentence."""
+    text = judge.collapse(" ".join(lines))
+    bold = BOLD_KEY.match(lines[0])
+    if bold and not judge.MARKS.fullmatch(bold.group(1).strip()):  # bold that holds only marks is no key
+        key = judge.collapse(bold.group(1))
+        group = GROUP.match(lines[0][bold.end() :])
+        return Item(text, key, f"{key} {group.group(1)}" if group else key)
+    words = judge.collapse(text.replace("**", ""))
+    end = SENTENCE_END.search(words)
+    key = words[: end.end()] if end else words
+    key = key[:KEY_CHARACTERS].rstrip() + "..." if len(key) > KEY_CHARACTERS else key
+    return Item(text, key, key)
+
+
+def boxed_items(text: str, now: bool = True) -> list[tuple[bool, Item]]:
+    """The items with a box under the heading line "## Now", or with `now` False in the whole text: whether each is
+    ticked, and the item. A heading line ends an item."""
+    found: list[tuple[bool, list[str]]] = []
+    inside, lines = not now, None
+    for line in text.split("\n"):
+        if not inside:
+            inside = line.rstrip() == "## Now"
+        elif now and line.startswith("## "):
+            break
+        elif line.startswith("- ["):
+            ticked = BOXES.get(line[:5])
+            lines = None if ticked is None else [line[5:].strip()]
+            if lines is not None:
+                found.append((ticked, lines))
+        elif HEADING.match(line):
+            lines = None
+        elif lines is not None:
+            lines.append(line)
+    return [(ticked, item(lines)) for ticked, lines in found]
 
 
 def open_items(todo: str) -> list[Item]:
-    """The open items under the heading line "## Now", without their boxes."""
-    items: list[list[str]] = []
-    inside = False
-    for line in todo.split("\n"):
-        if not inside:
-            inside = line.rstrip() == "## Now"
-        elif line.startswith("## "):
-            break
-        elif line.startswith("- ["):
-            items.append([line[5:].strip()] if line.startswith("- [ ]") else [])
-        elif items and items[-1]:
-            items[-1].append(line)
-    return [Item(lines[0], judge.collapse(" ".join(lines))) for lines in items if lines]
+    """The open items under the heading line "## Now"."""
+    return [found for ticked, found in boxed_items(todo) if not ticked]
 
 
 def marks(entry: str) -> str:
@@ -414,16 +452,41 @@ class State(NamedTuple):
 
     head: str
     items: list[Item]  # the open items of `## Now`
+    ticked: list[Item]  # the ticked items of `## Now`
+    moved: list[Item]  # the ticked items of TODO_DONE.md
     entries: list[str]  # the entries of `## Discovered`, with their marks
-    decisions: list[str]  # the `### ` lines of the decision log
+    decisions: dict[tuple[str, int], str]  # the text of each decision heading of the decision log, by its ID
+
+
+def decision_headings(log: str) -> dict[tuple[str, int], str]:
+    """The decision headings of any level outside a code fence, by ID: the first heading of each ID."""
+    found: dict[tuple[str, int], str] = {}
+    fence = None
+    for line in log.split("\n"):
+        mark = line.lstrip()[:3]
+        if mark in ("```", "~~~"):
+            fence = mark if fence is None else None if fence == mark else fence
+            continue
+        heading = None if fence else HEADING.match(line)
+        number = heading and DECISION_ID.match(heading.group(2))
+        if number:
+            found.setdefault((number.group(1), int(number.group(2))), heading.group(2).strip())
+    return found
 
 
 def read_state() -> State:
     todo = judge.read_text("TODO.md")
-    log = judge.read_text(DECISION_LOG)
-    decisions = [line.rstrip() for line in log.split("\n") if line.startswith("### ")]
+    now = boxed_items(todo)
+    moved = [found for ticked, found in boxed_items(judge.read_text(TODO_DONE), now=False) if ticked]
     head = git("rev-parse", "--short", "HEAD") or ""
-    return State(head, open_items(todo), judge.read_marked_entries(todo), decisions)
+    return State(
+        head,
+        [found for ticked, found in now if not ticked],
+        [found for ticked, found in now if ticked],
+        moved,
+        judge.read_marked_entries(todo),
+        decision_headings(judge.read_text(DECISION_LOG)),
+    )
 
 
 def new_entries(before: State, after: State) -> list[str]:
@@ -433,12 +496,44 @@ def new_entries(before: State, after: State) -> list[str]:
     return [entry for entry in after.entries if not any(unmarked(entry).startswith(start) for start in old)]
 
 
-def changes(before: State, after: State) -> list[str]:
-    """What a session changed, for the summary: its items, decisions and new entries, each in full."""
-    heads = {item.head for item in before.items}, {item.head for item in after.items}
-    lines = [f"Closed item: {item.text}" for item in before.items if item.head not in heads[1]]
-    lines += [f"New item: {item.text}" for item in after.items if item.head not in heads[0]]
-    lines += [f"New decision: {line[4:]}" for line in after.decisions if line not in before.decisions]
+def keys(items: list[Item]) -> Counter:
+    return Counter(found.key for found in items)
+
+
+def last(items: list[Item], counts: Counter) -> list[Item]:
+    """The last items of each key, as many as `counts` holds for it, in their order."""
+    left, found = Counter(counts), []
+    for one in reversed(items):
+        if left[one.key] > 0:
+            left[one.key] -= 1
+            found.append(one)
+    return found[::-1]
+
+
+def done_lines(result: dict | None) -> list[str]:
+    """The `Done:` lines of a session's final reply, without their marks; a line with no text after `Done:` is none."""
+    found = (DONE_LINE.match(line) for line in reply_lines(result or {}))
+    return [f"Done: {line.group(1).strip()}" for line in found if line and line.group(1).strip()]
+
+
+def changes(before: State, after: State, result: dict | None = None) -> list[str]:
+    """What a session changed, for the summary: its items by title, matched by key and counted, a closed item's
+    `Done:` lines, its new decisions and its new entries in full."""
+    opened, still = keys(before.items), keys(after.items)  # the open items before and after the session
+    # A key that reached TODO_DONE.md, unless an item ticked before the session moved there.
+    moves = keys(after.moved) - keys(before.moved) - (keys(before.ticked) - keys(after.ticked))
+    ticks = (keys(after.ticked) - keys(before.ticked)) & opened  # ticked during the session, open before it
+    closed = last(after.moved, moves) + last(after.ticked, ticks)
+    lines = [f"Closed item: {one.title}" for one in closed]
+    lines += done_lines(result) if closed else []  # under one closed item, or as a group after several
+    lines += [f"New item: {one.title}" for one in last(after.items, still - opened)]
+    for key in dict.fromkeys(one.key for one in after.items if opened[one.key]):
+        edited = Counter(one.text for one in after.items if one.key == key)
+        edited -= Counter(one.text for one in before.items if one.key == key)
+        if sum(edited.values()) > max(0, still[key] - opened[key]):  # more new texts than new items of the key
+            lines.append(next(f"Changed item: {one.title}" for one in after.items if one.text in edited))
+    lines += [f"Removed item: {one.title}" for one in last(before.items, opened - still - moves - ticks)]
+    lines += [f"New decision: {text}" for number, text in after.decisions.items() if number not in before.decisions]
     return lines + [f"New entry: {entry}" for entry in new_entries(before, after)]
 
 
@@ -712,7 +807,7 @@ class Run:
         return f"{design} Entry: {first_words(unmarked(entry), [unmarked(other) for other in entries])}"
 
     def announce(self, number: int, step: str, entry: str, before: State) -> None:
-        """The session's start line, then its work in full."""
+        """The session's start line, then the work of a triage or design in full."""
         minutes = MINUTES[step]
         limit = f"up to {plural(minutes, 'minute')}" if minutes else "no time limit"
         new = fresh(before.entries)[:TRIAGE_ENTRIES]
@@ -723,14 +818,12 @@ class Run:
             "phase": "phase session",
         }[step]
         self.say(f"Session {number} started: {words}. Effort {self.efforts[step]}, {limit}.")
-        if step == "build":
-            self.say(f"First in line: {next(item.text for item in before.items if item.text not in self.blocked)}")
-        elif step == "triage":
+        if step == "triage":
             for count, text in enumerate(new, 1):
                 self.say(f"Entry {count}: {text}")
         elif step == "design":
             self.say(f"Entry: {entry}")
-        else:
+        elif step == "phase":
             self.say("It designs the next phase of PLAN.md.")
 
     def finish(
@@ -753,7 +846,7 @@ class Run:
         line = sentence(f"Session {number} finished after {duration(seconds)}{cut_words(cuts)}: {outcome}")
         line += self.plan_part()
         self.say(line)
-        self.done.append((line, changes(before, read_state())))
+        self.done.append((line, changes(before, read_state(), result)))
 
     def interrupted(self, number: int, step: str, seconds: float, before: State, cuts: int) -> None:
         """Print the end sentence of a session that Ctrl+C stopped, in a part or in the wait of a cut."""
@@ -978,15 +1071,13 @@ class Run:
                 return 0, f"it started {plural(self.limit, 'session')}, the most you allowed"
 
     def next_step(self) -> str:
-        """The step that the run would take now, as a sentence, with its work in full."""
+        """The step that the run would take now, as a sentence, with the entry of a design in full."""
         todo = judge.read_text("TODO.md")
         step, entry = choose_step(todo, self.skipped, draft_files(), self.blocked)
         if step == "end":
             return f"Nothing is left for a next step: {entry}."
         if step == "build":
-            items = open_items(todo)
-            first = next(item.text for item in items if item.text not in self.blocked)
-            step = f"a build of {plural(len(items), 'open item')}. First in line: {first}"
+            step = f"a build of {plural(len(open_items(todo)), 'open item')}"
         elif step == "triage":
             new = len(fresh(judge.read_marked_entries(todo)))
             step = f"a triage of {plural(new, 'new queue entry', 'new queue entries')}"
@@ -1077,7 +1168,10 @@ class Run:
         for line, changed in self.done:
             self.say(line)
             for change in changed:
-                self.say(f"- {change}", hang="  ")
+                if change.startswith("Done: "):
+                    self.say(change, indent="  ", hang="  ")
+                else:
+                    self.say(f"- {change}", hang="  ")
         last = git("rev-parse", "--short", "HEAD") or ""
         if last and last != self.first:
             self.say(f"Its commits: git log {self.first}..{last}" if self.first else f"Its commits: git log {last}")

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-10-27 — The report names items by their title
+
+`skills/brainstorming/auto_loop.py` (D133, D134). The run-end summary no longer prints
+`## Now` items in full. Each item shows as its title: the bold text at its start with
+its decision numbers, or else its first sentence. Items are matched by that key and
+counted: closed (it reached `TODO_DONE.md`, or was ticked during the session), new,
+changed or removed. Under a closed item stands the `Done:` line of the build's final
+reply. Decisions are matched by ID at any heading level, so `####` headings show too.
+`First in line` is gone from a build's start and from the next-step line.
+`skills/autonomous-development/SKILL.md` asks every build for the `Done:` line; the file
+keeps its CRLF line endings. `docs/auto-loop-manual.md` describes the new lines.
+`test_auto_loop.py`: 25 tests pass, the new `test_22` holds the twelve tests of
+`docs/epics/short-report.md`.
+
 ## 2026-10-27 — The live check of the review effort; the manual names `--r-effort`
 
 The live check passed (D131, D132): one run of `auto_loop.py 1 --review 0.01 --b-effort

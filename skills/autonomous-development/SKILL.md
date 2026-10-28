@@ -67,7 +67,7 @@ Stop when the outcome is complete; a decision is required; the environment can't
 
 On repeated failure, stop changing code blindly: inspect the evidence and decide whether the cause is local or architectural. Fix a clear cause; never redesign the architecture on a guess. A deadlock (global `CLAUDE.md`, Decisions) goes to me with the observed failure, the assumption behind it, a concrete example and the decision required.
 
-Report in plain language (global `CLAUDE.md`): what now works differently, what it cost, what's left, and each commit by its short hash. Keep the evidence to what backs those claims; the rest stays in the files unless I ask. Always state whether `TODO.md ## Discovered` is empty — a goal evaluator reads only what you surface in the transcript, never the files.
+Report in plain language (global `CLAUDE.md`): what now works differently, what it cost, what's left, and each commit by its short hash. When you closed an item, start the report with one plain line per closed item, not a bullet: `Done: <what now works differently, in plain words>`, at most 25 words. Keep the evidence to what backs those claims; the rest stays in the files unless I ask. Always state whether `TODO.md ## Discovered` is empty — a goal evaluator reads only what you surface in the transcript, never the files.
 
 Every stop that waits on the user ends with the `AWAITING USER DECISION` line (global `CLAUDE.md`). Put the question or the choice last, directly above that line; a hand-over ends as Decisions says.
 

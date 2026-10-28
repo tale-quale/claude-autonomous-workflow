@@ -1,5 +1,5 @@
 """Tests for auto_loop.py: the design's "Checks", part 3, and "Testing" of auto-loop-unattended.md,
-limit-resume.md and review-effort.md. No network.
+limit-resume.md, review-effort.md and short-report.md. No network.
 
 The sessions are a stand-in for `claude`; only the tests of start_session start a process, a small Python one.
 
@@ -66,6 +66,10 @@ ends with the literal line AWAITING USER DECISION.
 ITEM = "- [ ] [phase 1] The README names the right command — D1.\n  1. In `README.md`, `pyhton` becomes `python`."
 ITEM_2 = "- [ ] [phase 2] A test checks the greeting — D2."
 ITEM_70 = "- [ ] [phase 8] The 18 candidates enter the seed vocabulary — D70."
+# The titles of the items above in the summary: the first sentence, which may run into the steps of an item.
+TITLE = "[phase 1] The README names the right command - D1. 1."
+TITLE_2 = "[phase 2] A test checks the greeting - D2."
+TITLE_70 = "[phase 8] The 18 candidates enter the seed vocabulary - D70."
 NEW = "- [phase 2] The folder has no tests, so nothing checks what `main.py` prints for a name."
 MAIN = (
     "- [phase 1] [owner] `main.py` holds the greeting text, the reading of the arguments and the printing"
@@ -263,11 +267,17 @@ class LoopTest(unittest.TestCase):
         self.items, self.entries = list(items), list(entries)
         (self.root / "TODO.md").write_bytes(todo(items, entries).encode("utf-8"))
 
-    def then(self, result="Done.", items=None, entries=None, commit=(), decision=None, minutes=5, jev=(), **more):
-        """A session that leaves these items and entries in TODO.md, commits, asks Jev and replies."""
+    def then(
+        self, result="Done.", items=None, entries=None, commit=(), decision=None, minutes=5, jev=(), moved=(), **more
+    ):
+        """A session that leaves these items and entries in TODO.md, moves items to TODO_DONE.md, commits, asks Jev
+        and replies."""
 
         def session():
             self.write(self.items if items is None else items, self.entries if entries is None else entries)
+            if moved:  # what move_done.py appends: each ticked item under the heading of its section
+                with open(auto_loop.TODO_DONE, "ab") as done:
+                    done.write("".join(f"\n## Now\n\n{one.replace('- [ ]', '- [x]', 1)}\n" for one in moved).encode("utf-8"))
             if decision:
                 with open(auto_loop.DECISION_LOG, "ab") as log:
                     log.write(f"\n### {decision}\n\n**Short:** Decided by the model.\n".encode("utf-8"))
@@ -334,7 +344,7 @@ class LoopTest(unittest.TestCase):
         return self.run_loop(
             "5",
             sessions=[
-                self.then(items=[], commit="The README names the right command (D1)"),
+                self.then(items=[], moved=[ITEM], commit="The README names the right command (D1)"),
                 draft,
                 self.then(
                     f"AUTO DESIGN draft docs/epics/tags.md: an earlier line\nThe review passed.\n{decided}\n",
@@ -351,8 +361,10 @@ class LoopTest(unittest.TestCase):
                     },
                 ),
                 self.then(
+                    "Done: the seed vocabulary holds the 18 candidates.\n\nThe tests pass.",
                     items=[],
                     entries=[LATER, SWEEP_DRAFT, NEW],
+                    moved=[ITEM_70],
                     commit=["The seed vocabulary holds the 18 candidates (D70)", "TODO: the item is closed"],
                 ),
                 self.then(entries=[LATER, SWEEP_DRAFT], commit="Triage: one entry dropped", usage={"output_tokens": 1000}),
@@ -538,7 +550,7 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(len(self.claude.calls), 2)
         self.assertEqual(self.said[0], f"{START} It starts at most 2 sessions.")
         self.assertEqual(
-            self.said[9:12],
+            self.said[7:10],
             [
                 "Run stopped: it started 2 sessions, the most you allowed.",
                 f"The next step would be the design of this entry: {shown(MAIN)}",
@@ -550,10 +562,10 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop("1", sessions=[self.then(items=[ITEM_2])])
             self.assertEqual(code, 0)
             self.assertEqual(
-                self.said[6:8],
+                self.said[5:7],
                 [
                     "Run stopped: it started 1 session, the most you allowed.",
-                    f"The next step would be a build of 1 open item. First in line: {shown(ITEM_2)}",
+                    "The next step would be a build of 1 open item.",
                 ],
             )
         with self.subTest("without a number there is no cap"):
@@ -570,7 +582,7 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop("1", sessions=[self.then(items=[])])
             self.assertEqual(code, 0)
             self.assertEqual(
-                self.said[6:8],
+                self.said[5:7],
                 [
                     "Run stopped: it started 1 session, the most you allowed.",
                     "Nothing is left for a next step: only entries that wait for you are left.",
@@ -580,8 +592,8 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM], [DRAFT])
             code, _, _ = self.run_loop("2", sessions=[self.then(items=[])])
             self.assertEqual(code, 0)
-            self.assertEqual(self.said[6], "Run stopped: only entries that wait for you are left.")
-            self.assertTrue(self.said[7].startswith("Total: "))
+            self.assertEqual(self.said[5], "Run stopped: only entries that wait for you are left.")
+            self.assertTrue(self.said[6].startswith("Total: "))
 
     def test_05_failed_session_stops_the_run_with_exit_code_1(self):
         def raises(error, minutes=0):
@@ -613,7 +625,7 @@ class LoopTest(unittest.TestCase):
                 code, _, _ = self.run_loop(sessions=[session])
                 self.assertEqual(code, 1)
                 self.assertEqual(
-                    self.said[5:8],
+                    self.said[4:7],
                     [
                         f"Session 1 finished after less than a minute: {line}{PLAN}",
                         "Run stopped: session 1 failed.",
@@ -632,7 +644,7 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop("--until", "5h", sessions=[stream(said, is_error=True, events=[cut, cut])])
             self.assertEqual(code, 1)
             self.assertEqual(
-                self.said[5:8],
+                self.said[4:7],
                 [
                     "Warning: the 5-hour limit is reached.",
                     f"Session 1 finished after less than a minute: it failed with an error: {said}"
@@ -660,7 +672,7 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM], [MAIN])
             code, _, _ = self.run_loop("1", sessions=[stream("No.", is_error=True)])
             self.assertEqual(code, 1)
-            self.assertEqual(self.said[6], "Run stopped: session 1 failed.")
+            self.assertEqual(self.said[5], "Run stopped: session 1 failed.")
             self.assertFalse(any(line.startswith("The next step") for line in self.said))
 
     def test_06_uncommitted_changes_or_a_new_untracked_file_stop_the_run(self):
@@ -684,7 +696,7 @@ class LoopTest(unittest.TestCase):
                 code, _, _ = self.run_loop(sessions=[leaves(*after)])
                 self.assertEqual(code, 1)
                 self.assertEqual(
-                    self.said[5:7],
+                    self.said[4:6],
                     [f"Session 1 finished after 5 minutes: {line}{PLAN}", "Run stopped: session 1 failed."],
                 )
                 self.assertEqual(len(self.claude.calls), 1)
@@ -694,7 +706,7 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop("1", sessions=[leaves("?? old.txt")])
             self.assertEqual(code, 0)
             self.assertEqual(
-                self.said[5:7],
+                self.said[4:6],
                 [
                     "Session 1 finished after 5 minutes: 2 items closed." + PLAN,
                     "Run stopped: it started 1 session, the most you allowed.",
@@ -731,7 +743,6 @@ class LoopTest(unittest.TestCase):
         ends = [line for line in self.said if " finished after " in line][:6]
         self.assertEqual(ends[0], "Session 1 finished after 5 minutes: it waits for you." + PLAN)
         self.assertEqual(ends[4], "Session 5 finished after 5 minutes: 1 item closed." + PLAN)
-        self.assertIn(f"First in line: {shown(waited)}", self.said)
         self.assertIn("Run stopped: a phase session ran.", self.said)
         waits = self.said.index("Waits for you:")
         self.assertEqual(self.said[waits + 1 : waits + 8], ["- Build in session 1 waits for you. Its reply:", *REPLY])
@@ -751,7 +762,7 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM])
             code, _, _ = self.run_loop(sessions=[self.then(WAITS)])
             self.assertEqual(code, 0)
-            self.assertEqual(self.said[6], "Run stopped: only work that waits for you is left.")
+            self.assertEqual(self.said[5], "Run stopped: only work that waits for you is left.")
         for name, items in {"a new item": [ITEM, ITEM_2], "a changed item": [ITEM + " The long text is right (D2)."]}.items():
             with self.subTest(f"{name} clears the blocked items"):
                 self.write([ITEM], [MAIN])
@@ -768,14 +779,14 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM])
             code, _, _ = self.run_loop(sessions=[self.then(WAITS + "PROGRESS: Measured both options\n")])
             self.assertEqual(code, 0)
-            self.assertEqual(self.said[5], "Session 1 finished after 5 minutes: it waits for you." + PLAN)
+            self.assertEqual(self.said[4], "Session 1 finished after 5 minutes: it waits for you." + PLAN)
             waits = self.said.index("Waits for you:")
             self.assertEqual(self.said[waits + 1 : waits + 9], ["- Build in session 1 waits for you. Its reply:", *REPLY, "What the run did:"])
         with self.subTest("the line inside the reply is no stop"):
             self.write([ITEM], [MAIN])
             said = "The line AWAITING USER DECISION ends a reply that waits.\nAWAITING USER DECISION\nDone."
             code, _, _ = self.run_loop("1", sessions=[self.then(said, items=[])])
-            self.assertEqual(self.said[5], "Session 1 finished after 5 minutes: 1 item closed." + PLAN)
+            self.assertEqual(self.said[4], "Session 1 finished after 5 minutes: 1 item closed." + PLAN)
             self.assertIn("Nothing waits for you.", self.said)
 
     def test_08_no_progress(self):
@@ -783,7 +794,7 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop(sessions=[self.then()])
             self.assertEqual(code, 1)
             self.assertEqual(
-                self.said[5:7], ["Session 1 finished after 5 minutes: no item closed." + PLAN, "Run stopped: no progress."]
+                self.said[4:6], ["Session 1 finished after 5 minutes: no item closed." + PLAN, "Run stopped: no progress."]
             )
         with self.subTest("a triage that handles no entry stops the run at once"):
             self.write([], [NEW, MAIN])
@@ -1002,7 +1013,6 @@ class LoopTest(unittest.TestCase):
                 EFFORTS,
                 PLAN_NOW,
                 "Session 1 started: build of 1 open item. Effort medium, no time limit.",
-                f"First in line: {shown(ITEM)}",
                 "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
                 "Session 2 started: design of one queue entry. Effort high, up to 90 minutes.",
                 f"Entry: {shown(SWEEP)}",
@@ -1011,7 +1021,6 @@ class LoopTest(unittest.TestCase):
                 f"Entry: {shown(TAGS)}",
                 f"Session 3 finished after 5 minutes: {decided}{PLAN}",
                 "Session 4 started: build of 1 open item. Effort medium, no time limit.",
-                f"First in line: {shown(ITEM_70)}",
                 "Session 4 finished after 5 minutes: 1 item closed." + PLAN,
                 "Session 5 started: triage of 1 new queue entry. Effort high, up to 30 minutes.",
                 f"Entry 1: {shown(NEW)}",
@@ -1030,7 +1039,7 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(ends, ["10:52", "10:57", "11:02", "11:07", "11:12"])
             self.assertTrue(all(TIME.match(line) or line.startswith(MORE) for line in lines))
         with self.subTest("a long sentence wraps at 100 characters"):
-            first = lines.index(next(line for line in lines if "First in line:" in line))
+            first = lines.index(next(line for line in lines if "Entry: [phase 5]" in line))
             self.assertTrue(lines[first + 1].startswith(MORE), lines[first : first + 2])
             self.assertTrue(all(len(line) <= 100 for line in lines if " " in line[len(MORE) :]), out)
         Path("docs/epics/sweep-counts.md").unlink()  # the draft file of the run above would end every later run
@@ -1063,7 +1072,7 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop(sessions=[self.then(items=[ITEM_2]), interrupted])
             self.assertEqual(code, 1)
             self.assertEqual(
-                self.said[8:11],
+                self.said[6:9],
                 [
                     "Session 2 stopped by Ctrl+C after 2 minutes." + PLAN,
                     "Run stopped: you pressed Ctrl+C.",
@@ -1086,13 +1095,14 @@ class LoopTest(unittest.TestCase):
             [
                 "What the run did:",
                 "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
-                f"- Closed item: {shown(ITEM)}",
+                f"- Closed item: {TITLE}",
                 "Session 2 finished after 5 minutes: draft docs/epics/sweep-counts.md: wait lost 0.81." + PLAN,
                 f"Session 3 finished after 5 minutes: {decided}{PLAN}",
-                f"- New item: {shown(ITEM_70)}",
+                f"- New item: {TITLE_70}",
                 "- New decision: D70 - The 18 candidates enter the seed vocabulary",
                 "Session 4 finished after 5 minutes: 1 item closed." + PLAN,
-                f"- Closed item: {shown(ITEM_70)}",
+                f"- Closed item: {TITLE_70}",
+                "  Done: the seed vocabulary holds the 18 candidates.",
                 f"- New entry: {shown(NEW)}",
                 "Session 5 finished after 5 minutes: 1 entry handled." + PLAN,
                 "Its commits: git log 56fc961..0000006",
@@ -1108,7 +1118,12 @@ class LoopTest(unittest.TestCase):
             self.run_loop("1", sessions=[self.then(items=[ITEM + " It waits for the entry below.", ITEM_2])])
             done = self.said[self.said.index("What the run did:") + 1 :]
             self.assertEqual(
-                done[:2], ["Session 1 finished after 5 minutes: no item closed." + PLAN, "No commit in this run."]
+                done[:3],
+                [
+                    "Session 1 finished after 5 minutes: no item closed." + PLAN,
+                    f"- Changed item: {TITLE}",
+                    "No commit in this run.",
+                ],
             )
             self.report_file.unlink()
         with self.subTest("no commit in the run"):
@@ -1117,7 +1132,7 @@ class LoopTest(unittest.TestCase):
             code, out, _ = self.run_loop(sessions=[self.then()])
             self.assertEqual(code, 1)
             self.assertEqual(
-                self.said[8:],
+                self.said[7:],
                 [
                     "Nothing waits for you.",
                     "What the run did:",
@@ -1215,10 +1230,9 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(seen, ["Generated 10 new images for World 1"])
         self.assertEqual(
-            self.said[3:8],
+            self.said[3:7],
             [
                 "Session 1 started: build of 1 open item. Effort medium, no time limit.",
-                f"First in line: {shown(ITEM)}",
                 "Generated 10 new images for World 1",
                 "Wrote the store epic",
                 "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
@@ -1292,7 +1306,7 @@ class LoopTest(unittest.TestCase):
                     code, _, _ = self.run_loop("1", sessions=[self.then(items=[])], probe=failing)
                     self.assertEqual(code, 0)
                     self.assertEqual(self.said[2], "Plan used now: unknown. The start probe found no plan numbers.")
-                    self.assertEqual(self.said[5], "Session 1 finished after 5 minutes: 1 item closed.")
+                    self.assertEqual(self.said[4], "Session 1 finished after 5 minutes: 1 item closed.")
             with self.subTest("a probe over its time limit"):
                 self.write([ITEM])
 
@@ -1304,7 +1318,7 @@ class LoopTest(unittest.TestCase):
             with self.subTest("a session brings the numbers later"):
                 self.write([ITEM, ITEM_2])
                 code, _, _ = self.run_loop("2", sessions=[self.then(items=[ITEM_2], events=[limits(0.2, 0.4)]), self.then(items=[])], probe=probe())
-                self.assertEqual(self.said[5], "Session 1 finished after 5 minutes: 1 item closed. Plan used: 5-hour 20%, week 40%.")
+                self.assertEqual(self.said[4], "Session 1 finished after 5 minutes: 1 item closed. Plan used: 5-hour 20%, week 40%.")
         with self.subTest("a third window counts like the weekly one, before session 1"):
             self.write([ITEM])
             code, _, _ = self.run_loop(probe=probe(limits(seven_day_opus=1.0)))
@@ -1396,8 +1410,8 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM])
             near = limits(week=0.76, week_status="allowed_warning")
             code, _, _ = self.run_loop("1", sessions=[build(near, near)])
-            self.assertEqual(self.said[5], "Warning: the weekly limit is 76% used and close to its end.")
-            self.assertEqual(self.said[6], "Session 1 finished after 5 minutes: 1 item closed. Plan used: 5-hour 10%, week 76%.")
+            self.assertEqual(self.said[4], "Warning: the weekly limit is 76% used and close to its end.")
+            self.assertEqual(self.said[5], "Session 1 finished after 5 minutes: 1 item closed. Plan used: 5-hour 10%, week 76%.")
         with self.subTest("Ctrl+C during the wait stops the run"):
             self.write([ITEM])
 
@@ -1455,7 +1469,7 @@ class LoopTest(unittest.TestCase):
             code, out, _ = self.run_loop("1", sessions=[cut(), self.then(items=[])])
             self.assertEqual(code, 0)
             self.assertEqual(
-                self.said[5:10],
+                self.said[4:9],
                 [
                     "Warning: the 5-hour limit is reached.",
                     "Session 1 was cut by the 5-hour limit. The run waits for its reset at 12:07. To go on by hand:"
@@ -1470,7 +1484,7 @@ class LoopTest(unittest.TestCase):
             (first, env, minutes), (second, env_2, minutes_2) = self.claude.calls
             self.assertEqual(second, first + ["--resume", "s1"])  # the same prompt, effort and options
             self.assertEqual((first[2], env_2, minutes, minutes_2), (GOAL, env, None, None))
-            self.assertIn("Total: 1 session in 1 hour 26 minutes. Tokens: 142,000 units", self.said[11])
+            self.assertIn("Total: 1 session in 1 hour 26 minutes. Tokens: 142,000 units", self.said[10])
             self.assertEqual(self.said.count("What the run did:"), 1)
         for step, items, entries, after, limit in (
             ("triage", [], [NEW], dict(entries=[NEW.replace("[phase 2]", "[phase 2] [owner]")]), 30),
@@ -1861,6 +1875,114 @@ class LoopTest(unittest.TestCase):
                 self.assertEqual((code, len(self.claude.calls)), (0, 1))
                 self.assertIn(f"Session 1 finished after 5 minutes: {outcome}.{PLAN}", self.said)
                 self.assertFalse(any("starts its review" in line for line in self.said), self.said)
+
+    def test_22_the_summary_names_items_by_their_title(self):
+        """short-report.md, "Testing"."""
+        privacy = "- [ ] **[phase 5] Privacy options in the ad and statistics services.** (D140, D137) Build the form."
+        title = "[phase 5] Privacy options in the ad and statistics services."
+        closed = f"- Closed item: {TITLE_2}"
+        done = "  Done: the test checks the greeting."
+
+        def summary(*sessions):
+            """The lines under the end sentence of session 1 in the summary."""
+            self.run_loop(str(len(sessions)), sessions=list(sessions))
+            lines = self.said[self.said.index("What the run did:") + 2 :]
+            return lines[: next(i for i, line in enumerate(lines) if line.startswith(("Session 2 ", "Its commits", "No commit")))]
+
+        def ticked(item):
+            return item.replace("- [ ]", "- [x]", 1)
+
+        with self.subTest("1. an item moved to TODO_DONE.md, and a reply with a Done line"):
+            self.write([ITEM_2])
+            said = "I wrote the test.\nDone: the test checks the greeting.\nThe tests pass."
+            self.assertEqual(summary(self.then(said, items=[], moved=[ITEM_2])), [closed, done])
+        for line in ("**Done:** the test", "**Done**: the test", "- **Done:** the test", "* Done:  the test"):
+            with self.subTest("2. the bold and bullet forms give the same line; a bare one gives none", line=line):
+                self.write([ITEM_2])
+                said = f"{line} checks the greeting.\n**Done:**\nThe tests pass."
+                self.assertEqual(summary(self.then(said, items=[], moved=[ITEM_2])), [closed, done])
+        with self.subTest("3. no Done line: the title only"):
+            self.write([ITEM_2])
+            self.assertEqual(summary(self.then("The tests pass.", items=[], moved=[ITEM_2])), [closed])
+        with self.subTest("3. no final reply: the title only"):
+            self.write([ITEM_2])
+
+            def interrupted():
+                self.then(items=[], moved=[ITEM_2])()
+                raise KeyboardInterrupt
+
+            self.assertEqual(summary(interrupted), [closed])
+        with self.subTest("4. two closed items and two Done lines: both items, then both lines"):
+            self.write([ITEM, ITEM_2])
+            said = "Done: the README names python.\nDone: the test checks the greeting."
+            self.assertEqual(
+                summary(self.then(said, items=[], moved=[ITEM, ITEM_2])),
+                [f"- Closed item: {TITLE}", closed, "  Done: the README names python.", done],
+            )
+        with self.subTest("5. a new decision number in the group: the same key, a changed item, no Done line"):
+            self.write([privacy])
+            again = privacy.replace("(D140, D137)", "(D140, D137, D138)")
+            self.assertEqual(
+                summary(self.then("Done: the item names D138.", items=[again])),
+                [f"- Changed item: {title} (D140, D137, D138)"],
+            )
+        with self.subTest("6. a changed key: a removed item and a new one"):
+            self.write([privacy])
+            renamed = privacy.replace("Privacy options", "Privacy choices")
+            self.assertEqual(
+                summary(self.then(items=[renamed])),
+                [
+                    "- New item: [phase 5] Privacy choices in the ad and statistics services. (D140, D137)",
+                    f"- Removed item: {title} (D140, D137)",
+                ],
+            )
+        with self.subTest("7. an older item of TODO_DONE.md with the same key: still a closed item"):
+            Path(auto_loop.TODO_DONE).write_bytes(f"# TODO_DONE\n\n## Now\n\n{ticked(ITEM_2)}\n".encode("utf-8"))
+            self.write([ITEM_2])
+            self.assertEqual(summary(self.then(items=[], moved=[ITEM_2])), [closed])
+        with self.subTest("8. an item ticked during the session but not moved: a closed item"):
+            self.write([ITEM_2])
+            self.assertEqual(summary(self.then(items=[ticked(ITEM_2)])), [closed])
+        with self.subTest("8. an item ticked before the session: no line, while it stays or when it moves"):
+            for items, moved in (([ticked(ITEM_2)], [ITEM]), ([], [ITEM_2, ITEM])):
+                self.write([ticked(ITEM_2), ITEM])
+                self.assertEqual(summary(self.then(items=items, moved=moved)), [f"- Closed item: {TITLE}"])
+        with self.subTest("9. a #### decision heading is a new decision; a changed heading with the same ID is none"):
+            self.write([ITEM_2])
+
+            def decide():
+                log = Path(auto_loop.DECISION_LOG)
+                text = log.read_bytes().decode("utf-8").replace("D1 — The command", "D1 — The command line")
+                log.write_bytes(f"{text}\n#### D71 — The greeting moves\n".encode("utf-8"))
+                return self.then(items=[], moved=[ITEM_2])()
+
+            self.assertEqual(summary(decide), [closed, "- New decision: D71 - The greeting moves"])
+        with self.subTest("10. the key: bold at the start, else the first sentence, cut at 120 characters"):
+            keys = {
+                "- [ ] **[phase 1]** Old items move. More.": "[phase 1] Old items move.",
+                "- [ ] Fix the v2.1 layout, e.g. the grid. Then more.": "Fix the v2.1 layout, e.g. the grid.",
+                "- [ ] " + "x" * 130: "x" * 120 + "...",
+                "- [ ] [phase 2] A **bold** word later. More.": "[phase 2] A bold word later.",
+                privacy: title,
+            }
+            self.assertEqual({given: auto_loop.open_items(todo([given]))[0].key for given in keys}, keys)
+            self.assertEqual(auto_loop.open_items(todo([privacy]))[0].title, f"{title} (D140, D137)")
+        with self.subTest("11. two open items with the same key, one closed: one closed item, no removed one"):
+            twin = ITEM_2 + " The second one."
+            self.write([ITEM_2, twin])
+            self.assertEqual(summary(self.then(items=[twin], moved=[ITEM_2])), [closed])
+        with self.subTest("12. no First in line at a build's start or in the next-step line"):
+            self.write([ITEM, ITEM_2])
+            self.run_loop("1", sessions=[self.then(items=[ITEM_2], moved=[ITEM])])
+            self.assertEqual(
+                self.said[3:5],
+                [
+                    "Session 1 started: build of 2 open items. Effort medium, no time limit.",
+                    "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
+                ],
+            )
+            self.assertIn("The next step would be a build of 1 open item.", self.said)
+            self.assertFalse(any("First in line" in line for line in self.said), self.said)
 
 
 class StartSessionTest(unittest.TestCase):
