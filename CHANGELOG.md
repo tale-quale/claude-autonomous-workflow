@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-10-27 — The review of a design session runs at its own effort
+
+`skills/brainstorming/auto_loop.py` (D131, D132). `--r-effort LEVEL`, default `xhigh`,
+sets the effort of the review in design and phase sessions. When it differs from
+`--b-effort`, the prompt says `Review effort: <level>.`; the session writes its epic file
+and ends its turn with `AUTO DESIGN review <epic file>`, and the script resumes it with
+`--effort <r-effort>` and the prompt `review it`. The run-start line names three efforts;
+a switch line marks the review; a helper start before the pause prints a warning. A
+second pause, or a pause with no session id, fails the session. A cut resumes at the
+effort of its part; the time limit and the units count both parts.
+`skills/brainstorming/auto-design.md`, step 4, and its copy in `docs/epics/auto-loop.md`
+hold the pause rule. The pre-check passed: the session log shows the new effort of the
+resumed part (`docs/epics/review-effort.md`, "Testing"). `test_auto_loop.py`: 24 tests
+pass. The live check and the manual are the next item.
+
 ## 2026-10-27 — The default week line is 100
 
 `skills/brainstorming/auto_loop.py` (D130). With no `--week-line`, a run may use the
