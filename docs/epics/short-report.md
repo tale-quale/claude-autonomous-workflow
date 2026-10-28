@@ -1,6 +1,7 @@
 # The report names items by their title
 
-Decisions: D133 (it replaces D112 for item lines), D134 (the review). Phase 7.
+Decisions: D133 (it replaces D112 for item lines), D134 (the review), D135 (live item
+lines). Phase 7.
 Confirmed by the owner, 2026-10-27.
 
 ## Why
@@ -104,7 +105,8 @@ renamed item shows as removed and new."
   entry:` lines (D112).
 - `Waits for you:` keeps each waiting build's full reply.
 - The live session end line keeps its outcome (`1 item closed`). The item lines show
-  only in the run-end summary, as before.
+  only in the run-end summary, as before. Superseded by D135: they also print live,
+  under each session's end line ("Live item lines" below).
 - The count of closed items in the end line, the verdicts that use it, and the step
   choice with its blocked items.
 
@@ -173,3 +175,41 @@ A Skeptic review, 2026-10-27: REVISE, ten objections; see D134. It made the key
 exact (rule 1), added counts, the ticked rule and `Changed item` (rule 2), the `Done:`
 forms and the group of several closes (rule 3), matching decisions by ID (rule 4), and
 tests 2, 4, 5, 8–11.
+
+## Live item lines (D135)
+
+Confirmed by the owner, 2026-10-28.
+
+**Why.** Since D133 a build's start names no item, and the item lines show only at the
+run end. The owner watching a run saw no task info at all, e.g. `Session 2 finished
+after 1 minute: 1 item closed.` with no title.
+
+**What changes.** Right after a session's end line, the loop prints that session's
+item lines: the same lines, in the same order and look, as under that session in "What
+the run did". So: `- Closed item: <title>`, its `Done:` line indented, `- New item`,
+`- Changed item`, `- Removed item`, `- New decision`, `- New entry`. This holds for
+every session end, Ctrl+C included. A session that changed nothing prints no extra
+line. The run-end list "What the run did" stays as it is, so the report holds these
+lines twice (owner's choice, option A).
+
+**Order.** Every session end goes through `Run.finish` or `Run.interrupted`, so the
+item lines come right after the end line and before any later line, such as the wait
+for a 5-hour reset.
+
+**Cost.** No model tokens: the script already computes the lines at the session end.
+The report grows by the repeated lines, an estimated 100–150 lines for a run of 50
+sessions.
+
+**Rejected.** Live lines only, without the run-end list (a shorter report, but after a
+run nobody watched, the owner would scroll the whole log to see what each session did).
+Item info at a session's start (the script cannot know which item a build takes; D133).
+
+**Testing.** Unit tests in `skills/brainstorming/test_auto_loop.py`, with the stand-in
+for `claude`:
+
+1. A build that closes one item with a `Done:` line: the console shows the end line,
+   then `- Closed item: <title>` and the indented `Done:` line, before the next
+   session's start line; the run-end list still shows them.
+2. A session that changed nothing: no line between its end line and the next line.
+3. A session stopped by Ctrl+C that closed an item: its item line follows the
+   `stopped by Ctrl+C` line.

@@ -1390,7 +1390,8 @@ goes. Rejected: the title only (no cost, but vague titles; D112 called cut texts
 informative at all"); a purpose line written into each item by brainstorming (an
 estimated 2,500 units per build, since every build reads all open items; three skill
 files; old items have none). Cost, accepted by the owner: an estimated 300–350 units
-per build, 0.05% of a run like the one of 2026-10-26.
+per build, 0.05% of a run like the one of 2026-10-26. Superseded by D135, in part: the
+item lines also print live, under each session's end line.
 
 ### D134 — The review of the short report: REVISE, ten objections
 
@@ -1408,3 +1409,23 @@ listed as an edge case); a word other than "Removed" (6; it is true and simple);
 of M without waiting items (10; "M open items" is true). The Constraint Guardian's check:
 the build skill file keeps its CRLF line endings. The User Advocate's: the live end line
 still names no item; kept, as the owner confirmed.
+
+## 2026-10-28 — The item lines print live
+
+Epic: [short-report](short-report.md), "Live item lines (D135)"
+
+Understanding: the owner watching a run sees no task info since D133 removed "First in
+line"; the item lines exist only at the run end. Goal: see what a session did the
+moment it ends, at no token cost. Not a goal: item info at a session's start.
+Assumptions: the live lines look like the run-end lines; they go to the report file
+like every console line; a small fix, so no new epic file and no `PLAN.md` line.
+
+### D135 — Each session's item lines also print live, under its end line
+
+**Short:** Right after a session's end line (Ctrl+C included), the loop prints the
+session's item lines: closed, new, changed and removed items by title, a closed item's
+`Done:` line, new decisions and new entries, as in "What the run did". The run-end list
+stays. No model tokens; the report repeats these lines, an estimated 100–150 lines for
+50 sessions. Rejected: live lines only, without the run-end list (after a run nobody
+watched, the owner would scroll the whole log); item info at a session's start (the
+script cannot know which item a build takes, D133).

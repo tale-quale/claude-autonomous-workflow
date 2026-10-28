@@ -269,6 +269,8 @@ Example:
 11:02 |  Session 2 started: build of 1 open item. Effort medium, no time limit.
 11:30 |  Generated 10 new images for World 1
 12:15 |  Session 2 finished after 1 hour 13 minutes: 1 item closed. Plan used: 5-hour 100%, week 38%.
+12:15 |  - Closed item: [phase 4] The launch date goes to the store epic. (D41)
+      |    Done: the store epic names the launch date of the daily pictures.
 12:15 |  The 5-hour limit is 100% used. The run waits for its reset at 13:30.
 13:31 |  The 5-hour limit is reset. The run goes on.
 18:40 |  Run stopped: the weekly limit is 97% used, and the next build would likely bring it to your
@@ -291,11 +293,13 @@ Example:
   effort, for example `Warning: session 2 started its review without the pause, at
   effort high.` The session goes on.
 - **Session end:** how long it took, how it ended, and your plan use now. A failure
-  says why, for example `it failed with an error: <the first 200 characters>`.
+  says why, for example `it failed with an error: <the first 200 characters>`. Under
+  it stand the session's item lines, as in "What the run did"; a session that changed
+  nothing has none.
 - **Run end:** why the run stopped; after a cap, the next step; the totals; Jev's cost;
   what waits for you, with the full reply of each build that waits; what the run did;
   the `git log` command that shows all its commits; and where the report is saved.
-- **What the run did:** under each session's end, its closed, new, changed and removed
+- **What the run did:** under each session's end, again, its closed, new, changed and removed
   items by title. A title is the bold text at the start of an item, with its decision
   numbers, or else its first sentence. Under a closed item stands the build's `Done:`
   line, which says what now works differently. New decisions and new entries follow in
