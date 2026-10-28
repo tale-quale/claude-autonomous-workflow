@@ -1,5 +1,5 @@
-"""Tests for auto_loop.py: the design's "Checks", part 3, and "Testing" of auto-loop-unattended.md and
-limit-resume.md. No network.
+"""Tests for auto_loop.py: the design's "Checks", part 3, and "Testing" of auto-loop-unattended.md,
+limit-resume.md and review-effort.md. No network.
 
 The sessions are a stand-in for `claude`; only the tests of start_session start a process, a small Python one.
 
@@ -31,7 +31,7 @@ DESIGN = f'/brainstorming auto design: read "{FOLDER}/auto-design.md" in your fi
 TIME = re.compile(r"\d\d:\d\d \|  ")
 MORE = "      |  "
 START = "Run started in toy. It runs until the weekly limit reaches 100%, and it waits for each reset of the 5-hour limit."
-EFFORTS = "Builds use effort medium. Brainstorming sessions use effort high."
+EFFORTS = "Builds use effort medium. Brainstorming sessions use effort high. Reviews use effort xhigh."
 PLAN_NOW = "Plan used now: 5-hour 10%, week 30%."
 PLAN = " Plan used: 5-hour 10%, week 30%."  # the end of every end line, with the numbers of the probe
 TOTAL = "Tokens: 71,000 units, a weighted count of tokens." + PLAN
@@ -455,7 +455,7 @@ class LoopTest(unittest.TestCase):
         with self.subTest("the prompt names the entry by its first 12 words, without its marks"):
             self.write([], [MAIN, SWEEP])
             self.run_loop("1", sessions=[self.then(entries=[SWEEP])])
-            self.assertEqual(self.claude.prompts(), [f"{DESIGN} Review line: 0.70. Entry: {' '.join(words[:12])}"])
+            self.assertEqual(self.claude.prompts(), [f"{DESIGN} Review line: 0.70. Review effort: xhigh. Entry: {' '.join(words[:12])}"])
         with self.subTest("more words when two entries start alike, and judge.py finds the entry by them"):
             other = MAIN.replace("a second language", "a third one")
             self.write([], [other, MAIN])
@@ -479,7 +479,8 @@ class LoopTest(unittest.TestCase):
             check("bad pass line: 1.5", "--pass", "1.5")
             check("bad review line: 0", "2", "--review", "0")
         levels = "(use low, medium, high, xhigh, max)"
-        for args in (("--b-effort", "extreme"), ("--b-effort=HIGH",), ("--g-effort", ""), ("2", "--g-effort=none")):
+        bad = (("--b-effort", "extreme"), ("--b-effort=HIGH",), ("--g-effort", ""), ("2", "--g-effort=none"))
+        for args in (*bad, ("--r-effort", "HIGH"), ("--r-effort=huge",)):
             with self.subTest("a bad effort", args=args):
                 option, value = args[-1].split("=") if "=" in args[-1] else args
                 check(f"bad {option}: {value} {levels}", *args)
@@ -715,7 +716,7 @@ class LoopTest(unittest.TestCase):
         ]
         code, _, _ = self.run_loop(sessions=sessions)
         self.assertEqual(code, 0)
-        design = f"{DESIGN} Review line: 0.70. Entry: "
+        design = f"{DESIGN} Review line: 0.70. Review effort: xhigh. Entry: "
         self.assertEqual(
             self.claude.prompts(),
             [
@@ -724,7 +725,7 @@ class LoopTest(unittest.TestCase):
                 design + " ".join(text(MAIN).split()[:12]),
                 design + " ".join(text(HANDED_OVER).split()[:12]),
                 GOAL,
-                f"{DESIGN} Review line: 0.70. No entry: take the next phase.",
+                f"{DESIGN} Review line: 0.70. Review effort: xhigh. No entry: take the next phase.",
             ],
         )
         ends = [line for line in self.said if " finished after " in line][:6]
@@ -872,7 +873,7 @@ class LoopTest(unittest.TestCase):
                         f"- Phase session 1: {line[len('AUTO DESIGN ') :]}",
                     ],
                 )
-                self.assertEqual(self.claude.prompts(), [f"{DESIGN} Review line: 0.70. No entry: take the next phase."])
+                self.assertEqual(self.claude.prompts(), [f"{DESIGN} Review line: 0.70. Review effort: xhigh. No entry: take the next phase."])
                 self.assertEqual([minutes for _, _, minutes in self.claude.calls], [120])
         for name, said in {"no report line": "The design is written.", "an unknown word": "AUTO DESIGN done: all."}.items():
             with self.subTest(name):
@@ -934,8 +935,8 @@ class LoopTest(unittest.TestCase):
             [
                 command("/brainstorming triage auto", "high"),
                 command(GOAL, "medium"),
-                command(f"{DESIGN} Review line: 0.70. Entry: {entry}", "high"),
-                command(f"{DESIGN} Review line: 0.70. No entry: take the next phase.", "high"),
+                command(f"{DESIGN} Review line: 0.70. Review effort: xhigh. Entry: {entry}", "high"),
+                command(f"{DESIGN} Review line: 0.70. Review effort: xhigh. No entry: take the next phase.", "high"),
             ],
         )
         self.assertNotIn("\\", FOLDER)
@@ -961,13 +962,13 @@ class LoopTest(unittest.TestCase):
                 [prompts[0], *prompts[2:]],
                 [
                     "/brainstorming triage auto 0.5",
-                    f"{DESIGN} Review line: 0.01. Entry: {entry}",
-                    f"{DESIGN} Review line: 0.01. No entry: take the next phase.",
+                    f"{DESIGN} Review line: 0.01. Review effort: xhigh. Entry: {entry}",
+                    f"{DESIGN} Review line: 0.01. Review effort: xhigh. No entry: take the next phase.",
                 ],
             )
             efforts = [given[given.index("--effort") + 1] for given, _, _ in self.claude.calls]
             self.assertEqual(efforts, ["low", "xhigh", "low", "low"])
-            self.assertEqual(self.said[1], "Builds use effort xhigh. Brainstorming sessions use effort low.")
+            self.assertEqual(self.said[1], "Builds use effort xhigh. Brainstorming sessions use effort low. Reviews use effort xhigh.")
             self.assertEqual(self.said[3], "Session 1 started: triage of 1 new queue entry. Effort low, up to 30 minutes.")
         with self.subTest("--help names the options and their defaults"):
             out = io.StringIO()
@@ -978,7 +979,8 @@ class LoopTest(unittest.TestCase):
             parts = (
                 "--until week|5h", "--week-line N", "--b-effort LEVEL", "--g-effort LEVEL", "--pass LINE",
                 "--review LINE", "(default: no cap", "(default: week)", "(default: 100)", "(default: high)",
-                "(default: medium)", "(default: 0.65", "(default: 0.70)",
+                "(default: medium)", "(default: 0.65", "(default: 0.70)", "--r-effort LEVEL", "(default: xhigh)",
+                "the effort of the review in design and phase sessions: low, medium, high, xhigh, max",
             )  # fmt: skip
             for part in parts:
                 self.assertIn(part, shown_help)
@@ -1671,6 +1673,194 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(self.said.count(line), 2)  # when it stops, and in "What the run did"
             self.assertIn("Run stopped: you pressed Ctrl+C.", self.said)
             self.assertNotIn("Session 1 goes on after the reset.", self.said)
+
+    def test_21_the_review_runs_at_its_own_effort(self):
+        pause = "The design is written.\n\nAUTO DESIGN review docs/epics/greeting.md\n"
+        decided = "AUTO DESIGN decided D2: the greeting moves to its own file."
+        ended = f"decided D2: the greeting moves to its own file.{PLAN}"
+        hit = "You've hit your session limit - resets 11:47am (Europe/Berlin)"
+        entry = " ".join(text(MAIN).split()[:12])
+        first_prompt = f"{DESIGN} Review line: 0.70. Review effort: xhigh. Entry: {entry}"
+
+        def begin(items=(), entries=()):
+            """A clean tree with these items and entries: a failed session of the subtest before left its files."""
+            self.git.status = []
+            self.write(items, entries)
+
+        def paused(minutes=5, **more):
+            """The design part: it writes its epic file, commits nothing yet and ends with the pause line."""
+
+            def part():
+                self.git.status = [" M docs/epics/greeting.md"]
+                return self.then(pause, minutes=minutes, **more)()
+
+            return part
+
+        def reviewed(minutes=10, **more):
+            """The review part: it persists the design, commits it and ends with a normal line."""
+
+            def part():
+                self.git.status = []
+                return self.then(decided, entries=[], commit="D2", decision="D2 — The greeting moves", minutes=minutes, **more)()
+
+            return part
+
+        def cut(minutes=20):
+            """A part that the 5-hour limit cuts; its reset comes an hour later."""
+
+            def part():
+                self.clock.now += minutes * 60
+                return stream(hit, code=1, events=[limits(five=1.0, five_status="rejected", resets=self.clock.now + 3600)])
+
+            return part
+
+        def tool(name="Agent", parent=None):
+            """A tool call in the stream; the helper tool starts a helper, and a helper's own call has a parent."""
+            block = {"type": "tool_use", "id": "toolu_1", "name": name, "input": {"prompt": "Review it.", "effort": "xhigh"}}
+            return {"type": "assistant", "message": {"role": "assistant", "content": [block]}, "parent_tool_use_id": parent}
+
+        def parts():
+            """Each part's prompt, effort and the session id it resumes."""
+            return [
+                (command[2], command[command.index("--effort") + 1], command[command.index("--resume") + 1] if "--resume" in command else None)
+                for command, _, _ in self.claude.calls
+            ]  # fmt: skip
+
+        def warned():
+            return [line for line in self.said if line.startswith("Warning")]
+
+        with self.subTest("the pause starts the review part: the same command at the review effort, resumed, 'review it'"):
+            begin([], [MAIN])
+            code, _, _ = self.run_loop("1", sessions=[paused(), reviewed()])
+            self.assertEqual(code, 0)
+            (first, env, minutes), (second, env_2, minutes_2) = self.claude.calls
+            self.assertEqual(parts(), [(first_prompt, "high", None), ("review it", "xhigh", "s1")])
+            same = [*first[:2], "review it", *first[3:], "--resume", "s1"]
+            same[same.index("--effort") + 1] = "xhigh"
+            self.assertEqual((second, env_2), (same, env))
+            self.assertEqual((minutes, minutes_2), (90, 85))  # the time limit counts both parts
+            self.assertEqual(
+                self.said[1:8],
+                [
+                    EFFORTS,
+                    PLAN_NOW,
+                    "Session 1 started: design of one queue entry. Effort high, up to 90 minutes.",
+                    f"Entry: {shown(MAIN)}",
+                    "Session 1 starts its review at effort xhigh.",
+                    f"Session 1 finished after 15 minutes: {ended}",
+                    "Run stopped: it started 1 session, the most you allowed.",
+                ],
+            )
+            # The units of both parts count.
+            self.assertIn(f"Total: 1 session in 15 minutes. Tokens: 142,000 units, a weighted count of tokens.{PLAN}", self.said)
+            self.assertIn("Session 1 starts its review at effort xhigh.", self.report_file.read_text("utf-8"))
+            self.assertEqual(warned(), [])
+        with self.subTest("the review part resumes the id of the pause's result, else that of its init event"):
+            begin([], [MAIN])
+            self.run_loop("1", sessions=[paused(started="s2", session_id="r1"), reviewed()])
+            self.assertEqual(parts()[1], ("review it", "xhigh", "r1"))
+        with self.subTest("no limit check between the parts: the review part starts at a 5-hour use of 95%"):
+            begin([], [MAIN])
+            code, _, _ = self.run_loop("1", "--until", "5h", sessions=[paused(events=[limits(five=0.95)]), reviewed()])
+            self.assertEqual((code, len(self.claude.calls)), (0, 2))
+        with self.subTest("a phase session pauses too, at the efforts that the owner gave"):
+            begin()
+            phase = [self.then(pause, minutes=30), self.then("AUTO DESIGN decided D2: phase 2 is written.", items=[ITEM_2], minutes=30)]
+            code, _, _ = self.run_loop("--b-effort", "medium", "--r-effort", "high", sessions=phase)
+            self.assertEqual(code, 0)
+            no_entry = f"{DESIGN} Review line: 0.70. Review effort: high. No entry: take the next phase."
+            self.assertEqual(parts(), [(no_entry, "medium", None), ("review it", "high", "s1")])
+            self.assertEqual([minutes for _, _, minutes in self.claude.calls], [120, 90])
+            self.assertEqual(self.said[1], "Builds use effort medium. Brainstorming sessions use effort medium. Reviews use effort high.")
+            self.assertIn("Session 1 starts its review at effort high.", self.said)
+            self.assertIn(f"Session 1 finished after 1 hour: decided D2: phase 2 is written.{PLAN}", self.said)
+        with self.subTest("equal efforts: the prompt names no review effort, and a helper start warns of nothing"):
+            begin([], [MAIN])
+            part = self.then(decided, entries=[], commit="D2", events=[tool()])
+            code, _, _ = self.run_loop("1", "--r-effort", "high", sessions=[part])
+            self.assertEqual(code, 0)
+            self.assertEqual(self.claude.prompts(), [f"{DESIGN} Review line: 0.70. Entry: {entry}"])
+            self.assertEqual(self.said[1], "Builds use effort medium. Brainstorming sessions use effort high. Reviews use effort high.")
+            self.assertEqual(warned(), [])
+        for level in auto_loop.EFFORTS:
+            with self.subTest("each level is a review effort", level=level):
+                begin([], [MAIN])
+                code, _, _ = self.run_loop("1", f"--r-effort={level}", sessions=[paused(), reviewed()])
+                self.assertEqual(code, 0)
+                self.assertEqual(parts()[1][1], level)
+                self.assertTrue(self.said[1].endswith(f" Reviews use effort {level}."), self.said[1])
+        with self.subTest("a helper start before the pause warns once, and the session is judged as today"):
+            begin([], [MAIN])
+            part = self.then(decided, entries=[], commit="D2", events=[tool("Bash"), tool(), tool(parent="toolu_0"), tool()])
+            code, _, _ = self.run_loop("1", sessions=[part])
+            self.assertEqual(code, 0)
+            warning = "Warning: session 1 started its review without the pause, at effort high."
+            self.assertEqual(self.said[5:7], [warning, f"Session 1 finished after 5 minutes: {ended}"])
+            self.assertEqual(warned(), [warning])
+        with self.subTest("no warning for a helper of a helper before the pause, or a helper start after it"):
+            begin([], [MAIN])
+            code, _, _ = self.run_loop("1", sessions=[paused(events=[tool(parent="toolu_0")]), reviewed(events=[tool()])])
+            self.assertEqual((code, warned()), (0, []))
+        with self.subTest("a second pause fails the session, with its id"):
+            begin([], [MAIN])
+            code, _, _ = self.run_loop(sessions=[paused(), paused()])
+            self.assertEqual((code, len(self.claude.calls)), (1, 2))
+            self.assertIn(
+                "Session 1 finished after 10 minutes: it asked for its review twice. To go on by hand: claude --resume s1."
+                + PLAN,
+                self.said,
+            )
+            self.assertIn("Run stopped: session 1 failed.", self.said)
+            self.assertIn("Tokens: 142,000 units", " ".join(self.said))
+        with self.subTest("a pause with no session id fails the session, with its epic file"):
+            begin([], [MAIN])
+            code, _, _ = self.run_loop(sessions=[paused(started=None)])
+            self.assertEqual((code, len(self.claude.calls)), (1, 1))
+            self.assertIn(
+                "Session 1 finished after 5 minutes: its session id is unknown. Its epic file: docs/epics/greeting.md." + PLAN,
+                self.said,
+            )
+        with self.subTest("a cut in the design part resumes at the brainstorming effort"):
+            begin([], [MAIN])
+            code, _, _ = self.run_loop("1", sessions=[cut(), paused(), reviewed()])
+            self.assertEqual(code, 0)
+            resume = auto_loop.RESUME_PROMPT
+            self.assertEqual(parts(), [(first_prompt, "high", None), (resume, "high", "s1"), ("review it", "xhigh", "s1")])
+            self.assertEqual([minutes for _, _, minutes in self.claude.calls], [90, 70, 65])
+            ended_cut = "Session 1 finished after 35 minutes, cut 1 time by the 5-hour limit: decided D2: the greeting moves"
+            self.assertIn(f"{ended_cut} to its own file. Plan used: week 30%.", self.said)
+        with self.subTest("a cut in the review part resumes at the review effort"):
+            begin([], [MAIN])
+            code, _, _ = self.run_loop("1", sessions=[paused(), cut(), reviewed()])
+            self.assertEqual(code, 0)
+            self.assertEqual(parts(), [(first_prompt, "high", None), ("review it", "xhigh", "s1"), (resume, "xhigh", "s1")])
+            self.assertEqual([minutes for _, _, minutes in self.claude.calls], [90, 85, 65])
+            self.assertIn("Tokens: 213,000 units", " ".join(self.said))
+        with self.subTest("the time limit counts both parts"):
+            begin([], [MAIN])
+
+            def over():
+                self.clock.now += 85 * 60
+                raise TimeoutError
+
+            code, _, _ = self.run_loop(sessions=[paused(), over])
+            self.assertEqual(code, 1)
+            self.assertIn(
+                "Session 1 finished after 1 hour 30 minutes: it ran over its time limit of 90 minutes. Files with changes:"
+                " docs/epics/greeting.md." + PLAN,
+                self.said,
+            )
+            self.assertIn("Tokens: 71,000 units", " ".join(self.said))
+        for step, items, entries, after, outcome in (
+            ("build", [ITEM], [], dict(items=[]), "1 item closed"),
+            ("triage", [], [NEW], dict(entries=[NEW.replace("[phase 2]", "[phase 2] [owner]")]), "1 entry handled"),
+        ):
+            with self.subTest("a pause line in a build or a triage changes nothing", step=step):
+                begin(items, entries)
+                code, _, _ = self.run_loop("1", sessions=[self.then(pause, **after)])
+                self.assertEqual((code, len(self.claude.calls)), (0, 1))
+                self.assertIn(f"Session 1 finished after 5 minutes: {outcome}.{PLAN}", self.said)
+                self.assertFalse(any("starts its review" in line for line in self.said), self.said)
 
 
 class StartSessionTest(unittest.TestCase):

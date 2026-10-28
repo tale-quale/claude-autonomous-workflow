@@ -2,26 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] The review effort in `auto_loop.py` — D131, D132 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/review-effort.md`, "The option",
-  "The flow", "Lines", "The rules file", "Edge cases", "Testing".
-  1. The pre-check of "Testing" first: 2 tiny headless runs in a scratch folder,
-     expected 30,000–60,000 units. Write where the effort shows into the epic. If no
-     source shows it, stop and hand the question over.
-  2. `skills/brainstorming/auto_loop.py`: `--r-effort` with its help text; the prompt
-     sentence `Review effort: <level>.` only when it differs from `--b-effort`; the pause
-     and the review part with `--effort`, `--resume` and `review it`; the switch line,
-     the warning and the run-start line; a cut resumes at the effort of its part; a
-     second pause or no session id fails; the units and time of both parts.
-  3. `skills/brainstorming/auto-design.md`: step 4 word for word from the epic; the same
-     step in the copy of the rules file in `docs/epics/auto-loop.md`.
-  4. The unit tests of "Testing"; change the old tests that the new rules break (the
-     run-start line, the design prompt).
-  Run no other headless test: the tests use a stand-in for `claude`.
-  **Done when:** the pre-check is written in the epic,
-  `python skills/brainstorming/test_auto_loop.py` passes, and `git ls-files --eol`
-  shows the line endings of `auto-design.md` unchanged.
-
 - [ ] [phase 7] The live check of the review effort, and the manual — D131, D132 in
   `docs/epics/decision-log.md`. Design: `docs/epics/review-effort.md`, "Testing", "The
   live check". After the item above. It needs the user variable `OPENROUTER_API_KEY`.

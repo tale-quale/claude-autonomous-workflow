@@ -68,7 +68,9 @@ the pause reaches them too.
 - A helper before the pause: when the stream of the design part shows a helper start (a
   `tool_use` block of the helper tool) before any pause line, and the prompt named a
   review effort, the script prints once: `Warning: session 2 started its review without
-  the pause, at effort high.` The session goes on and is judged as today.
+  the pause, at effort high.` The session goes on and is judged as today. The helper tool
+  is named `Agent` in the stream (the session logs of 2026-10-27); a helper's own calls
+  carry a `parent_tool_use_id` and do not count.
 - The session's start and end lines stay as they are.
 
 ## The rules file: `skills/brainstorming/auto-design.md`
@@ -130,6 +132,23 @@ session's effort shows: the stream's `init` event, the session log under
 `~/.claude/projects/`, or nowhere. Write the result here. Expected cost: 30,000–60,000
 units, an estimate. If no source shows the effort, stop and hand the question over: the
 design rests on an untested resume at a new effort.
+
+**Result, 2026-10-27: passed.** Run 1, `claude -p "Remember the word kiwi. Reply with
+ok." --effort medium --output-format stream-json --verbose`; run 2, the same with
+`--resume <id>`, the prompt "Which word did I ask you to remember?" and `--effort high`.
+Run 2 answered "kiwi", and both runs report the same session id.
+
+- **The stream shows no effort.** Its `init` event holds only
+  `"per_turn_effort_active":true`, in both runs; the `result` event holds none.
+- **The session log shows it for each part:**
+  `~/.claude/projects/<project folder>/<session id>.jsonl`. Two records per model call:
+  the `api-request` record holds `"output_config":{"effort":"medium"}`, and the
+  assistant message holds `"effort":"medium","perTurnEffort":"medium"`. After the resume
+  the same file gained the same records with `high`. The live check reads them with
+  `grep`.
+- **The cache survived the change of effort** in this tiny run: run 2 read 18,849 tokens
+  from the cache and wrote 2,971. The live check measures the real case.
+- Cost: run 1 about 16,000 units, run 2 about 8,000, about 24,000 in all.
 
 **Unit tests** in `test_auto_loop.py`, with a fake `claude`:
 

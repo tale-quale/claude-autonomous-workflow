@@ -5,7 +5,7 @@ the next phase. The script is the loop: it holds no model and uses no tokens. Ru
 it from the project root:
 
     python auto_loop.py [sessions] [--until week|5h] [--week-line N] [--b-effort LEVEL] [--g-effort LEVEL]
-                        [--pass LINE] [--review LINE]
+                        [--r-effort LEVEL] [--pass LINE] [--review LINE]
 
 `sessions` is an optional cap on the sessions of the run. The run goes on until a
 plan limit: at the 5-hour limit it waits for the reset and goes on, also in the middle
@@ -18,8 +18,8 @@ the project.
 
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
-Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md and docs/epics/limit-resume.md in the
-workflow repo.
+Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/limit-resume.md and
+docs/epics/review-effort.md in the workflow repo.
 """
 
 import argparse
@@ -43,6 +43,7 @@ MINUTES = {"build": None, "triage": 30, "design": 90, "phase": 120}  # a build h
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
 B_EFFORT = "high"  # the default effort of triage, design and phase sessions: all of them run /brainstorming
 G_EFFORT = "medium"  # the default effort of builds: they run /goal
+R_EFFORT = "xhigh"  # the default effort of the review in design and phase sessions
 UNTIL = ("week", "5h")  # what the run does near the 5-hour limit: wait for its reset, or stop
 WEEK_LINE = 100  # the default week line, in percent
 FIVE_HOUR = "five_hour"  # the 5-hour window; every other window counts like the weekly one
@@ -94,6 +95,9 @@ PROGRESS_RULE = (
     " Write none for reading, testing or committing, and none in your final reply."
 )
 PHASE_WORDS = ("decided", "parked", "draft", "nothing")  # what a phase session reports after "AUTO DESIGN"
+REVIEW_WORD = "review"  # after "AUTO DESIGN": a design or phase session pauses before its review
+REVIEW_PROMPT = "review it"  # what resumes it at the review effort, as the owner asks by hand
+HELPER_TOOL = "Agent"  # the tool that starts a helper, such as the Skeptic of a review
 DRAFT_STATUS = "Status: draft by the model"
 DRAFT_FILE = re.compile(r"Draft design: `([^`]+)`")
 PHASE_NUMBER = re.compile(r"\[phase (\d+)")
@@ -444,6 +448,12 @@ def reply_lines(result: dict) -> list[str]:
     return [line for line in lines if line and not line.startswith(PROGRESS)]
 
 
+def design_report(result: dict) -> str:
+    """What the last `AUTO DESIGN` line of a session's final reply says after those words: "decided D70: ..."."""
+    report = next((line for line in reversed(reply_lines(result)) if line.startswith(AUTO_DESIGN)), "")
+    return report[len(AUTO_DESIGN) :].strip()
+
+
 def cut_words(cuts: int) -> str:
     """What an end line says of a session's cuts: nothing for a session that was not cut."""
     return f", cut {plural(cuts, 'time')} by the 5-hour limit" if cuts else ""
@@ -471,7 +481,7 @@ class Run:
         self.limit = limit  # the cap on the sessions of the run; None without one
         self.until = until
         self.week_line = week_line
-        self.efforts = efforts  # by step: a build's effort, or that of the brainstorming sessions
+        self.efforts = efforts  # by step: a build's effort, or that of the brainstorming sessions; and the review's
         self.pass_line = pass_line
         self.review_line = review_line
         self.claude = claude
@@ -498,6 +508,7 @@ class Run:
         self.warned: set[tuple[str, str]] = set()  # the windows and states that this part of a session warned of
         self.cut = False  # whether the 5-hour window was `rejected` during this part of a session
         self.started_id: str | None = None  # the session id of this part's `init` event
+        self.early = ""  # the warning that a helper start before the pause prints once; empty when none may print
 
     def say(self, text: str, indent: str = "", hang: str = "") -> None:
         """One sentence, as lines of at most 100 characters: the first with the time, the others with `      |  `.
@@ -631,7 +642,10 @@ class Run:
         self.uses.pop(FIVE_HOUR, None)
 
     def take(self, line: str) -> None:
-        """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result is kept."""
+        """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result is kept.
+
+        A helper that the session starts before the pause of its review prints the warning, once.
+        """
         try:
             event = json.loads(line)
         except ValueError:
@@ -655,6 +669,10 @@ class Run:
                         text = text.strip()
                         if text.startswith(PROGRESS) and text[len(PROGRESS) :].strip():
                             self.say(text[len(PROGRESS) :].strip())
+                elif isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == HELPER_TOOL:
+                    if self.early:
+                        self.say(self.early)
+                        self.early = ""
 
     def probe(self) -> None:
         """One tiny session on haiku before session 1: its `rate_limit_event` lines bring the first plan numbers."""
@@ -687,6 +705,8 @@ class Run:
             f'/brainstorming auto design: read "{FOLDER.as_posix()}/auto-design.md" in your first turn'
             f" and follow it. Review line: {self.review_line}."
         )
+        if self.efforts["review"] != self.efforts[step]:  # the session pauses before its review
+            design += f" Review effort: {self.efforts['review']}."
         if step == "phase":
             return f"{design} No entry: take the next phase."
         return f"{design} Entry: {first_words(unmarked(entry), [unmarked(other) for other in entries])}"
@@ -769,8 +789,12 @@ class Run:
         self.uses = {}  # over all parts of the session
         spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
         late, past = 0, 0  # the cuts in a row whose reset time was past, and all such cuts
+        effort, paused = self.efforts[step], False  # after the pause before its review, the review effort
+        reviews = step in ("design", "phase")  # only these sessions pause before their review
+        named = reviews and self.efforts["review"] != effort  # their prompt names the review effort
+        self.early = f"Warning: session {number} started its review without the pause, at effort {effort}." if named else ""
         while True:
-            command = session_command(self.claude, prompt, self.efforts[step]) + (["--resume", resume] if resume else [])
+            command = session_command(self.claude, prompt, effort) + (["--resume", resume] if resume else [])
             self.result, self.other, self.warned, self.cut, self.started_id = None, [], set(), False, None
             minutes = MINUTES[step] and MINUTES[step] - spent / 60  # the time limit counts no wait
             began = clock()
@@ -792,6 +816,24 @@ class Run:
             spent += clock() - began
             result = self.result
             failed = result is None or code or result.get("is_error")
+            word, _, epic = design_report(result).partition(" ") if reviews and not failed else ("", "", "")
+            if word.rstrip(":") == REVIEW_WORD:
+                # The pause: resume the same session at the review effort, with no limit check in between.
+                resume = str(result.get("session_id") or self.started_id or "")
+                by_hand = f" To go on by hand: claude --resume {resume}" if resume else ""
+                epic = epic.strip()
+                why = (
+                    f"it asked for its review twice.{by_hand}" if paused
+                    else "its session id is unknown" + (f". Its epic file: {epic}" if epic else "") if not resume
+                    else ""
+                )  # fmt: skip
+                if why:
+                    self.finish(number, step, spent, why, before, result, cuts)
+                    return "failed"
+                self.units += units(result)
+                paused, effort, prompt, self.early = True, self.efforts["review"], REVIEW_PROMPT, ""
+                self.say(f"Session {number} starts its review at effort {effort}.")
+                continue
             if not (failed and self.cut and self.until == "week"):
                 break
             # The 5-hour limit cut this part: wait for its reset, then resume the latest session id.
@@ -862,8 +904,7 @@ class Run:
 
         after = read_state()
         reply = reply_lines(result)
-        report = next((line for line in reversed(reply) if line.startswith(AUTO_DESIGN)), "")
-        said = report[len(AUTO_DESIGN) :].strip()  # its sentence: "decided D70: ..." and the like
+        said = design_report(result)  # its sentence: "decided D70: ..." and the like
         verdict, word = "ok", ""
         if step == "build":
             closed = len(before.items) - len(after.items)
@@ -994,7 +1035,7 @@ class Run:
         return f"Jev on OpenRouter: {money} for {checks}."
 
     def start_lines(self) -> None:
-        """The project, the mode and the week line, the cap if any, both efforts, then the plan use from the probe."""
+        """The project, the mode and the week line, the cap if any, the three efforts, then the plan use from the probe."""
         line = f"{self.week_line}%"
         if self.until == "week":
             mode = f"It runs until the weekly limit reaches {line}, and it waits for each reset of the 5-hour limit."
@@ -1002,7 +1043,10 @@ class Run:
             mode = f"It stops at the 5-hour limit, or when the weekly limit reaches {line}."
         cap = f" It starts at most {plural(self.limit, 'session')}." if self.limit else ""
         self.say(f"Run started in {Path.cwd().name}. {mode}{cap}")
-        self.say(f"Builds use effort {self.efforts['build']}. Brainstorming sessions use effort {self.efforts['design']}.")
+        self.say(
+            f"Builds use effort {self.efforts['build']}. Brainstorming sessions use effort {self.efforts['design']}."
+            f" Reviews use effort {self.efforts['review']}."
+        )
         use = self.plan_use()
         self.say(f"Plan used now: {use}." if use else "Plan used now: unknown. The start probe found no plan numbers.")
 
@@ -1084,7 +1128,8 @@ def start(args: argparse.Namespace) -> Run:
     if not (line.isascii() and line.isdigit() and 1 <= int(line) <= 100):
         raise judge.BadInput(f"bad --week-line: {line} (use a whole number from 1 to 100)")
     brainstorming, build = effort(args.b_effort, "--b-effort"), effort(args.g_effort, "--g-effort")
-    efforts = {"build": build, "triage": brainstorming, "design": brainstorming, "phase": brainstorming}
+    review = effort(args.r_effort, "--r-effort")
+    efforts = {"build": build, "triage": brainstorming, "design": brainstorming, "phase": brainstorming, "review": review}
     pass_line = given(args.pass_line, "pass")
     review_line = given(args.review_line, "review") or f"{judge.DEFAULT_REVIEW:.2f}"
     claude = shutil.which("claude")
@@ -1139,6 +1184,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--g-effort", default=G_EFFORT, metavar="LEVEL", help=f"the effort of builds: {levels} (default: {G_EFFORT})"
+    )
+    parser.add_argument(
+        "--r-effort",
+        default=R_EFFORT,
+        metavar="LEVEL",
+        help=f"the effort of the review in design and phase sessions: {levels} (default: {R_EFFORT})",
     )
     parser.add_argument(
         "--pass",
