@@ -603,6 +603,8 @@ class Run:
         self.warned: set[tuple[str, str]] = set()  # the windows and states that this part of a session warned of
         self.cut = False  # whether the 5-hour window was `rejected` during this part of a session
         self.started_id: str | None = None  # the session id of this part's `init` event
+        self.number = 0  # the number of the session that runs
+        self.shown_id = ""  # the session id that the id line of that session printed
         self.early = ""  # the warning that a helper start before the pause prints once; empty when none may print
 
     def say(self, text: str, indent: str = "", hang: str = "") -> None:
@@ -753,6 +755,9 @@ class Run:
             self.result = event
         elif event.get("type") == "system" and event.get("subtype") == "init":
             self.started_id = str(event.get("session_id") or "") or None
+            if self.started_id and self.started_id != self.shown_id:  # a resumed part prints only a new id
+                self.shown_id = self.started_id
+                self.say(f"Session {self.number} id: {self.started_id}")
         elif event.get("type") == "rate_limit_event":
             self.limits(event, live=True)
         elif event.get("type") == "assistant" and not event.get("parent_tool_use_id"):  # a helper's text has one
@@ -880,6 +885,7 @@ class Run:
             env[judge.COST_LOG_VAR] = str(self.jev)  # judge.py adds a line per answer of Jev
         prompt = self.prompt(step, entry, before.entries)
         self.uses = {}  # over all parts of the session
+        self.number, self.shown_id = number, ""
         spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
         late, past = 0, 0  # the cuts in a row whose reset time was past, and all such cuts
         effort, paused = self.efforts[step], False  # after the pause before its review, the review effort

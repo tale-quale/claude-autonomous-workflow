@@ -285,8 +285,10 @@ Example:
 - **Session start:** what the session does, its effort and time limit. A triage then
   shows the full text of its entries (at most 10, the earliest phase first), and a design
   the full text of its entry. A build shows only how many items are open.
-- **During a session:** short lines that the session writes when it finishes a piece of
-  work, and a warning when your plan limit is close.
+- **During a session:** first its session id, for example `Session 4 id: ba74678d-...`.
+  Its transcript is `~/.claude/projects/<project folder>/<session id>.jsonl`. A resumed
+  part prints the line again only for a new id. Then short lines that the session
+  writes when it finishes a piece of work, and a warning when your plan limit is close.
 - **The review:** when a design or phase session pauses for its review, one line says
   so, for example `Session 2 starts its review at effort xhigh.` If the session starts
   its Skeptic helper before the pause, one warning says that the review ran at the lower

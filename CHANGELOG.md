@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-10-28 — The report names each session's id
+
+`skills/brainstorming/auto_loop.py` (D136). When a session starts, the run prints
+`Session N id: <session id>` under its start line, so the owner can open its transcript.
+A resumed part prints the line only for a new id. `docs/auto-loop-manual.md` describes
+the line. `test_auto_loop.py`: 26 tests pass, the new `test_23` checks the id lines.
+
 ## 2026-10-27 — The report names items by their title
 
 `skills/brainstorming/auto_loop.py` (D133, D134). The run-end summary no longer prints

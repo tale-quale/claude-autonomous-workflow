@@ -30,6 +30,7 @@ FOLDER = Path(auto_loop.__file__).absolute().parent.as_posix()
 DESIGN = f'/brainstorming auto design: read "{FOLDER}/auto-design.md" in your first turn and follow it.'
 TIME = re.compile(r"\d\d:\d\d \|  ")
 MORE = "      |  "
+ID_LINE = re.compile(r"Session \d+ id: ")
 START = "Run started in toy. It runs until the weekly limit reaches 100%, and it waits for each reset of the 5-hour limit."
 EFFORTS = "Builds use effort medium. Brainstorming sessions use effort high. Reviews use effort xhigh."
 PLAN_NOW = "Plan used now: 5-hour 10%, week 30%."
@@ -318,7 +319,8 @@ class LoopTest(unittest.TestCase):
             code = auto_loop.main(list(args))
         out = self.out.getvalue()
         self.assertNotIn(KEY, out + err.getvalue())
-        self.said = sentences(out)
+        self.ids = [line for line in sentences(out) if ID_LINE.match(line)]  # test 23 checks them
+        self.said = [line for line in sentences(out) if not ID_LINE.match(line)]
         return code, out, err.getvalue()
 
     def five_sessions(self):
@@ -1983,6 +1985,35 @@ class LoopTest(unittest.TestCase):
             )
             self.assertIn("The next step would be a build of 1 open item.", self.said)
             self.assertFalse(any("First in line" in line for line in self.said), self.said)
+
+    def test_23_each_session_prints_its_id(self):
+        def cut(started):
+            """A build part that the 5-hour limit cuts; its reset comes an hour later."""
+
+            def part():
+                self.clock.now += 20 * 60
+                event = limits(five=1.0, five_status="rejected", resets=self.clock.now + 3600)
+                return stream("You've hit your session limit", code=1, events=[event], started=started)
+
+            return part
+
+        with self.subTest("the id line comes when the session starts, between its start and end lines"):
+            self.write([ITEM, ITEM_2])
+            _, out, _ = self.run_loop("2", sessions=[self.then(items=[ITEM_2], started="a1"), self.then(items=[], started="b2")])
+            self.assertEqual(self.ids, ["Session 1 id: a1", "Session 2 id: b2"])
+            lines = sentences(out)
+            self.assertEqual(lines[lines.index("Session 1 id: a1") - 1], "Session 1 started: build of 2 open items. Effort medium, no time limit.")
+            self.assertTrue(lines[lines.index("Session 1 id: a1") + 1].startswith("Session 1 finished after "), lines)
+            with open(next(self.reports.glob("*.txt")), encoding="utf-8") as report:
+                self.assertIn("|  Session 2 id: b2\n", report.read())
+        with self.subTest("a resumed part prints its id only when the id is new"):
+            self.write([ITEM])
+            self.run_loop("1", sessions=[cut("s1"), cut("s1"), self.then(items=[], started="s3")])
+            self.assertEqual(self.ids, ["Session 1 id: s1", "Session 1 id: s3"])
+        with self.subTest("no id in the init event: no id line"):
+            self.write([ITEM])
+            self.run_loop("1", sessions=[self.then(items=[], started=None)])
+            self.assertEqual(self.ids, [])
 
 
 class StartSessionTest(unittest.TestCase):

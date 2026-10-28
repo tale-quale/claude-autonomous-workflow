@@ -1429,3 +1429,17 @@ stays. No model tokens; the report repeats these lines, an estimated 100–150 l
 50 sessions. Rejected: live lines only, without the run-end list (after a run nobody
 watched, the owner would scroll the whole log); item info at a session's start (the
 script cannot know which item a build takes, D133).
+
+## 2026-10-28 — The report names each session's id
+
+Asked by the owner: to read a session's transcript, they had to match its times
+against the transcript files by hand.
+
+### D136 — A session prints its id when it starts
+
+**Short:** When a session's stream brings its `init` event, the loop prints
+`Session 4 id: <session id>` under the start line. A resumed part (a cut, the pause
+before the review) prints a line only for a new id. No id in the event: no line. The
+line goes to the report file, so the id survives a closed window. No model tokens; one
+report line per session. Rejected: the id in the end line (it already fills a line, and
+a run that dies mid-session would lose it).
