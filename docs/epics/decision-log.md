@@ -1106,7 +1106,9 @@ cost on OpenRouter shows when Jev ran, from a log that `judge.py` writes when
 `AUTO_LOOP_JEV_LOG` is set. Rejected: the old report lines plus sentences (option B;
 code-like lines and sentences mixed); entries cut to their first words (the owner: "not
 informative at all"); dollars per session (the `$20` plan covers sessions, the numbers
-are API prices); every tool call as a line (the owner: no noise).
+are API prices); every tool call as a line (the owner: no noise). Superseded in part
+by D133: `## Now` items show as their title, a closed one with its `Done:` line;
+entries and decision headings still show in full.
 
 ### D113 — Live progress: each session writes `PROGRESS:` lines, the script reads its stream
 
@@ -1388,3 +1390,56 @@ failed design session today); no effort setting for the helper (5; the helper to
 one); `review it` starts a bigger review (6; the skill's review allows one helper); phase
 sessions miss the rule (12; they read the same rules file); a stray pause line in a build
 or triage (13; the script reads the pause only in design and phase sessions).
+
+## 2026-10-27 — The report names items by their title
+
+Epic: [short-report](short-report.md)
+
+Understanding summary:
+
+- The run report shows each `## Now` item as one short line, its title; a closed item
+  gets one more line, `Done: …`, from the build's own report.
+- Why: the report of the nono-grid run of 2026-10-26 had 2,464 lines; full item texts
+  hid what each session did.
+- For the owner, reading the report after a run.
+- Limit: the only new token cost is the `Done:` line, an estimated 300–350 units per
+  build.
+- The same change fixes three faults of those lines: a wrong "First in line", false
+  closes after an edited first line, and no decisions for `####` headings.
+- Success: the unit tests of the epic pass; no headless run.
+- Not included: queue entries stay in full; the low token total and the build sizes
+  went to `## Discovered`.
+
+Assumptions: entries and the full replies under `Waits for you:` stay; the `Done:` rule
+goes into the global build skill, so by-hand `/goal` reports get it too; the live end
+line stays; the item lines show only in the run-end summary; one `## Now` item, phase 7.
+
+### D133 — Report items show as their title, a closed one with the build's `Done:` line
+
+**Short:** In the run-end summary a `## Now` item shows as its bold title (or its first
+sentence) with its decision numbers, matched by that title with counts: closed (it
+reached `TODO_DONE.md`, or was ticked during the session), new, changed or removed.
+Under a closed item stands the `Done:` line that the build skill now asks for at the
+start of its report. Decisions are matched by ID at any heading level. "First in line"
+goes. Rejected: the title only (no cost, but vague titles; D112 called cut texts "not
+informative at all"); a purpose line written into each item by brainstorming (an
+estimated 2,500 units per build, since every build reads all open items; three skill
+files; old items have none). Cost, accepted by the owner: an estimated 300–350 units
+per build, 0.05% of a run like the one of 2026-10-26.
+
+### D134 — The review of the short report: REVISE, ten objections
+
+**Short:** A Skeptic review (22,655 tokens) brought 10 objections; the owner agreed with
+every proposed verdict. Accepted: several closes print their `Done:` lines as one group,
+not paired (1); a ticked item counts only if it was open before the session (2); the key
+is the bold text at the line start, marks-only bold does not count, the decision group is
+not part of the key (3); the bullet and bold forms of `Done:`, an empty one skipped, the
+skill asks for a plain line (4); a new line `Changed item` for an open item whose text
+changed (5; it replaces the confirmed "no line"); "open" defined, and one manual
+sentence on `Removed item` (6, in part); decisions matched by ID (7); the sentence end
+defined, the fallback cut at 120 characters (8); keys counted, so duplicates work (9);
+tests for 1, 2, 4 and 7 (10, in part). Rejected: a new count in the end line (2; rare,
+listed as an edge case); a word other than "Removed" (6; it is true and simple); a count
+of M without waiting items (10; "M open items" is true). The Constraint Guardian's check:
+the build skill file keeps its CRLF line endings. The User Advocate's: the live end line
+still names no item; kept, as the owner confirmed.

@@ -214,8 +214,9 @@ start, and each line goes to it as it prints, so a closed window keeps what was 
   the plan use from the probe.
 - **Session start:** `Session N started: <the step in words>. Effort X, <time limit>.`
   Then the work in full: for a triage, each entry it will take (no `[owner]`, earliest
-  phase first, at most 10); for a build, the number of open items and the first in line
-  that is not blocked; for a design, its entry; for a phase, "It designs the next phase".
+  phase first, at most 10); for a build, the number of open items only (D133,
+  [short-report](short-report.md)); for a design, its entry; for a phase, "It designs
+  the next phase".
 - **During a session:** its `PROGRESS` lines, and limit warnings.
 - **Session end:** `Session N finished after M minutes: <outcome>. Plan used: 5-hour
   P%, week Q%.` A build: items closed, or it waits for you. A triage: entries handled. A
@@ -230,8 +231,9 @@ start, and each line goes to it as it prints, so a closed window keeps what was 
   weights of [cheaper-sessions](cheaper-sessions.md)), the last plan use; Jev's line;
   `Waits for you:` with each draft and its entry in full, a phase draft, a phase
   session's sentence, and each waiting build's full reply, or `Nothing waits for you.`;
-  `What the run did:` with each session's end sentence and, below it, its closed items,
-  new items, new decision headings and new entries, each in full; the `git log` range of
+  `What the run did:` with each session's end sentence and, below it, its items by
+  title as [short-report](short-report.md) says (D133), its new decision headings and
+  its new entries in full; the `git log` range of
   the run, or `No commit in this run.`; the report path.
 
 Gone: dollars and units per session, commit lines, the `--shortstat` line.

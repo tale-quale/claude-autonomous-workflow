@@ -45,6 +45,21 @@
   **Done when:** every condition of "The live check" holds and the manual matches
   `--help`.
 
+- [ ] [phase 7] The report names items by their title — D133, D134 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/short-report.md`, all sections.
+  1. `skills/brainstorming/auto_loop.py`: the key and title of an item; matching by key
+     with counts (closed, new, changed, removed), with `TODO_DONE.md` read before and
+     after each session; the `Done:` lines of the final reply; decisions by ID at any
+     heading level; no `First in line` at a build's start or in the next-step line.
+  2. `skills/autonomous-development/SKILL.md`: the sentence of "The build skill", word
+     for word.
+  3. The unit tests of "Testing"; change the old tests that print `First in line` or
+     full item texts.
+  4. `docs/auto-loop-manual.md` as "The manual" says, and a `CHANGELOG.md` entry.
+  Run no headless test: the tests use a stand-in for `claude`.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and
+  `git ls-files --eol skills/autonomous-development/SKILL.md` still shows `crlf`.
+
 ## Discovered
 
 - [phase 2] [owner] A long `/goal` session that waits more than an hour for the owner writes its
@@ -71,3 +86,15 @@
   start on that tree. Toy of the phase 8 live check, session 3471cd12, 2026-10-26.
   The same session's three `Skill` calls for `autonomous-development` were rejected by
   the settings, so it ran without the skill (`one-item-sessions.md`, "The safety stop, removed", run 1).
+- [phase 7] The run total of units in the report is too low. Report
+  `nono-grid-20261026-2149.txt`: 13,042,237 units for 50 sessions. The 51 headless
+  session logs of that run (2026-10-26 21:49 to 2026-10-27 12:06, PDT), summed by a
+  script with the same weights: 16,922,954 units, so about 3.9 million (23%) are
+  missing. The sessions that the 5-hour limit cut (2, 19, 34) and the one that Ctrl+C
+  stopped (50) cost 2.2 million units in their logs; whether the count misses them is
+  not checked.
+- [phase 8] 4 of the 28 builds of that nono-grid run grew past the item size guide of
+  about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
+  the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
+  39% of one 5-hour window, and left the item waiting for the owner's look at its
+  sheet. Measured from the session logs, 2026-10-27.
