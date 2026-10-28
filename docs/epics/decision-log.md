@@ -1414,12 +1414,6 @@ still names no item; kept, as the owner confirmed.
 
 Epic: [short-report](short-report.md), "Live item lines (D135)"
 
-Understanding: the owner watching a run sees no task info since D133 removed "First in
-line"; the item lines exist only at the run end. Goal: see what a session did the
-moment it ends, at no token cost. Not a goal: item info at a session's start.
-Assumptions: the live lines look like the run-end lines; they go to the report file
-like every console line; a small fix, so no new epic file and no `PLAN.md` line.
-
 ### D135 — Each session's item lines also print live, under its end line
 
 **Short:** Right after a session's end line (Ctrl+C included), the loop prints the
@@ -1431,9 +1425,6 @@ watched, the owner would scroll the whole log); item info at a session's start (
 script cannot know which item a build takes, D133).
 
 ## 2026-10-28 — The report names each session's id
-
-Asked by the owner: to read a session's transcript, they had to match its times
-against the transcript files by hand.
 
 ### D136 — A session prints its id when it starts
 

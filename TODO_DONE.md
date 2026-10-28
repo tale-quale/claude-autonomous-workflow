@@ -1264,3 +1264,14 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and
   `git ls-files --eol skills/autonomous-development/SKILL.md` still shows `crlf`.
 
+- [x] [phase 7] **The item lines print live** (D135) — D135 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/short-report.md`, "Live item
+  lines (D135)".
+  1. `skills/brainstorming/auto_loop.py`: `Run.finish` and `Run.interrupted` print the
+     session's item lines right after its end line, in the look of the run-end list
+     (`- ` bullets, `Done:` indented). The run-end list "What the run did" stays.
+  2. The three unit tests of "Testing" in that section.
+  3. A `CHANGELOG.md` entry. The manual is already updated.
+  Run no headless test: the tests use a stand-in for `claude`.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes.
+

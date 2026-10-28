@@ -852,6 +852,7 @@ class Run:
         line += self.plan_part()
         self.say(line)
         self.done.append((line, changes(before, read_state(), result)))
+        self.say_changes(self.done[-1][1])
 
     def interrupted(self, number: int, step: str, seconds: float, before: State, cuts: int) -> None:
         """Print the end sentence of a session that Ctrl+C stopped, in a part or in the wait of a cut."""
@@ -859,6 +860,15 @@ class Run:
         line = f"Session {number} stopped by Ctrl+C after {duration(seconds)}{cut_words(cuts)}.{self.plan_part()}"
         self.say(line)
         self.done.append((line, changes(before, read_state())))
+        self.say_changes(self.done[-1][1])
+
+    def say_changes(self, changed: list[str]) -> None:
+        """Print what a session changed: a bullet line per change, a `Done:` line indented under it."""
+        for change in changed:
+            if change.startswith("Done: "):
+                self.say(change, indent="  ", hang="  ")
+            else:
+                self.say(f"- {change}", hang="  ")
 
     def is_done(self, step: str, before: State) -> bool:
         """Whether a cut build or triage is done, as at its end: a clean tree, and an item closed or an entry handled."""
@@ -1173,11 +1183,7 @@ class Run:
         self.say("What the run did:" if self.done else "What the run did: no session ran.")
         for line, changed in self.done:
             self.say(line)
-            for change in changed:
-                if change.startswith("Done: "):
-                    self.say(change, indent="  ", hang="  ")
-                else:
-                    self.say(f"- {change}", hang="  ")
+            self.say_changes(changed)
         last = git("rev-parse", "--short", "HEAD") or ""
         if last and last != self.first:
             self.say(f"Its commits: git log {self.first}..{last}" if self.first else f"Its commits: git log {last}")

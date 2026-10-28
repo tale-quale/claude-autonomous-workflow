@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-10-28 — The item lines print live
+
+`skills/brainstorming/auto_loop.py` (D135). Right after a session's end line, Ctrl+C
+included, the run prints that session's item lines: closed, new, changed and removed
+items by title, a closed item's `Done:` line, new decisions and new entries. They look
+as in "What the run did", and that run-end list stays. A session that changed nothing
+prints no extra line. `test_auto_loop.py`: 27 tests pass; the new `test_24` holds the
+three tests of `docs/epics/short-report.md`, and older tests expect the new lines.
+
 ## 2026-10-28 — The report names each session's id
 
 `skills/brainstorming/auto_loop.py` (D136). When a session starts, the run prints
