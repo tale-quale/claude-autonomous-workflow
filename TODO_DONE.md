@@ -1226,3 +1226,26 @@ Search it by keyword and read only the matching item. Never read it whole.
   `python skills/brainstorming/test_auto_loop.py` passes, and `git ls-files --eol`
   shows the line endings of `auto-design.md` unchanged.
 
+- [x] [phase 7] The live check of the review effort, and the manual — D131, D132 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/review-effort.md`, "Testing", "The
+  live check". After the item above. It needs the user variable `OPENROUTER_API_KEY`.
+  Expected cost: the probe and 1 headless session with a review, 150,000–400,000
+  units; one run.
+  1. Build the toy project of `docs/epics/auto-loop.md`, "Checks", part 5, in the
+     scratch directory.
+  2. From its root, run this repo's `skills/brainstorming/auto_loop.py` with
+     `1 --review 0.01 --b-effort medium --r-effort high`. Check the report file and the
+     session log with `grep`; never read a session's output whole. Stop at once if the
+     session reports the account's limit, and count it as failed.
+  3. It passes when every condition of "The live check" holds. Write the result, the
+     cache numbers and the time of each part under "Testing" in the epic.
+  4. `docs/auto-loop-manual.md`: `--r-effort` in the usage line and the options, with
+     the example `--r-effort high` for a cheaper run; the run-start line with three
+     efforts; the switch line and the warning. `docs/epics/auto-loop-unattended.md`:
+     `--r-effort` in the command and the option list. `--help` names the same arguments
+     and defaults.
+  5. A `CHANGELOG.md` entry.
+  If the second part does not run at the new effort, change no code: stop and report.
+  **Done when:** every condition of "The live check" holds and the manual matches
+  `--help`.
+

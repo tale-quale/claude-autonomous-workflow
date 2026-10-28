@@ -110,7 +110,8 @@ with it. The file keeps its LF line endings.
 
 ## Cost
 
-An estimate, until the live check measures it:
+An estimate. The live check measured one small case: the cache survived the change of
+effort ("Testing", "The live check"). A large design is not measured yet.
 
 - The resume sends the conversation again, at about 60,000–100,000 tokens at the review.
   A change of effort likely breaks the cache, so expect one cache write: about
@@ -180,6 +181,39 @@ It passes when:
 
 It records, as facts: the cache write and read of the second part, from its `result`
 usage; the time of each part. Its cost: about 150,000–400,000 units, an estimate.
+
+**Result, 2026-10-27: every condition held.** One run, exit code 0, no second run;
+report `toy-20261027-1732.txt`, session `f02facd7`.
+
+- **The toy** differs from [auto-loop](auto-loop.md), "Checks", part 5, in two points.
+  Its `## Now` is empty: with an open item, a run of 1 session builds and never designs.
+  Its one entry is the output mismatch of [auto-triage](auto-triage.md), Part 4, marked
+  `[phase 1] [owner]`, and the README says ``It prints `Hello, world`.``: the entry of
+  part 5 ended as "nothing changes" in the runs of 2026-10-07 and 2026-10-26, and such a
+  decision gets no review (`auto-design.md`, step 4). Folder:
+  `%TEMP%\review-effort-live\toy`.
+- **The run:** `Builds use effort medium. Brainstorming sessions use effort medium.
+  Reviews use effort high.`, then `Session 1 starts its review at effort high.`, no
+  warning, and the end `decided D2: main.py prints Hello, world as the README says, and
+  a unittest test checks the output and exit code.` Held.
+- **The session log:** part 1 ends with `AUTO DESIGN review docs/epics/greeting-text.md`;
+  part 2 starts with the prompt `review it` and ends with `AUTO DESIGN decided D2: …`.
+  All 6 `output_config` records before `review it` say `medium`, all 8 after it say
+  `high`. Held.
+- **The helper:** its `tool_use` input holds `"effort": "high"` (a `Plan` helper, the
+  Skeptic), and its own log holds only `high`. Held.
+- **The objections:** the toy's decision log lists 8, with the verdict REVISE: 3
+  accepted, 2 accepted in part, 3 rejected. The epic file holds the accepted changes to
+  the test (`sys.executable`, the test's own folder, text mode, the exit code), and
+  `Status: decided by the model, 2026-10-27.` Held.
+- **The cache survived the change of effort**, also at this size. Part 2, 7 calls: read
+  244,345 tokens, wrote 9,175. Part 1, 5 calls: read 114,659, wrote 30,842. The numbers
+  come from the per-call usage in the session log; the script does not keep the stream.
+- **Time:** part 1 about 20 seconds, part 2 about 63 seconds with the helper; the report
+  says 1 minute.
+- **Units:** the probe 17,824; part 1 82,485; part 2 65,591; the helper 39,639. The
+  report says 165,899: the probe and both parts, without the helper. In all about
+  205,500, inside the estimate.
 
 ## The review of this design
 

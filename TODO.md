@@ -2,29 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] The live check of the review effort, and the manual — D131, D132 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/review-effort.md`, "Testing", "The
-  live check". After the item above. It needs the user variable `OPENROUTER_API_KEY`.
-  Expected cost: the probe and 1 headless session with a review, 150,000–400,000
-  units; one run.
-  1. Build the toy project of `docs/epics/auto-loop.md`, "Checks", part 5, in the
-     scratch directory.
-  2. From its root, run this repo's `skills/brainstorming/auto_loop.py` with
-     `1 --review 0.01 --b-effort medium --r-effort high`. Check the report file and the
-     session log with `grep`; never read a session's output whole. Stop at once if the
-     session reports the account's limit, and count it as failed.
-  3. It passes when every condition of "The live check" holds. Write the result, the
-     cache numbers and the time of each part under "Testing" in the epic.
-  4. `docs/auto-loop-manual.md`: `--r-effort` in the usage line and the options, with
-     the example `--r-effort high` for a cheaper run; the run-start line with three
-     efforts; the switch line and the warning. `docs/epics/auto-loop-unattended.md`:
-     `--r-effort` in the command and the option list. `--help` names the same arguments
-     and defaults.
-  5. A `CHANGELOG.md` entry.
-  If the second part does not run at the new effort, change no code: stop and report.
-  **Done when:** every condition of "The live check" holds and the manual matches
-  `--help`.
-
 - [ ] [phase 7] The report names items by their title — D133, D134 in
   `docs/epics/decision-log.md`. Design: `docs/epics/short-report.md`, all sections.
   1. `skills/brainstorming/auto_loop.py`: the key and title of an item; matching by key
@@ -78,3 +55,10 @@
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
   39% of one 5-hour window, and left the item waiting for the owner's look at its
   sheet. Measured from the session logs, 2026-10-27.
+- [phase 7] The report's units leave out the calls of helpers. Live check of the review
+  effort, 2026-10-27, session f02facd7: the report says 165,899 units, which is the probe
+  (17,824) plus the session's two parts (82,485 and 65,591) from their logs. The
+  Skeptic helper's own log, `subagents/agent-ac7d28e4608faa8c6.jsonl`, holds 39,639 more
+  units, so the true total is about 205,500 (19% missing). `units()` reads only the
+  `usage` of the `result` event. Whether this explains the nono-grid gap above is not
+  checked.

@@ -1,7 +1,8 @@
 # auto_loop.py — manual
 
-Design and reasons: [auto-loop](epics/auto-loop.md) and
-[auto-loop-unattended](epics/auto-loop-unattended.md), decisions D111–D116.
+Design and reasons: [auto-loop](epics/auto-loop.md),
+[auto-loop-unattended](epics/auto-loop-unattended.md), decisions D111–D116, and
+[review-effort](epics/review-effort.md), decisions D131–D132.
 
 ## NAME
 
@@ -13,7 +14,7 @@ session per step: triage, build, design or phase.
 ```
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" [SESSIONS]
        [--until week|5h] [--week-line N]
-       [--b-effort LEVEL] [--g-effort LEVEL]
+       [--b-effort LEVEL] [--g-effort LEVEL] [--r-effort LEVEL]
        [--pass LINE] [--review LINE]
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" --help
 ```
@@ -86,11 +87,20 @@ data that git does not hold is not decided by the model. It stays a draft in
 
 `--b-effort LEVEL`
 : The effort of brainstorming sessions: triage, design and phase. Default: `high`.
+  The review of a design runs at `--r-effort`.
 
 `--g-effort LEVEL`
 : The effort of build sessions (`/goal`). Default: `medium`.
 
-  Possible values for both effort options:
+`--r-effort LEVEL`
+: The effort of the design review in design and phase sessions. Default: `xhigh`.
+  When it differs from `--b-effort`, such a session pauses before its review. The run
+  then resumes the same session at this effort with the prompt `review it`, as you do
+  by hand. Both parts count as one session, with one time limit. When both efforts are
+  the same, the session reviews at once, with no pause. Triage has no review.
+  Example: `--r-effort high`.
+
+  Possible values for all three effort options:
 
   | LEVEL | What it means |
   |---|---|
@@ -249,7 +259,7 @@ Example:
 ```
 10:47 |  Run started in MeshBowl. It runs until the weekly limit reaches 100%, and it waits for
       |  each reset of the 5-hour limit.
-10:47 |  Builds use effort medium. Brainstorming sessions use effort high.
+10:47 |  Builds use effort medium. Brainstorming sessions use effort high. Reviews use effort xhigh.
 10:47 |  Plan used now: 5-hour 12%, week 31%.
 10:47 |  Session 1 started: triage of 2 new queue entries. Effort high, up to 30 minutes.
 10:47 |  Entry 1: [phase 4] No launch date of the daily pictures is recorded anywhere.
@@ -269,13 +279,18 @@ Example:
 18:40 |  Jev on OpenRouter: less than $0.01 for 6 checks.
 ```
 
-- **Run start:** the project, how the run ends, the cap if you gave one, both efforts,
-  and your plan use from the start probe.
+- **Run start:** the project, how the run ends, the cap if you gave one, all three
+  efforts, and your plan use from the start probe.
 - **Session start:** what the session does, its effort and time limit, then the full
   text of its work: the entries of a triage (at most 10, the earliest phase first), the
   first item of a build that is not blocked, the entry of a design.
 - **During a session:** short lines that the session writes when it finishes a piece of
   work, and a warning when your plan limit is close.
+- **The review:** when a design or phase session pauses for its review, one line says
+  so, for example `Session 2 starts its review at effort xhigh.` If the session starts
+  its Skeptic helper before the pause, one warning says that the review ran at the lower
+  effort, for example `Warning: session 2 started its review without the pause, at
+  effort high.` The session goes on.
 - **Session end:** how long it took, how it ended, and your plan use now. A failure
   says why, for example `it failed with an error: <the first 200 characters>`.
 - **Run end:** why the run stopped; after a cap, the next step; the totals; Jev's cost;
@@ -337,6 +352,12 @@ Keep half of the week for your own work. Give builds more effort.
 
 ```
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" --week-line 50 --g-effort high
+```
+
+A cheaper run: design reviews at effort `high`, not `xhigh`.
+
+```
+python "$HOME\.claude\skills\brainstorming\auto_loop.py" --r-effort high
 ```
 
 Let the model decide less alone: a higher pass line, more design reviews.

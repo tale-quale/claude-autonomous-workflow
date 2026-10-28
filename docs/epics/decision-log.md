@@ -1349,22 +1349,6 @@ weekly check off (a session cut by the weekly limit fails midway).
 
 Epic: [review-effort](review-effort.md)
 
-Understanding summary:
-
-- A new option `--r-effort LEVEL` for `auto_loop.py`, default `xhigh`: the effort of
-  the design review in design and phase sessions.
-- Why: by hand the owner raises the effort to `xhigh` before "review it"; the loop
-  should do the same.
-- The design part keeps `--b-effort`, builds keep `--g-effort`, triage has no review.
-- Success: a reviewed design runs its review and all after it at `--r-effort`, in the
-  same conversation.
-- Not included: other effort changes inside a session; an effort for triage.
-
-Assumptions: the prompt names the review effort and the helper starts at it; no pause
-when both efforts are equal (changed by the review, D132); the time limit counts both
-parts; a cut resumes at the effort of its part; one pause per session; no limit check
-between the parts; the same value checks as the other effort options.
-
 ### D131 — A design or phase session pauses before its review and resumes at `--r-effort`
 
 **Short:** `--r-effort LEVEL` (default `xhigh`) sets the effort of the review in design

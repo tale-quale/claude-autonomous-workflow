@@ -45,7 +45,7 @@ differ, this file wins.
 ## The command
 
 ```
-python "$HOME\.claude\skills\brainstorming\auto_loop.py" [sessions] [--until week|5h] [--week-line N] [--b-effort LEVEL] [--g-effort LEVEL] [--pass LINE] [--review LINE]
+python "$HOME\.claude\skills\brainstorming\auto_loop.py" [sessions] [--until week|5h] [--week-line N] [--b-effort LEVEL] [--g-effort LEVEL] [--r-effort LEVEL] [--pass LINE] [--review LINE]
 ```
 
 - `sessions`: an optional cap on the sessions of the run. Without it: no cap, but then
@@ -58,6 +58,8 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" [sessions] [--until wee
   `--b-effort high` and `--b-effort=high` work. Measured 2026-10-26: `claude -p` with
   `--effort low` and `--output-format stream-json --verbose` ran a session with a tool
   call.
+- `--r-effort`: the effort of the design review in design and phase sessions, default
+  `xhigh`, with the same values and checks; see [review-effort](review-effort.md) (D131).
 - `--pass`, `--review`: as in [auto-loop](auto-loop.md).
 - A bad value is a failed start check: one line, exit code 2, no session.
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-10-27 — The live check of the review effort; the manual names `--r-effort`
+
+The live check passed (D131, D132): one run of `auto_loop.py 1 --review 0.01 --b-effort
+medium --r-effort high` in a toy project. The design session paused, and the script
+resumed it at effort `high` with `review it`; the session log shows `medium` before and
+`high` after, and the Skeptic helper started at `high`. The cache survived the change of
+effort. The run cost about 205,500 units; the report shows 165,899, because it leaves out
+the helper. Result: `docs/epics/review-effort.md`, "Testing".
+`docs/auto-loop-manual.md` names `--r-effort` in the usage line and the arguments, with
+an example for a cheaper run, the run-start line with three efforts, the switch line and
+the warning. `docs/epics/auto-loop-unattended.md` names it in the command and the
+options.
+
 ## 2026-10-27 — The review of a design session runs at its own effort
 
 `skills/brainstorming/auto_loop.py` (D131, D132). `--r-effort LEVEL`, default `xhigh`,
