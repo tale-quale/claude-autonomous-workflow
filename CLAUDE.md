@@ -2,6 +2,10 @@
 
 Global rules. Project-specific rules live in the project's `CLAUDE.md`.
 
+## Tokens
+
+Tokens are limited. If several ways give the same result, take the one with the fewest tokens: read only the lines you need, batch tool calls, skip repeated checks. Delete a tool that is broken; never retry it.
+
 ## Files
 
 - `PLAN.md` — concise roadmap, under 150 lines. Not a spec.
