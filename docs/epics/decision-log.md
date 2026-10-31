@@ -1439,22 +1439,6 @@ a run that dies mid-session would lose it).
 
 Epic: [auto-loop-mcp](auto-loop-mcp.md)
 
-Understanding summary:
-
-- Headless loop sessions cannot use a project's MCP tools: `circle-draw` session
-  619ea95d, 2026-10-29, was refused its one Godot MCP call. Turning a server on in the
-  project's local settings starts it but gives no allow rule.
-- Goal: every project that names servers in `.mcp.json` gets their tools in loop
-  sessions, with no hand edit per project.
-- For the owner, running builds through the auto loop in any project.
-- Success: a loop build in `circle-draw` gets a result from a `mcp__godot__*` call.
-- Non-goals: user, local-scope and plugin servers; interactive sessions; any other new
-  tool permission.
-
-Assumptions: every server in `.mcp.json` is allowed, turned on or not; the rule is
-the whole server; all four session kinds get it; the file is read again per session;
-the change is D137, phase 7.
-
 ### D137 — The loop allows the tools of each server in the project's `.mcp.json`
 
 **Short:** Before each session and each resume, the loop reads `.mcp.json` in the

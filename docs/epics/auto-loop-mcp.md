@@ -89,6 +89,11 @@ The live check, two parts:
    an MCP check. It passes when the session log holds a `mcp__godot__*` tool result
    that is not an error. The model's own words do not count.
 
+Part 1 passed 2026-10-30, session c6c7a553: the log holds a result, no error, for
+`WebSearch` and for `mcp__godot__get_godot_version` (`4.7.2.stable.official`). The list
+was `Bash,PowerShell,Read,mcp__godot`, so `WebSearch` came from the project's own allow
+list: the rules add up, and risk 3 did not happen.
+
 ## Risks
 
 1. **Trust.** A cloned project's `.mcp.json` could name a harmful server. A session

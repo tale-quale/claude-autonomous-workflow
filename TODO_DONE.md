@@ -1275,3 +1275,21 @@ Search it by keyword and read only the matching item. Never read it whole.
   Run no headless test: the tests use a stand-in for `claude`.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes.
 
+- [x] [phase 7] **The loop allows the project's MCP tools** (D137, D138) — D137, D138 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/auto-loop-mcp.md`, all sections.
+  1. `skills/brainstorming/auto_loop.py`: `session_command` reads `.mcp.json` in the
+     project root as `utf-8-sig` and adds `mcp__<name>` to `--allowedTools` for each
+     usable server name, for every session and every resume. The two warning lines of
+     "Edge cases" go to the report.
+  2. The six unit tests of "Checks". Old tests that expect exactly
+     `Bash,PowerShell,Read` stay: they run without a `.mcp.json`.
+  3. `docs/auto-loop-manual.md`: one line under FILES on `.mcp.json`. `docs/epics/auto-loop.md`,
+     "The four sessions": one line under the command that points to `auto-loop-mcp.md`.
+     A `CHANGELOG.md` entry.
+  4. The live check of "Checks", part 1 only: one headless Haiku call in
+     `C:/Users/taleq/Develop/Godot/circle-draw`. Part 2 runs in that project's next loop
+     build.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and the part 1
+  session log shows a result, not an error, for both `WebSearch` and
+  `mcp__godot__get_godot_version`.
+

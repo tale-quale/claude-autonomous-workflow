@@ -2072,6 +2072,105 @@ class LoopTest(unittest.TestCase):
             self.run_loop(sessions=[interrupted])
             self.assertEqual(after("Session 1 stopped by Ctrl+C after ")[:2], [closed, "Run stopped: you pressed Ctrl+C."])
 
+    def mcp_file(self, content):
+        """Write the project's `.mcp.json`: these bytes, or this object as JSON."""
+        Path(auto_loop.MCP_FILE).write_bytes(content if isinstance(content, bytes) else json.dumps(content).encode("utf-8"))
+
+    def allowed(self):
+        """The `--allowedTools` list of each session and resume of the run."""
+        return [command[command.index("--allowedTools") + 1] for command, _, _ in self.claude.calls]
+
+    def mcp_lines(self):
+        """What the run printed about `.mcp.json`."""
+        return [line for line in self.said if ".mcp.json" in line]
+
+    def cut_part(self):
+        """A part of a session that the 5-hour limit cuts; the run resumes it after the reset."""
+        self.clock.now += 20 * 60
+        event = limits(five=1.0, five_status="rejected", resets=self.clock.now + 3600)
+        return stream("You've hit your session limit", code=1, events=[event])
+
+    def test_25_no_mcp_file_leaves_the_command_as_it_was(self):
+        self.run_loop("1", sessions=[self.then(items=[])])
+        self.assertEqual(self.allowed(), ["Bash,PowerShell,Read"])
+        self.assertEqual(self.mcp_lines(), [])
+
+    def test_26_one_server_gets_its_rule_in_every_session_and_resume(self):
+        rule = "Bash,PowerShell,Read,mcp__godot"
+        with self.subTest("one build"):
+            self.mcp_file({"mcpServers": {"godot": {"command": "node"}}})
+            self.run_loop("1", sessions=[self.then(items=[])])
+            self.assertEqual(self.allowed(), [rule])
+            self.assertEqual(self.mcp_lines(), [])
+        with self.subTest("a session that the limit cuts: its resume has the rule too"):
+            self.write([ITEM])
+            self.run_loop("1", sessions=[self.cut_part, self.then(items=[])])
+            self.assertEqual(self.allowed(), [rule, rule])
+        with self.subTest("a phase session"):
+            self.write()
+            self.run_loop("1", sessions=[self.then("AUTO DESIGN nothing: every phase is done.")])
+            self.assertEqual(self.allowed(), [rule])
+        with self.subTest("the build, design and triage of a run"):
+            self.five_sessions()
+            self.assertEqual(self.allowed(), [rule] * 5)
+        with self.subTest("the file is read again for each session"):
+            self.write([ITEM, ITEM_2])
+
+            def adds_a_server():
+                self.mcp_file({"mcpServers": {"godot": {}, "fresh": {}}})
+                return self.then(items=[ITEM_2])()
+
+            self.run_loop("2", sessions=[adds_a_server, self.then(items=[])])
+            self.assertEqual(self.allowed(), [rule, f"{rule},mcp__fresh"])
+        with self.subTest("no servers: no rule and no line"):
+            self.write([ITEM])
+            self.mcp_file({"mcpServers": {}})
+            self.run_loop("1", sessions=[self.then(items=[])])
+            self.assertEqual(self.allowed(), ["Bash,PowerShell,Read"])
+            self.assertEqual(self.mcp_lines(), [])
+
+    def test_27_two_servers_get_their_rules_in_the_order_of_the_file(self):
+        self.mcp_file({"mcpServers": {"zeta": {}, "alpha-1": {}}})
+        self.run_loop("1", sessions=[self.then(items=[])])
+        self.assertEqual(self.allowed(), ["Bash,PowerShell,Read,mcp__zeta,mcp__alpha-1"])
+
+    def test_28_a_broken_file_warns_once_per_session_and_the_run_goes_on(self):
+        line = ".mcp.json unreadable: MCP tools not allowed"
+        for name, content in (
+            ("no JSON", b"{not json"),
+            ("no UTF-8", b'{"mcpServers": {"caf\xe9": {}}}'),
+            ("no object", []),
+            ("no mcpServers", {}),
+            ("mcpServers is no object", {"mcpServers": ["godot"]}),
+        ):
+            with self.subTest(name):
+                self.mcp_file(content)
+                self.write([ITEM])
+                code, _, _ = self.run_loop("1", sessions=[self.then(items=[])])
+                self.assertEqual(code, 0)
+                self.assertEqual(self.allowed(), ["Bash,PowerShell,Read"])
+                self.assertEqual(self.mcp_lines(), [line])
+        with self.subTest("the line repeats for each session, but not for a resume"):
+            self.write([ITEM, ITEM_2])
+            self.run_loop("2", sessions=[self.cut_part, self.then(items=[ITEM_2]), self.then(items=[])])
+            self.assertEqual(len(self.claude.calls), 3)
+            self.assertEqual(self.mcp_lines(), [line, line])
+
+    def test_29_a_file_with_a_bom_reads_like_one_without(self):
+        self.mcp_file('﻿{"mcpServers": {"godot": {}}}'.encode("utf-8"))
+        self.run_loop("1", sessions=[self.then(items=[])])
+        self.assertEqual(self.allowed(), ["Bash,PowerShell,Read,mcp__godot"])
+        self.assertEqual(self.mcp_lines(), [])
+
+    def test_30_a_name_that_no_rule_can_hold_is_skipped_with_its_line(self):
+        self.mcp_file({"mcpServers": {"my.srv": {}, "good_one": {}, "my__srv": {}, "": {}}})
+        self.run_loop("1", sessions=[self.then(items=[])])
+        self.assertEqual(self.allowed(), ["Bash,PowerShell,Read,mcp__good_one"])
+        self.assertEqual(
+            self.mcp_lines(),
+            [f'.mcp.json server "{name}" skipped: name not usable in a rule' for name in ("my.srv", "my__srv", "")],
+        )
+
 
 class StartSessionTest(unittest.TestCase):
     """start_session with a real process: a small Python program in the place of `claude`."""

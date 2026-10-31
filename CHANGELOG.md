@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-10-30 — The loop allows the project's MCP tools
+
+`skills/brainstorming/auto_loop.py` (D137, D138). Before each session and each resume,
+the loop reads `.mcp.json` in the project root and allows every tool of each server in
+it, so a build can call the Godot MCP without a rule in each project. A broken file or
+an unusable server name prints one warning line per session, and the run goes on.
+`docs/epics/auto-loop-mcp.md` holds the design. `test_auto_loop.py`: 33 tests pass, the
+new `test_25` to `test_30` are the six tests of the design. Live check part 1 passed in
+`circle-draw`; part 2 runs in that project's next loop build.
+
 ## 2026-10-28 — The item lines print live
 
 `skills/brainstorming/auto_loop.py` (D135). Right after a session's end line, Ctrl+C

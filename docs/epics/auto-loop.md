@@ -188,6 +188,8 @@ claude -p "<prompt>" --permission-mode acceptEdits --allowedTools "Bash,PowerShe
   --output-format json
 ```
 
+The list also gets one rule per server in the project's `.mcp.json`: [auto-loop-mcp](auto-loop-mcp.md).
+
 | Step | Prompt | Time limit |
 |---|---|---|
 | build | the `/goal` line of `autonomous-development` | none |

@@ -35,6 +35,7 @@ import textwrap
 import threading
 import time
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 
@@ -81,6 +82,9 @@ REPORTS = Path.home() / ".claude" / "auto-loop-reports"
 EPICS = "docs/epics"
 DECISION_LOG = "docs/epics/decision-log.md"
 STATUS = ("status", "--short", "--untracked-files=all")
+TOOLS = "Bash,PowerShell,Read"
+MCP_FILE = ".mcp.json"  # in the project root; each server in it gets an allow rule
+MCP_NAME = re.compile(r"[A-Za-z0-9_-]+")  # what Claude Code surely keeps as it is in a rule
 
 WAITS = "AWAITING USER DECISION"
 AUTO_DESIGN = "AUTO DESIGN"
@@ -420,11 +424,31 @@ def choose_step(todo: str, skipped: set[str], drafts: list[str], blocked: set[st
     return "phase", ""
 
 
-def session_command(claude: str, prompt: str, effort: str) -> list[str]:
-    """One headless session: it may edit files, use the shell and read two folders outside the project.
+def mcp_rules() -> tuple[list[str], list[str]]:
+    """The allow rule of each usable server in the project's `.mcp.json`, and one warning line for each problem."""
+    try:
+        data = json.loads(Path(MCP_FILE).read_text(encoding="utf-8-sig"))  # PowerShell 5.1 often writes a BOM
+    except FileNotFoundError:
+        return [], []
+    except (OSError, ValueError):  # no JSON, or no UTF-8
+        data = None
+    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    if not isinstance(servers, dict):
+        return [], [f"{MCP_FILE} unreadable: MCP tools not allowed"]
+    usable = [name for name in servers if MCP_NAME.fullmatch(name) and "__" not in name]
+    warnings = [f'{MCP_FILE} server "{name}" skipped: name not usable in a rule' for name in servers if name not in usable]
+    return [f"mcp__{name}" for name in usable], warnings
+
+
+def session_command(claude: str, prompt: str, effort: str, warn: Callable[[str], None]) -> list[str]:
+    """One headless session: it may edit files, use the shell, call the project's MCP servers and read two folders
+    outside the project.
 
     It prints its events as JSON lines, and the appended rule asks it for `PROGRESS:` lines.
     """
+    rules, warnings = mcp_rules()
+    for line in warnings:
+        warn(line)
     return [
         claude,
         "-p",
@@ -432,7 +456,7 @@ def session_command(claude: str, prompt: str, effort: str) -> list[str]:
         "--permission-mode",
         "acceptEdits",
         "--allowedTools",
-        "Bash,PowerShell,Read",
+        ",".join([TOOLS, *rules]),
         "--add-dir",
         FOLDER.as_posix(),
         "--add-dir",
@@ -606,6 +630,13 @@ class Run:
         self.number = 0  # the number of the session that runs
         self.shown_id = ""  # the session id that the id line of that session printed
         self.early = ""  # the warning that a helper start before the pause prints once; empty when none may print
+        self.mcp_warned: set[str] = set()  # the `.mcp.json` warnings of this session, over all its parts
+
+    def warn_mcp(self, line: str) -> None:
+        """Print a warning about `.mcp.json` once per session, however often a resume reads the file."""
+        if line not in self.mcp_warned:
+            self.mcp_warned.add(line)
+            self.say(line)
 
     def say(self, text: str, indent: str = "", hang: str = "") -> None:
         """One sentence, as lines of at most 100 characters: the first with the time, the others with `      |  `.
@@ -894,7 +925,7 @@ class Run:
         else:
             env[judge.COST_LOG_VAR] = str(self.jev)  # judge.py adds a line per answer of Jev
         prompt = self.prompt(step, entry, before.entries)
-        self.uses = {}  # over all parts of the session
+        self.uses, self.mcp_warned = {}, set()  # over all parts of the session
         self.number, self.shown_id = number, ""
         spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
         late, past = 0, 0  # the cuts in a row whose reset time was past, and all such cuts
@@ -903,7 +934,7 @@ class Run:
         named = reviews and self.efforts["review"] != effort  # their prompt names the review effort
         self.early = f"Warning: session {number} started its review without the pause, at effort {effort}." if named else ""
         while True:
-            command = session_command(self.claude, prompt, effort) + (["--resume", resume] if resume else [])
+            command = session_command(self.claude, prompt, effort, self.warn_mcp) + (["--resume", resume] if resume else [])
             self.result, self.other, self.warned, self.cut, self.started_id = None, [], set(), False, None
             minutes = MINUTES[step] and MINUTES[step] - spent / 60  # the time limit counts no wait
             began = clock()

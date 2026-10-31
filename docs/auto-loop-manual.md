@@ -330,6 +330,9 @@ checks only. Claude sessions show no dollars, because your plan covers them.
 `TODO.md`, `PLAN.md`, `docs/epics/`, `docs/epics/decision-log.md`
 : What the sessions read and write in the project.
 
+`.mcp.json`
+: Read before each session and each resume. Sessions may call every tool of each server in it.
+
 ## ENVIRONMENT
 
 `OPENROUTER_API_KEY`
