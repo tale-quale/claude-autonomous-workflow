@@ -1434,3 +1434,46 @@ before the review) prints a line only for a new id. No id in the event: no line.
 line goes to the report file, so the id survives a closed window. No model tokens; one
 report line per session. Rejected: the id in the end line (it already fills a line, and
 a run that dies mid-session would lose it).
+
+## 2026-10-30 — The loop allows the project's MCP tools
+
+Epic: [auto-loop-mcp](auto-loop-mcp.md)
+
+Understanding summary:
+
+- Headless loop sessions cannot use a project's MCP tools: `circle-draw` session
+  619ea95d, 2026-10-29, was refused its one Godot MCP call. Turning a server on in the
+  project's local settings starts it but gives no allow rule.
+- Goal: every project that names servers in `.mcp.json` gets their tools in loop
+  sessions, with no hand edit per project.
+- For the owner, running builds through the auto loop in any project.
+- Success: a loop build in `circle-draw` gets a result from a `mcp__godot__*` call.
+- Non-goals: user, local-scope and plugin servers; interactive sessions; any other new
+  tool permission.
+
+Assumptions: every server in `.mcp.json` is allowed, turned on or not; the rule is
+the whole server; all four session kinds get it; the file is read again per session;
+the change is D137, phase 7.
+
+### D137 — The loop allows the tools of each server in the project's `.mcp.json`
+
+**Short:** Before each session and each resume, the loop reads `.mcp.json` in the
+project root and adds `mcp__<name>` to `--allowedTools` for each key under
+`mcpServers`. No file: no change. A broken file, or a name that is empty, holds `__` or
+a character other than a letter, a digit, `_` or `-`: a warning line, and no rule for
+it. No model tokens. Rejected: an allow rule in each project's `.claude/settings.json`
+(the owner would have to remember it in every new project); single tools instead of
+whole servers (the loop cannot know which tools an item needs).
+
+### D138 — The review of the MCP allow rules: REVISE, eight objections
+
+**Short:** A Skeptic review (23,006 tokens) brought 8 objections; the owner agreed with
+every proposed verdict. Accepted: read the file as `utf-8-sig` for a BOM (6); skip
+unusable server names with a warning instead of guessing Claude Code's name rule (5); a
+live check from the session log, plus one Haiku call that shows the CLI rules add to the
+settings rules (4). Accepted as text: a session can add a server by itself, but Bash is
+already unlimited (1); local-scope and plugin servers are out of scope (7); MCP results
+cost tokens that the items need anyway (8). Rejected: a refusal that still happens goes
+unseen (2; the build closes nothing, says why, and the run stops); risky or stuck tools
+of a harmless server (3; the owner chose whole servers, and a stuck Bash command has the
+same risk).
