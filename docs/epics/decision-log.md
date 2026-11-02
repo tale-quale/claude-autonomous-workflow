@@ -1521,23 +1521,6 @@ items: circle-draw, D41 to D43).
 
 Epic: [waits-list](waits-list.md)
 
-**Understanding summary**
-
-- A short list of the sessions that wait for the owner, each with its ID and question.
-- Why: full replies push the questions up the screen, and the owner must scroll.
-- For the owner, after a run he watched or did not watch.
-- Almost no token cost: one short line per waiting build.
-- Success: each question and its resume command stand at the end of the console.
-- Not included: a memory between runs; any change to which items the loop builds.
-
-**Assumptions**
-
-- The list shows every waiting build of the run, with no removal of overlaps.
-- No `Asks:` line: the reply's last line, cut to 200 characters. Several: the first.
-- A failed or cut session is not listed; it keeps its "To go on by hand" line.
-- The list holds only its own run. "What the run did" stays as it is (D135).
-- Phase 7 work. An answer in `--ask` is one line, and its prompt holds no `/goal` line.
-
 ### D144 — The run ends with a short list of what waits
 
 **Short:** "Waits for you:" moves to the very end of the run: each waiting build as
@@ -1562,23 +1545,6 @@ saves only typing); always pausing 10 minutes (a run with 11 waits stands still 
 hours); the list alone (each late answer pays the full cache write).
 
 ## 2026-11-01 — A cut session that is done but has no result line
-
-No epic file: a small fix of `limit-resume.md`, step 1 of "What the run does".
-
-**Understanding summary**
-
-- A build or triage that the 5-hour limit cuts can be done and still leave no `result` line.
-- The loop then crashes in `settle`, and the whole run dies. A throwaway test reproduced it.
-- For the owner, in `--until week` runs. Other runs treat this case as a failed session.
-- Success: the session ends as finished, and the run goes on with the next one.
-- Not included: the units of the lost part; the two units entries of phase 7 cover them.
-
-**Assumptions**
-
-- Such a session shows no `Done:` line, because that line is in the lost reply. The item
-  title still shows in its changes.
-- A design session is not affected: `is_done` is never true for it.
-- The fix goes in `reply_lines`, so every caller is safe.
 
 ### D146 — A missing `result` line counts as an empty reply
 

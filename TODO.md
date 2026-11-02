@@ -2,19 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] A cut session that is done but has no `result` line — D146 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/limit-resume.md`, "What the run
-  does", step 1. Today `settle` crashes in `reply_lines(None)` and the run dies.
-  1. In `auto_loop.py`, make `reply_lines` take `None` as an empty reply. `done_lines`
-     no longer needs its own `or {}`.
-  2. In `test_auto_loop.py`, `test_20_the_safety_rules_of_a_cut`, add two subtests: a
-     build and a triage that the limit cuts, done, with no `result` line. Each ends with
-     no resume and the usual end line ("cut 1 time by the 5-hour limit: 1 item closed",
-     or "1 entry handled" for the triage),
-     and the run ends with code 0.
-  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and both new
-  subtests fail without the change.
-
 ## Discovered
 
 - [phase 7] A part that the limit cuts resumes with the `/goal` line. If an answered part

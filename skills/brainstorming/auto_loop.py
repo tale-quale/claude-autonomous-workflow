@@ -601,7 +601,7 @@ def last(items: list[Item], counts: Counter) -> list[Item]:
 
 def done_lines(result: dict | None) -> list[str]:
     """The `Done:` lines of a session's final reply, without their marks; a line with no text after `Done:` is none."""
-    found = (DONE_LINE.match(line) for line in reply_lines(result or {}))
+    found = (DONE_LINE.match(line) for line in reply_lines(result))
     return [f"Done: {line.group(1).strip()}" for line in found if line and line.group(1).strip()]
 
 
@@ -639,13 +639,15 @@ def changes(before: State, after: State, result: dict | None = None) -> list[str
     return lines + [f"New entry: {entry}" for entry in new_entries(before, after)]
 
 
-def reply_lines(result: dict) -> list[str]:
-    """The lines of a session's final reply that are not empty, without `PROGRESS:` lines: no such line hides its end."""
-    lines = (line.strip() for line in str(result.get("result") or "").split("\n"))
+def reply_lines(result: dict | None) -> list[str]:
+    """The lines of a session's final reply that are not empty, without `PROGRESS:` lines: no such line hides its end.
+
+    A session with no `result` line has an empty reply."""
+    lines = (line.strip() for line in str((result or {}).get("result") or "").split("\n"))
     return [line for line in lines if line and not line.startswith(PROGRESS)]
 
 
-def design_report(result: dict) -> str:
+def design_report(result: dict | None) -> str:
     """What the last `AUTO DESIGN` line of a session's final reply says after those words: "decided D70: ..."."""
     report = next((line for line in reversed(reply_lines(result)) if line.startswith(AUTO_DESIGN)), "")
     return report[len(AUTO_DESIGN) :].strip()

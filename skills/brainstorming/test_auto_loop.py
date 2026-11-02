@@ -1629,6 +1629,27 @@ class LoopTest(unittest.TestCase):
             self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (0, 1, []))
             self.assertIn("Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: 1 entry handled.", " ".join(self.said))
 
+        def no_result(**state):
+            def part():
+                code, lines, err = self.then(minutes=20, **state, **rejected)()
+                return code, lines[:-1], err  # its `result` line, the last one, never came
+
+            return part
+
+        with self.subTest("a cut build that is done, with no result line, ends with no resume"):
+            self.write([ITEM])
+            code, _, _ = self.run_loop("1", sessions=[no_result(items=[], commit="Fix the README")])
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (0, 1, []))
+            self.assertIn("Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: 1 item closed.", " ".join(self.said))
+            self.assertFalse(any("was cut" in line for line in self.said), self.said)
+        with self.subTest("a cut triage that is done, with no result line, ends with no resume"):
+            self.write([], [NEW])
+            owner = NEW.replace("[phase 2]", "[phase 2] [owner]")
+            code, _, _ = self.run_loop("1", sessions=[no_result(entries=[owner])])
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (0, 1, []))
+            self.assertIn("Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: 1 entry handled.", " ".join(self.said))
+            self.assertFalse(any("was cut" in line for line in self.said), self.said)
+
         def dirty():
             self.git.status = [" M README.md"]
             return self.then(items=[], minutes=20, **rejected)()

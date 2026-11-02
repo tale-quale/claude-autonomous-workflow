@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-01 — A cut session that is done needs no `result` line
+
+`skills/brainstorming/auto_loop.py` (D146). A build or triage that the 5-hour limit cuts
+after its work is done, with no `result` line, now ends as finished, with no resume. Before,
+the run crashed in `reply_lines`. `test_auto_loop.py` passes, 67 tests; the two new subtests
+of `test_20` fail without the change.
+
 ## 2026-11-01 — `--ask`: answers during the run
 
 `skills/brainstorming/auto_loop.py` (D145). With `--ask`, a build that waits asks the
