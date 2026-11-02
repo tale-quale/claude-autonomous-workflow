@@ -9,7 +9,8 @@
      no longer needs its own `or {}`.
   2. In `test_auto_loop.py`, `test_20_the_safety_rules_of_a_cut`, add two subtests: a
      build and a triage that the limit cuts, done, with no `result` line. Each ends with
-     no resume and the usual end line ("cut 1 time by the 5-hour limit: 1 item closed"),
+     no resume and the usual end line ("cut 1 time by the 5-hour limit: 1 item closed",
+     or "1 entry handled" for the triage),
      and the run ends with code 0.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and both new
   subtests fail without the change.
