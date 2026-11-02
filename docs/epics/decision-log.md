@@ -1506,9 +1506,6 @@ finding, so numbers climb; rating the whole queue costs an estimated 150,000 uni
 token share for side work (one side design costs 400,000–600,000 units, and the count
 is about 20% too low).
 
-Reopen this when a plan limit starts to stop runs: the weekly use reached 83% about 5
-days after its reset. The epic keeps the design and the numbers.
-
 ### D140 — The loop never designs a phase
 
 **Short:** The `phase` step, its session and its code leave `auto_loop.py`, `judge.py`

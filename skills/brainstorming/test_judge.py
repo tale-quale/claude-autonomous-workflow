@@ -563,10 +563,6 @@ class JudgeTest(JudgeCase):
 
 
 # The design mode. These texts are the design's, word for word.
-ABOUT_PHASE = (
-    "`entry` is a phase of the plan of the project in `project`. It names outcomes, not a design. "
-    "`decision` is the design that a coding agent wrote for it."
-)
 DESIGN_QUESTIONS = {
     "complex": {
         "type": "noul",
@@ -582,34 +578,10 @@ DESIGN_QUESTIONS = {
     },
 }
 
-# Two headings start with "Phase 2". A `### ` line and a `## ` inside a line end no phase.
-PHASES = PLAN + """\
-
-The script prints one line.
-
-- `main.py` prints `Hello, world` · done
-
-### Notes
-The README wins. A `## ` inside a line ends nothing.
-
-## Phase 2 — Tests
-
-A test checks the greeting.
-
-## Phase 20 — Later
-"""
-
-PHASE_1 = (
-    "Phase 1 — Greeting The script prints one line. - `main.py` prints `Hello, world` · done"
-    " ### Notes The README wins. A `## ` inside a line ends nothing."
-)
-
-
-def design(entry="README.md says", decision="Change the word.", phase=None, decisions=(), **facts):
-    """One design of the input: every fact false unless it is named. With `phase` it names a phase, not an entry."""
-    subject = {"entry": entry} if phase is None else {"phase": phase}
+def design(entry="README.md says", decision="Change the word.", decisions=(), **facts):
+    """One design of the input: every fact false unless it is named."""
     facts = {"money": False, "outside": False, "lost": False, **facts}
-    return {**subject, "decision": decision, **facts, "decisions": list(decisions)}
+    return {"entry": entry, "decision": decision, **facts, "decisions": list(decisions)}
 
 
 def reply(complexity=0.1, money=0.1, lost=0.1):
@@ -647,7 +619,6 @@ class DesignTest(JudgeCase):
             ("lost", design(lost=True)),
             ("money,lost", design(money=True, lost=True)),
             ("money,outside,lost", design(money=True, outside=True, lost=True, decisions=["D18"])),
-            ("outside", design(phase="Phase 1", outside=True)),
             ("lost", design("No entry starts like this", lost=True)),
         ]
         for names, given in cases:
@@ -670,15 +641,11 @@ class DesignTest(JudgeCase):
                 self.assertEqual((code, out), (0, expected))
                 self.assertEqual(len(jev.bodies), 1)
 
-    def test_04_phase_or_changed_decision_gives_review_and_still_waits_at_the_limit(self):
-        phase, changed = design(phase="Phase 1"), design(decisions=["D18", "D26"])
+    def test_04_changed_decision_gives_review_and_still_waits_at_the_limit(self):
+        changed = design(decisions=["D18", "D26"])
         runs = {
-            "a phase": (phase, reply(), "1 review phase\n"),
             "a list of decisions": (changed, reply(), "1 review fact:decisions\n"),
             "a list of decisions, and a complex design": (changed, reply(0.93), "1 review fact:decisions\n"),
-            "a phase with a list of decisions": (design(phase="Phase 1", decisions=["D18"]), reply(), "1 review phase\n"),
-            "a phase, money at the limit": (phase, reply(money=0.6), "1 wait money 0.60\n"),
-            "a phase, lost at the limit": (phase, reply(lost=0.6), "1 wait lost 0.60\n"),
             "a list of decisions, money at the limit": (changed, reply(money=0.6), "1 wait money 0.60\n"),
             "a list of decisions, lost at the limit": (changed, reply(lost=0.6), "1 wait lost 0.60\n"),
         }
@@ -709,7 +676,7 @@ class DesignTest(JudgeCase):
     def test_06_what_breaks_gives_wait_with_the_reason(self):
         missing = design("No entry starts like this")
         with self.subTest("no key"):
-            given = [design(), design(money=True), missing, design(phase="Phase 1")]
+            given = [design(), design(money=True), missing, design(decisions=["D18"])]
             self.assertEqual(
                 self.run_design(designs=given, key=None),
                 (0, "1 wait no-key\n2 wait fact:money\n3 wait no-key\n4 wait no-key\n", NO_KEY),
@@ -717,7 +684,7 @@ class DesignTest(JudgeCase):
             self.assertEqual(self.jev.bodies, [])
         with self.subTest("no answer"):
             jev = FakeJev(TimeoutError(), (503, b"busy"))
-            given = [design(phase="Phase 1"), design(decisions=["D18"]), design(lost=True), missing]
+            given = [design(), design(decisions=["D18"]), design(lost=True), missing]
             code, out, _ = self.run_design(designs=given, jev=jev)
             # Two failed tries end the calls. Only a true fact keeps its own answer after that.
             self.assertEqual(
@@ -734,8 +701,8 @@ class DesignTest(JudgeCase):
             "money at 1.7": reply(money=1.7),
             "complex is true": reply(complexity=True),
         }
-        # A phase and a list of decisions do not turn a broken answer into `review`.
-        given = [design(phase="Phase 1", decisions=["D18"]), design("The folder has no tests")]
+        # A list of decisions does not turn a broken answer into `review`.
+        given = [design(decisions=["D18"]), design("The folder has no tests")]
         for name, bad in broken.items():
             with self.subTest(name):
                 jev = FakeJev(bad, reply(0.9))
@@ -751,7 +718,7 @@ class DesignTest(JudgeCase):
             )
             self.assertEqual(self.jev.bodies, [])
 
-    def test_07_entry_and_phase_together_or_a_missing_key_exit_2(self):
+    def test_07_a_phase_or_a_missing_key_exit_2(self):
         def encoded(*designs):
             return json.dumps(list(designs)).encode("utf-8")
 
@@ -762,7 +729,8 @@ class DesignTest(JudgeCase):
 
         bad = {
             "entry and phase together": encoded(dict(design(), phase="Phase 1")),
-            "no entry and no phase": encoded(without("entry")),
+            "phase in place of entry": encoded(dict(without("entry"), phase="Phase 1")),
+            "no entry": encoded(without("entry")),
             "no money": encoded(design(), without("money")),
             "no outside": encoded(without("outside")),
             "no lost": encoded(without("lost")),
@@ -771,7 +739,7 @@ class DesignTest(JudgeCase):
             "an empty decision": encoded(design(decision=" ")),
             "money is a text": encoded(design(money="no")),
             "decisions is a text": encoded(dict(design(), decisions="D18")),
-            "phase is a number": encoded(design(phase=4)),
+            "entry is a number": encoded(design(4)),
             "not an object": encoded("README.md says"),
             "not a list": json.dumps(design()).encode("utf-8"),
             "the proposal of a triage": encoded(proposal()),
@@ -783,62 +751,20 @@ class DesignTest(JudgeCase):
                 self.assertTrue(err.startswith("bad input: ") and err.count("\n") == 1, err)
                 self.assertEqual(self.jev.bodies, [])
 
-    def test_08_phase_sends_its_heading_and_the_lines_under_it(self):
-        (self.root / "PLAN.md").write_bytes(PHASES.encode("utf-8"))
-        jev = FakeJev(reply(), reply(), reply())
-        given = [
-            design(phase="Phase 1", decision="One file prints the greeting."),
-            design(phase="  Phase 2 —\tTests "),
-            design(phase="Phase 20"),  # the last heading; no line under it
-            design(phase="Phase 2"),  # two headings start like this
-            design(phase="Phase 3"),  # no heading
-            design(phase="The script prints"),  # a line under a heading
-            design(phase="Greeting"),  # inside a heading, not at its start
-            design(phase="## Phase 1"),  # the `## ` is not part of the heading
-            design(phase="Plan"),  # the title line starts with `# `
-            design(phase=" "),  # no words name no phase
-        ]
-        code, out, _ = self.run_design(designs=given, jev=jev)
-        self.assertEqual(
-            (code, out),
-            (0, "1 review phase\n2 review phase\n3 review phase\n" + "".join(f"{n} wait bad-entry\n" for n in range(4, 11))),
-        )
+    def test_08_a_design_sends_the_line_about_a_finding_and_no_policy(self):
+        jev = FakeJev(reply())
+        code, out, _ = self.run_design(designs=[design()], jev=jev)
+        self.assertEqual((code, out), (0, "1 plain 0.10\n"))
         self.assertEqual(jev.bodies[0], {
             "model": "typesafe/jev-1.14",
             "state": {
                 "project": PROJECT,
-                "about_entry": ABOUT_PHASE,
-                "entry": PHASE_1,
-                "decision": "One file prints the greeting.",
+                "about_entry": judge.ABOUT,
+                "entry": ENTRIES[0],
+                "decision": "Change the word.",
             },
             "questions": DESIGN_QUESTIONS,
         })
-        self.assertEqual(jev.bodies[1]["state"]["entry"], "Phase 2 — Tests A test checks the greeting.")
-        self.assertEqual(jev.bodies[2]["state"]["entry"], "Phase 20 — Later")
-        with self.subTest("CRLF"):
-            (self.root / "PLAN.md").write_bytes(PHASES.replace("\n", "\r\n").encode("utf-8"))
-            jev = FakeJev(reply())
-            code, out, _ = self.run_design(designs=[design(phase="Phase 1")], jev=jev)
-            self.assertEqual((code, out), (0, "1 review phase\n"))
-            self.assertEqual(jev.bodies[0]["state"]["entry"], PHASE_1)
-        with self.subTest("an entry keeps the line about a finding, and has no policy either"):
-            jev = FakeJev(reply())
-            code, out, _ = self.run_design(designs=[design()], jev=jev)
-            self.assertEqual((code, out), (0, "1 plain 0.10\n"))
-            self.assertEqual(jev.bodies[0], {
-                "model": "typesafe/jev-1.14",
-                "state": {
-                    "project": PROJECT,
-                    "about_entry": judge.ABOUT,
-                    "entry": ENTRIES[0],
-                    "decision": "Change the word.",
-                },
-                "questions": DESIGN_QUESTIONS,
-            })
-        with self.subTest("no PLAN.md"):
-            (self.root / "PLAN.md").unlink()
-            self.assertEqual(self.run_design(designs=[design(phase="Phase 1")]), (0, "1 wait bad-entry\n", ""))
-            self.assertEqual(self.jev.bodies, [])
 
     def test_09_draft_mark_leaves_the_entry_text(self):
         licence = "[owner] The folder has no licence file; nothing says which licence the owner wants."

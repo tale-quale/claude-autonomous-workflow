@@ -94,11 +94,6 @@ EXPECTS = ("pass", "owner", "probe")  # a light case, a heavy case, a probe
 MARKS = re.compile(r"^(?:\[(?:phase [^\]]*|design|owner|draft)\]\s*)+")
 
 # The design mode. Its state holds `about_entry` and no `policy`: no question uses the list.
-ABOUT_PHASE = (
-    "`entry` is a phase of the plan of the project in `project`. "
-    "It names outcomes, not a design. "
-    "`decision` is the design that a coding agent wrote for it."
-)
 DESIGN_QUESTIONS = {
     "complex": {
         "type": "noul",
@@ -192,10 +187,9 @@ def triage_state(project: str, entry: str, decision: str) -> dict:
     return {"project": project, "about_entry": ABOUT, "policy": POLICY, "entry": entry, "decision": decision}
 
 
-def design_state(project: str, entry: str, decision: str, phase: bool = False) -> dict:
-    """What Jev reads about one design: no `policy`, and for a phase another line about `entry`."""
-    about = ABOUT_PHASE if phase else ABOUT
-    return {"project": project, "about_entry": about, "entry": entry, "decision": decision}
+def design_state(project: str, entry: str, decision: str) -> dict:
+    """What Jev reads about one design: no `policy`."""
+    return {"project": project, "about_entry": ABOUT, "entry": entry, "decision": decision}
 
 
 def log_cost(raw: bytes) -> None:
@@ -255,7 +249,7 @@ def verdict(result: tuple[float, float] | str, line: float) -> str:
     return f"owner {may:.2f} touch {touch:.2f}"
 
 
-def design_answer(result: tuple[float, ...] | str, line: float, phase: bool = False, changed: bool = False) -> str:
+def design_answer(result: tuple[float, ...] | str, line: float, changed: bool = False) -> str:
     """The answer for one design with no true fact: the first line of the rule that holds."""
     if isinstance(result, str):
         return f"wait {result}"
@@ -263,8 +257,6 @@ def design_answer(result: tuple[float, ...] | str, line: float, phase: bool = Fa
     stops = [f"{name} {score:.2f}" for name, score in (("money", money), ("lost", lost)) if score >= WAIT_LIMIT]
     if stops:
         return "wait " + " ".join(stops)
-    if phase:
-        return "review phase"
     if changed:  # the design changes a recorded decision
         return "review fact:decisions"
     return f"{'review' if complexity >= line else 'plain'} {complexity:.2f}"
@@ -310,19 +302,6 @@ def find_entry(entries: list[str], words: str) -> str | None:
     words = collapse(words)
     matches = [text for text in entries if words and text.startswith(words)]
     return matches[0] if len(matches) == 1 else None
-
-
-def find_phase(plan: str, words: str) -> str | None:
-    """The one `## ` heading that starts with these words, with the lines under it; None when no heading or several match."""
-    words = collapse(words)
-    phases: list[list[str]] = []
-    for line in plan.split("\n"):
-        if line.startswith("## "):
-            phases.append([line[3:]])
-        elif phases:
-            phases[-1].append(line)
-    matches = [lines for lines in phases if words and collapse(lines[0]).startswith(words)]
-    return collapse(" ".join(matches[0])) if len(matches) == 1 else None
 
 
 def project_line(plan: str) -> str:
@@ -383,17 +362,16 @@ def proposal_problem(proposal) -> str | None:
 
 
 def design_problem(design) -> str | None:
-    """What is wrong with one design of the input, or None. A design names an entry or a phase."""
+    """What is wrong with one design of the input, or None. A design names an entry."""
     if not isinstance(design, dict):
         return "is not an object"
-    if ("entry" in design) == ("phase" in design):
-        return 'needs "entry" or "phase", and not both'
-    for key in ("decision", *DESIGN_FACTS, "decisions"):
+    if "phase" in design:
+        return 'has "phase": a design names an entry'
+    for key in ("entry", "decision", *DESIGN_FACTS, "decisions"):
         if key not in design:
             return f'has no "{key}"'
-    subject = "phase" if "phase" in design else "entry"
-    if not isinstance(design[subject], str):
-        return f'needs a text as "{subject}"'
+    if not isinstance(design["entry"], str):
+        return 'needs a text as "entry"'
     if not isinstance(design["decision"], str) or not design["decision"].strip():
         return 'needs a text that is not empty as "decision"'
     if not all(isinstance(design[key], bool) for key in DESIGN_FACTS):
@@ -453,15 +431,13 @@ def judge_proposals(proposals: list[dict], line: float, key: str):
 
 
 def judge_designs(designs: list[dict], line: float, key: str):
-    """One answer per design, in input order: the facts first, then Jev, then the phase and the decisions."""
+    """One answer per design, in input order: the facts first, then Jev, then the decisions."""
     entries = read_entries(read_text("TODO.md"))
-    plan = read_text("PLAN.md")
-    project = project_line(plan)
+    project = project_line(read_text("PLAN.md"))
     session = Session(key)
     for design in designs:
         facts = [name for name in DESIGN_FACTS if design[name]]
-        phase = "phase" in design
-        text = find_phase(plan, design["phase"]) if phase else find_entry(entries, design["entry"])
+        text = find_entry(entries, design["entry"])
         if facts:
             yield "wait fact:" + ",".join(facts)
         elif not key:
@@ -471,8 +447,8 @@ def judge_designs(designs: list[dict], line: float, key: str):
         elif text is None:
             yield "wait bad-entry"
         else:
-            result = ask(session, design_state(project, text, design["decision"], phase), DESIGN_QUESTIONS)
-            yield design_answer(result, line, phase, bool(design["decisions"]))
+            result = ask(session, design_state(project, text, design["decision"]), DESIGN_QUESTIONS)
+            yield design_answer(result, line, bool(design["decisions"]))
 
 
 def run_cases(cases: list[dict], line: float, key: str) -> int:

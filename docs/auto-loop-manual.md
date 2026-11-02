@@ -7,7 +7,7 @@ Design and reasons: [auto-loop](epics/auto-loop.md),
 ## NAME
 
 `auto_loop.py` — runs the workflow of a project without you. It starts one new Claude
-session per step: triage, build, design or phase.
+session per step: triage, build or design.
 
 ## SYNOPSIS
 
@@ -40,9 +40,11 @@ Before each session, the script reads `TODO.md` and picks the first step that fi
    first.
 4. **end** — only entries that wait for you are left (drafts).
 5. **end** — `## Now` holds only blocked items.
-6. **end** — a phase design waits for you as a draft.
-7. **phase** — nothing else is left. The session designs the next phase of `PLAN.md`.
-   The run always ends after it, so you read the phase before it is built.
+6. **end** — nothing is left to do.
+
+Steps 4–6 cost no session. Each prints one more line: `The loop starts no new plan work:
+that needs your /brainstorming.` The loop never designs a phase. Only you shape a phase,
+by hand in `/brainstorming`.
 
 **Blocked items.** A build first does all the items it can. Then it may stop and
 wait for you. Its open items now count as blocked. The run builds again only when:
@@ -86,14 +88,14 @@ data that git does not hold is not decided by the model. It stays a draft in
   Example: `--week-line 60`.
 
 `--b-effort LEVEL`
-: The effort of brainstorming sessions: triage, design and phase. Default: `high`.
+: The effort of brainstorming sessions: triage and design. Default: `high`.
   The review of a design runs at `--r-effort`.
 
 `--g-effort LEVEL`
 : The effort of build sessions (`/goal`). Default: `medium`.
 
 `--r-effort LEVEL`
-: The effort of the design review in design and phase sessions. Default: `xhigh`.
+: The effort of the design review in design sessions. Default: `xhigh`.
   When it differs from `--b-effort`, such a session pauses before its review. The run
   then resumes the same session at this effort with the prompt `review it`, as you do
   by hand. Both parts count as one session, with one time limit. When both efforts are
@@ -143,7 +145,6 @@ failed.
 |---|---|
 | triage | 30 minutes |
 | design | 90 minutes |
-| phase | 120 minutes |
 | build | none |
 
 ## PLAN LIMITS
@@ -182,7 +183,7 @@ During a session, a limit that comes close prints one warning line, for example
 middle of its work. Claude Code then ends it with an error. The run calls this a cut.
 
 1. A build or a triage that is already done ends there: its tree is clean, and it
-   closed an item or handled an entry. A design or phase session always goes on.
+   closed an item or handled an entry. A design session always goes on.
 2. The run prints the cut line with the session id, for example
    `Session 2 was cut by the 5-hour limit. The run waits for its reset at 19:50. To go on
    by hand: claude --resume 3f2a...`.
@@ -227,9 +228,8 @@ The run stops when one of these holds:
 3. After a session, files have uncommitted changes, or a new untracked file is there.
 4. No progress: a build closed no item and did not wait; a triage handled no entry; two
    design sessions in a row left their entries as they were.
-5. A phase session ran.
-6. Nothing is left that the run may do (steps 4–6 of DESCRIPTION).
-7. A plan limit (see PLAN LIMITS).
+5. Nothing is left that the run may do (steps 4–6 of DESCRIPTION).
+6. A plan limit (see PLAN LIMITS).
 
 A build that waits for you does not stop the run.
 
@@ -289,7 +289,7 @@ Example:
   Its transcript is `~/.claude/projects/<project folder>/<session id>.jsonl`. A resumed
   part prints the line again only for a new id. Then short lines that the session
   writes when it finishes a piece of work, and a warning when your plan limit is close.
-- **The review:** when a design or phase session pauses for its review, one line says
+- **The review:** when a design session pauses for its review, one line says
   so, for example `Session 2 starts its review at effort xhigh.` If the session starts
   its Skeptic helper before the pause, one warning says that the review ran at the lower
   effort, for example `Warning: session 2 started its review without the pause, at
@@ -298,7 +298,8 @@ Example:
   says why, for example `it failed with an error: <the first 200 characters>`. Under
   it stand the session's item lines, as in "What the run did"; a session that changed
   nothing has none.
-- **Run end:** why the run stopped; after a cap, the next step; the totals; Jev's cost;
+- **Run end:** why the run stopped; after a cap, the next step; after steps 4–6, the line about
+  `/brainstorming`; the totals; Jev's cost;
   what waits for you, with the full reply of each build that waits; what the run did;
   the `git log` command that shows all its commits; and where the report is saved.
 - **What the run did:** under each session's end, again, its closed, new, changed and removed
@@ -343,7 +344,7 @@ checks only. Claude sessions show no dollars, because your plan covers them.
 
 | Code | Meaning |
 |---|---|
-| `0` | The run ended by its rules: the session cap, nothing left, a phase session, a plan limit. |
+| `0` | The run ended by its rules: the session cap, nothing left, a plan limit. |
 | `1` | A session failed, left files behind or made no progress; or you pressed Ctrl+C. |
 | `2` | A start check failed. No session started. This includes no plan numbers without a `SESSIONS` cap. |
 

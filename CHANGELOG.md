@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-01 — The loop has no phase step
+
+`skills/brainstorming/auto_loop.py`, `judge.py`, `auto-design.md` (D140). The loop no
+longer designs a phase. When only waiting work or nothing is left, the run ends with no
+session and says that new plan work needs `/brainstorming`. A draft epic file alone no
+longer stops or changes a run. `judge.py` refuses a design that names a phase.
+`docs/auto-loop-manual.md` follows. `test_auto_loop.py` and `test_judge.py` pass, with
+the tests "For D140" of `docs/epics/loop-order.md`.
+
 ## 2026-10-30 — The loop allows the project's MCP tools
 
 `skills/brainstorming/auto_loop.py` (D137, D138). Before each session and each resume,

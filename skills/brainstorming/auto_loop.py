@@ -1,8 +1,7 @@
 """Run the owner's loop without him: one new headless session per step.
 
-A step is a build, an auto triage, the design of one queue entry or the design of
-the next phase. The script is the loop: it holds no model and uses no tokens. Run
-it from the project root:
+A step is a build, an auto triage or the design of one queue entry. The script is
+the loop: it holds no model and uses no tokens. Run it from the project root:
 
     python auto_loop.py [sessions] [--until week|5h] [--week-line N] [--b-effort LEVEL] [--g-effort LEVEL]
                         [--r-effort LEVEL] [--pass LINE] [--review LINE]
@@ -41,11 +40,11 @@ from typing import NamedTuple
 
 import judge
 
-MINUTES = {"build": None, "triage": 30, "design": 90, "phase": 120}  # a build has no time limit
+MINUTES = {"build": None, "triage": 30, "design": 90}  # a build has no time limit
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
-B_EFFORT = "high"  # the default effort of triage, design and phase sessions: all of them run /brainstorming
+B_EFFORT = "high"  # the default effort of triage and design sessions: both run /brainstorming
 G_EFFORT = "medium"  # the default effort of builds: they run /goal
-R_EFFORT = "xhigh"  # the default effort of the review in design and phase sessions
+R_EFFORT = "xhigh"  # the default effort of the review in design sessions
 UNTIL = ("week", "5h")  # what the run does near the 5-hour limit: wait for its reset, or stop
 WEEK_LINE = 100  # the default week line, in percent
 FIVE_HOUR = "five_hour"  # the 5-hour window; every other window counts like the weekly one
@@ -79,7 +78,6 @@ FOLDER = Path(__file__).absolute().parent
 SKILL_FILE = FOLDER.parent / "autonomous-development" / "SKILL.md"  # it holds the /goal line
 REVIEW_SKILL = ".claude/skills-archive/multi-agent-brainstorming"  # in the home folder; a design review reads it
 REPORTS = Path.home() / ".claude" / "auto-loop-reports"
-EPICS = "docs/epics"
 DECISION_LOG = "docs/epics/decision-log.md"
 STATUS = ("status", "--short", "--untracked-files=all")
 TOOLS = "Bash,PowerShell,Read"
@@ -89,7 +87,7 @@ MCP_NAME = re.compile(r"[A-Za-z0-9_-]+")  # what Claude Code surely keeps as it 
 WAITS = "AWAITING USER DECISION"
 AUTO_DESIGN = "AUTO DESIGN"
 PROGRESS = "PROGRESS:"
-# What a resumed triage, design or phase session gets: the prompt that Claude Code sends a session run by hand.
+# What a resumed triage or design session gets: the prompt that Claude Code sends a session run by hand.
 RESUME_PROMPT = (
     "Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached;"
     " do not repeat work that is already complete."
@@ -99,12 +97,10 @@ PROGRESS_RULE = (
     " would care about, write one line on its own: `PROGRESS: <what is done, in plain words, at most 15 words>`."
     " Write none for reading, testing or committing, and none in your final reply."
 )
-PHASE_WORDS = ("decided", "parked", "draft", "nothing")  # what a phase session reports after "AUTO DESIGN"
-REVIEW_WORD = "review"  # after "AUTO DESIGN": a design or phase session pauses before its review
+REVIEW_WORD = "review"  # after "AUTO DESIGN": a design session pauses before its review
 REVIEW_PROMPT = "review it"  # what resumes it at the review effort, as the owner asks by hand
 HELPER_TOOL = "Agent"  # the tool that starts a helper, such as the Skeptic of a review
-DRAFT_STATUS = "Status: draft by the model"
-DRAFT_FILE = re.compile(r"Draft design: `([^`]+)`")
+NO_PLAN_WORK = "The loop starts no new plan work: that needs your /brainstorming."  # under the stop line of lines 5-7
 PHASE_NUMBER = re.compile(r"\[phase (\d+)")
 TODO_DONE = "TODO_DONE.md"
 BOXES = {"- [ ]": False, "- [x]": True, "- [X]": True}  # whether an item with this box is ticked
@@ -370,15 +366,6 @@ def first_words(text: str, texts: list[str]) -> str:
     return text
 
 
-def draft_files() -> list[str]:
-    """The files in docs/epics/ that hold a line starting with "Status: draft by the model"."""
-    return [
-        path.as_posix()
-        for path in sorted(Path(EPICS).glob("*.md"))
-        if any(line.startswith(DRAFT_STATUS) for line in judge.read_text(str(path)).split("\n"))
-    ]
-
-
 def goal_line(skill: str) -> str | None:
     """The fenced block under the heading "## Goal condition", its lines joined with spaces; None without a /goal line."""
     lines = skill.split("\n")
@@ -400,7 +387,7 @@ def goal_line(skill: str) -> str | None:
     return goal if fences == 2 and goal.startswith("/goal ") else None
 
 
-def choose_step(todo: str, skipped: set[str], drafts: list[str], blocked: set[str] = frozenset()) -> tuple[str, str]:
+def choose_step(todo: str, skipped: set[str], blocked: set[str] = frozenset()) -> tuple[str, str]:
     """The next step, and for a design its entry: the first line of the step choice that holds.
 
     `blocked` holds the full texts of the items that a build of this run could not do. ("end", why) when nothing
@@ -419,9 +406,7 @@ def choose_step(todo: str, skipped: set[str], drafts: list[str], blocked: set[st
         return "end", "only entries that wait for you are left"
     if items:
         return "end", "only work that waits for you is left"
-    if drafts:
-        return "end", "a phase design waits for you as a draft"
-    return "phase", ""
+    return "end", "nothing is left to do"
 
 
 def mcp_rules() -> tuple[list[str], list[str]]:
@@ -579,7 +564,7 @@ def cut_words(cuts: int) -> str:
 
 
 def step_word(step: str) -> str:
-    return {"build": "build", "triage": "triage", "design": "design session", "phase": "phase session"}[step]
+    return {"build": "build", "triage": "triage", "design": "design session"}[step]
 
 
 class Run:
@@ -617,7 +602,7 @@ class Run:
         self.blocked: set[str] = set()  # the full texts of the open items that a build of this run could not do
         self.handover: list[str] = []  # the entries, without marks, that that build added for the owner
         self.waits: list[tuple[str, list[str]]] = []  # what the sessions of this run left for the owner
-        self.next = ""  # the step that the limit of sessions kept the run from
+        self.next = ""  # the line under the stop line: the step that the limit of sessions kept the run from, or NO_PLAN_WORK
         self.stopping = ""  # why a failed session stops the run, when its end says more than that it failed
         self.result: dict | None = None  # the `result` line of the session that runs
         self.other: list[str] = []  # what the session printed that is no JSON object
@@ -838,8 +823,6 @@ class Run:
         )
         if self.efforts["review"] != self.efforts[step]:  # the session pauses before its review
             design += f" Review effort: {self.efforts['review']}."
-        if step == "phase":
-            return f"{design} No entry: take the next phase."
         return f"{design} Entry: {first_words(unmarked(entry), [unmarked(other) for other in entries])}"
 
     def announce(self, number: int, step: str, entry: str, before: State) -> None:
@@ -851,7 +834,6 @@ class Run:
             "build": f"build of {plural(len(before.items), 'open item')}",
             "triage": f"triage of {plural(len(new), 'new queue entry', 'new queue entries')}",
             "design": "design of one queue entry",
-            "phase": "phase session",
         }[step]
         self.say(f"Session {number} started: {words}. Effort {self.efforts[step]}, {limit}.")
         if step == "triage":
@@ -859,8 +841,6 @@ class Run:
                 self.say(f"Entry {count}: {text}")
         elif step == "design":
             self.say(f"Entry: {entry}")
-        elif step == "phase":
-            self.say("It designs the next phase of PLAN.md.")
 
     def finish(
         self,
@@ -904,7 +884,7 @@ class Run:
     def is_done(self, step: str, before: State) -> bool:
         """Whether a cut build or triage is done, as at its end: a clean tree, and an item closed or an entry handled."""
         if step not in ("build", "triage"):
-            return False  # a design or phase session gives its outcome in its final reply
+            return False  # a design session gives its outcome in its final reply
         status = git(*STATUS)
         tracked, untracked = split_status(status or "")
         if status is None or tracked or set(untracked) - self.untracked:
@@ -930,7 +910,7 @@ class Run:
         spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
         late, past = 0, 0  # the cuts in a row whose reset time was past, and all such cuts
         effort, paused = self.efforts[step], False  # after the pause before its review, the review effort
-        reviews = step in ("design", "phase")  # only these sessions pause before their review
+        reviews = step == "design"  # only these sessions pause before their review
         named = reviews and self.efforts["review"] != effort  # their prompt names the review effort
         self.early = f"Warning: session {number} started its review without the pause, at effort {effort}." if named else ""
         while True:
@@ -1061,7 +1041,7 @@ class Run:
                 outcome = f"{plural(handled, 'entry', 'entries')} handled"
             else:
                 outcome, verdict = "no entry handled", "no progress"
-        elif step == "design":
+        else:
             mine = unmarked(entry)
             now = next((other for other in after.entries if unmarked(other).startswith(mine)), None)
             if now is None:
@@ -1072,12 +1052,6 @@ class Run:
                 word, verdict = "the entry is unchanged", "unchanged"
                 self.skipped.add(mine)
             outcome = said if verdict == "ok" and said.split(" ")[0] == word else f"{word}. {said}" if said else word
-        else:
-            if (said.split() or [""])[0].rstrip(":") in PHASE_WORDS:
-                outcome = said
-                self.waits.append((f"Phase session {number}: {said}", []))
-            else:
-                outcome, verdict = "it gave no AUTO DESIGN line at the end of its reply", "failed"
         self.finish(number, step, spent, outcome, before, result, cuts)
         if verdict == "waits":
             self.blocked = {item.text for item in after.items}
@@ -1095,8 +1069,9 @@ class Run:
         """Sessions in turn until a stop rule holds: the exit code, and why the run stopped."""
         unchanged = 0  # design sessions in a row that left their entries as they were
         while True:
-            step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, draft_files(), self.blocked)
+            step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, self.blocked)
             if step == "end":
+                self.next = NO_PLAN_WORK
                 return 0, entry
             held = self.check(step)
             if held and held[0] == "wait":
@@ -1111,8 +1086,6 @@ class Run:
             unchanged = unchanged + 1 if verdict == "unchanged" else 0
             if verdict == "no progress" or unchanged == 2:
                 return 1, "no progress"
-            if step == "phase":
-                return 0, "a phase session ran"
             if len(self.done) == self.limit:
                 self.next = self.next_step()
                 return 0, f"it started {plural(self.limit, 'session')}, the most you allowed"
@@ -1120,7 +1093,7 @@ class Run:
     def next_step(self) -> str:
         """The step that the run would take now, as a sentence, with the entry of a design in full."""
         todo = judge.read_text("TODO.md")
-        step, entry = choose_step(todo, self.skipped, draft_files(), self.blocked)
+        step, entry = choose_step(todo, self.skipped, self.blocked)
         if step == "end":
             return f"Nothing is left for a next step: {entry}."
         if step == "build":
@@ -1128,23 +1101,14 @@ class Run:
         elif step == "triage":
             new = len(fresh(judge.read_marked_entries(todo)))
             step = f"a triage of {plural(new, 'new queue entry', 'new queue entries')}"
-        elif step == "design":
-            step = f"the design of this entry: {entry}"
         else:
-            step = "a phase session: it designs the next phase of PLAN.md"
+            step = f"the design of this entry: {entry}"
         return sentence(f"The next step would be {step}")
 
     def waiting(self) -> list[tuple[str, list[str]]]:
-        """What the owner must look at: the drafts on disk, then what the sessions of this run left."""
-        found: list[tuple[str, list[str]]] = []
-        named: set[str] = set()
-        for entry in judge.read_marked_entries(judge.read_text("TODO.md")):
-            if "[draft]" in marks(entry):
-                file = DRAFT_FILE.search(entry)
-                named.update(file.groups() if file else ())
-                found.append((f"A draft: {entry}", []))
-        found += [(f"A phase draft: {path}", []) for path in draft_files() if path not in named]
-        return found + self.waits
+        """What the owner must look at: the draft entries, then what the sessions of this run left."""
+        entries = judge.read_marked_entries(judge.read_text("TODO.md"))
+        return [(f"A draft: {entry}", []) for entry in entries if "[draft]" in marks(entry)] + self.waits
 
     def jev_line(self) -> str:
         """Jev's checks of this run and their cost, from the file that judge.py wrote; the file goes. Empty without one."""
@@ -1266,7 +1230,7 @@ def start(args: argparse.Namespace) -> Run:
         raise judge.BadInput(f"bad --week-line: {line} (use a whole number from 1 to 100)")
     brainstorming, build = effort(args.b_effort, "--b-effort"), effort(args.g_effort, "--g-effort")
     review = effort(args.r_effort, "--r-effort")
-    efforts = {"build": build, "triage": brainstorming, "design": brainstorming, "phase": brainstorming, "review": review}
+    efforts = {"build": build, "triage": brainstorming, "design": brainstorming, "review": review}
     pass_line = given(args.pass_line, "pass")
     review_line = given(args.review_line, "review") or f"{judge.DEFAULT_REVIEW:.2f}"
     claude = shutil.which("claude")
@@ -1291,7 +1255,7 @@ def start(args: argparse.Namespace) -> Run:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run triage, build, design and phase sessions in turn, each new and headless, until a plan limit."
+        description="Run triage, build and design sessions in turn, each new and headless, until a plan limit."
     )
     parser.add_argument(
         "sessions",
@@ -1317,7 +1281,7 @@ def main(argv: list[str] | None = None) -> int:
         "--b-effort",
         default=B_EFFORT,
         metavar="LEVEL",
-        help=f"the effort of triage, design and phase sessions: {levels} (default: {B_EFFORT})",
+        help=f"the effort of triage and design sessions: {levels} (default: {B_EFFORT})",
     )
     parser.add_argument(
         "--g-effort", default=G_EFFORT, metavar="LEVEL", help=f"the effort of builds: {levels} (default: {G_EFFORT})"
@@ -1326,7 +1290,7 @@ def main(argv: list[str] | None = None) -> int:
         "--r-effort",
         default=R_EFFORT,
         metavar="LEVEL",
-        help=f"the effort of the review in design and phase sessions: {levels} (default: {R_EFFORT})",
+        help=f"the effort of the review in design sessions: {levels} (default: {R_EFFORT})",
     )
     parser.add_argument(
         "--pass",
