@@ -1516,3 +1516,47 @@ anything else can run, then they take their turn and the run goes on. Rejected: 
 them for the next run (the model's proposal; the owner runs the loop overnight and must
 not find it stopped in the morning); no rule (each link of a chain goes ahead of open
 items: circle-draw, D41 to D43).
+
+## 2026-11-01 — What waits for the owner
+
+Epic: [waits-list](waits-list.md)
+
+**Understanding summary**
+
+- A short list of the sessions that wait for the owner, each with its ID and question.
+- Why: full replies push the questions up the screen, and the owner must scroll.
+- For the owner, after a run he watched or did not watch.
+- Almost no token cost: one short line per waiting build.
+- Success: each question and its resume command stand at the end of the console.
+- Not included: a memory between runs; any change to which items the loop builds.
+
+**Assumptions**
+
+- The list shows every waiting build of the run, with no removal of overlaps.
+- No `Asks:` line: the reply's last line, cut to 200 characters. Several: the first.
+- A failed or cut session is not listed; it keeps its "To go on by hand" line.
+- The list holds only its own run. "What the run did" stays as it is (D135).
+- Phase 7 work. An answer in `--ask` is one line, and its prompt holds no `/goal` line.
+
+### D144 — The run ends with a short list of what waits
+
+**Short:** "Waits for you:" moves to the very end of the run: each waiting build as
+`Session N: <question>` and `claude --resume <id>`, each draft by its first sentence and
+`/brainstorming`, one line for `[phase 999]` items. Each build writes an `Asks:` line
+(about 300 units per waiting build). Full replies stay in the report file, in a part
+`Full replies:`, and leave the console. The owner chose this after the options. It
+replaces D112's full print for drafts in this list. Rejected: removing them from the
+file too (to read one, he must open the session); keeping them on the console (the noise
+stays above the list); the script finding the question alone (the last paragraph was
+sometimes "Which do you want?").
+
+### D145 — `--ask` lets the owner answer a waiting build during the run
+
+**Short:** With `--ask` the loop pauses after a waiting build, shows the question and
+waits for one line, for at most 50 minutes. An answer resumes the same session; Enter or
+the limit puts it on the list. Without the option nothing changes. Reason: the cache
+keeps a context about an hour, so an answer costs about 20,000 units in time and
+240,000–330,000 a day later (measured). The owner chose this after the numbers.
+Rejected: questions at the run's end only (most sessions are too old by then, so it
+saves only typing); always pausing 10 minutes (a run with 11 waits stands still about 2
+hours); the list alone (each late answer pays the full cache write).
