@@ -115,12 +115,12 @@ A build session does one item and stays small, so the plan limit rarely cuts it.
 **Done when:** the unit tests pass, and the text checks of the epic find no trace of the
 safety stop.
 
-## Phase 9 — The loop keeps to the owner's plan
+## Phase 9 — The loop keeps to the owner's plan · done 2026-11-01
 
 The loop builds what the owner planned and handles what it finds. Only he shapes a phase.
 
 - The phase session leaves the loop; a waiting build blocks only what it could not do,
   stuck work goes first among designs, and a design's finding goes to the end of the run
-  — [loop-order](docs/epics/loop-order.md)
+  — [loop-order](docs/epics/loop-order.md) · done 2026-11-01
 
 **Done when:** the unit tests pass, and the loop's code and manual hold no phase session.

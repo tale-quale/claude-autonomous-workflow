@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-01 — The loop's new order
+
+`skills/brainstorming/auto_loop.py` (D141, D142, D143). A build that waits now blocks
+only the items it changed, or all open items if it changed none. A new item no longer
+clears the blocked set, so the run builds it and leaves the waiting items alone.
+`[phase 999]` items start no build. An entry that an open item quotes goes first among
+designs. The entries a design session adds wait until nothing else can run, then take
+their turn. `docs/auto-loop-manual.md` follows. `test_auto_loop.py` passes, 45 tests,
+with the tests "For D141–D143" of `docs/epics/loop-order.md` and the two cases with real
+text from circle-draw and nono-grid.
+
 ## 2026-11-01 — The loop has no phase step
 
 `skills/brainstorming/auto_loop.py`, `judge.py`, `auto-design.md` (D140). The loop no

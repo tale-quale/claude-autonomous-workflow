@@ -65,6 +65,8 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" [sessions] [--until wee
 
 ## The step choice
 
+Replaced by "The step choice" of [loop-order](loop-order.md) (D139–D143).
+
 Replaces "The step choice" of [auto-loop](auto-loop.md). The first line that holds,
 from `TODO.md` as it is on disk:
 
@@ -81,6 +83,8 @@ from `TODO.md` as it is on disk:
 7. Nothing of these: **phase**.
 
 Lines 4–6 cost no session.
+
+Replaced by "Blocked items" of [loop-order](loop-order.md) (D141).
 
 **Blocked items.** When a build's reply ends with `AWAITING USER DECISION`, the script
 keeps the full text of every open item as blocked, and the entries that this build

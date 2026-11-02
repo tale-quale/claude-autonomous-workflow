@@ -2,24 +2,6 @@
 
 ## Now
 
-- [ ] [phase 9] **The loop's new order** (D141, D142, D143) — D141, D142, D143 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/loop-order.md`, "The step choice",
-  "Blocked items", "Stuck work first" and "A design's finding goes last". Runs after
-  "The loop has no phase step".
-  1. `skills/brainstorming/auto_loop.py`: the blocked set follows the new rule, and a new
-     or changed item no longer clears it; `[phase 999]` items start no build; the design
-     choice puts an entry that an open item quotes first; a design session's new entries
-     are held, and line 4 of the step choice gives them their turn.
-  2. `test_auto_loop.py`: the tests "For D141–D143" of "Testing", and the two cases with
-     real text.
-  3. `docs/auto-loop-manual.md`: the step list and the part on a build that waits. One
-     line pointing to `docs/epics/loop-order.md` under "The step choice" in
-     `docs/epics/auto-loop.md`, and under "The step choice" and "Blocked items" in
-     `docs/epics/auto-loop-unattended.md`. A `CHANGELOG.md` entry.
-  Run no headless test: the tests use a stand-in for `claude`.
-  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, with the two
-  cases with real text.
-
 ## Discovered
 
 - [phase 7] `phase_number` in `auto_loop.py` reads `[phase 4b]` and `[phase 4c]` as 4, so

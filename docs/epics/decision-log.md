@@ -1470,31 +1470,6 @@ same risk).
 
 Epic: [loop-order](loop-order.md)
 
-**Understanding summary:**
-
-- Small changes to the loop's step choice, with no new levels and no new marks.
-- Why: the owner saw runs with no visible progress and asked for core work first. The
-  measurements showed that a new order would move only 23% of the tokens, and that no
-  plan limit has ever stopped a run.
-- For the owner, who runs `auto_loop.py` overnight on any project.
-- Constraints: findings stay first; only the owner shapes a phase; a run must not stop
-  with work left.
-- Success: the tests pass, the loop holds no phase session, and on circle-draw's
-  `TODO.md` of 2026-11-01 the run ends with no session.
-- Non-goals: core first, a Jev alarm, a side pass, a limit on side work.
-
-**Assumptions:**
-
-- The memory of blocked items and held entries lasts one run. The first build of a run
-  can still be idle: about 40,000–160,000 units.
-- `[phase 999]` means "waits for the owner" in every project.
-- An item waits for an entry when it quotes the entry's first 4 words; checked on
-  nono-grid's items.
-- A triage that runs for another entry may take a held entry.
-- Testing is unit tests and two replays of real `TODO.md` text, with no headless runs.
-- The epic keeps the numbers of the design not built, for the day a plan limit stops
-  runs.
-
 ### D139 — Findings stay first; the loop does not change to core first
 
 **Short:** The step order stays triage, build, design, and core work gets no rank of its

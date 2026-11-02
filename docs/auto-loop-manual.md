@@ -29,31 +29,46 @@ no chat window and asks you nothing.
 
 Before each session, the script reads `TODO.md` and picks the first step that fits:
 
-1. **triage** — `## Discovered` holds an entry without `[owner]`. The session runs
+1. **triage** — `## Discovered` holds an entry without `[owner]` that is not held. The session runs
    `/brainstorming triage auto`. It sorts up to 10 entries: fix, drop or design. Jev
    (a decision model on OpenRouter) checks each light decision. What does not pass gets
    `[owner]`.
-2. **build** — `## Now` holds an open item that is not blocked. The session runs `/goal`
-   with `autonomous-development`. It builds the items of `## Now`.
-3. **design** — `## Discovered` holds an `[owner]` entry that is not a draft. The
-   session designs that one entry, with no questions to you. The earliest phase goes
-   first.
-4. **end** — only entries that wait for you are left (drafts).
-5. **end** — `## Now` holds only blocked items.
-6. **end** — nothing is left to do.
+2. **build** — `## Now` holds an open item that is not blocked and has no `[phase 999]`
+   mark. The session runs `/goal` with `autonomous-development`. It builds one item.
+3. **design** — `## Discovered` holds an `[owner]` entry that is not a draft and not
+   held. The session designs that one entry, with no questions to you. An entry that an
+   open item waits for goes first, then the earliest phase.
+4. **held entries** — a held entry is left: steps 1 and 3 again, now with the held
+   entries.
+5. **end** — only entries that wait for you are left (drafts).
+6. **end** — `## Now` holds only blocked or `[phase 999]` items.
+7. **end** — nothing is left to do.
 
-Steps 4–6 cost no session. Each prints one more line: `The loop starts no new plan work:
+Steps 5–7 cost no session. Each prints one more line: `The loop starts no new plan work:
 that needs your /brainstorming.` The loop never designs a phase. Only you shape a phase,
 by hand in `/brainstorming`.
 
-**Blocked items.** A build first does all the items it can. Then it may stop and
-wait for you. Its open items now count as blocked. The run builds again only when:
+**Blocked items.** A build tries one item, and it may stop and wait for you. The open
+items whose text it changed now count as blocked. If it changed none, every open item
+counts as blocked. A new item is free at once, and the run builds it. A blocked item is
+free again when:
 
-- a later session adds an item to `## Now`, or changes one; or
-- a design session decides the question that the build handed over.
+- a later session changes its text (this frees that item alone); or
+- a design session decides a question that a build handed over (this frees all of them).
 
 The build's question goes to "Waits for you" at the end of the run. The next run forgets
 the blocked items, so its first build may ask the same question once more.
+
+**`[phase 999]` items.** An item that starts with `[phase 999]`, with or without `**` in
+front, starts no build. It waits until you say so. It still counts as an open item.
+
+**Entries that an open item waits for.** An entry counts as waited for when the text of
+an open item holds its first 4 words, without its marks. Such an entry goes first among
+designs, ahead of an earlier phase.
+
+**Held entries.** The entries that a design session adds are held for the rest of the
+run. They start no triage and get no design while anything else can run. Then step 4
+gives them their turn, and the run goes on. The next run forgets what was held.
 
 **Drafts.** A design that spends money, changes things outside the project, or deletes
 data that git does not hold is not decided by the model. It stays a draft in
@@ -228,7 +243,7 @@ The run stops when one of these holds:
 3. After a session, files have uncommitted changes, or a new untracked file is there.
 4. No progress: a build closed no item and did not wait; a triage handled no entry; two
    design sessions in a row left their entries as they were.
-5. Nothing is left that the run may do (steps 4–6 of DESCRIPTION).
+5. Nothing is left that the run may do (steps 5–7 of DESCRIPTION).
 6. A plan limit (see PLAN LIMITS).
 
 A build that waits for you does not stop the run.
@@ -298,7 +313,7 @@ Example:
   says why, for example `it failed with an error: <the first 200 characters>`. Under
   it stand the session's item lines, as in "What the run did"; a session that changed
   nothing has none.
-- **Run end:** why the run stopped; after a cap, the next step; after steps 4–6, the line about
+- **Run end:** why the run stopped; after a cap, the next step; after steps 5–7, the line about
   `/brainstorming`; the totals; Jev's cost;
   what waits for you, with the full reply of each build that waits; what the run did;
   the `git log` command that shows all its commits; and where the report is saved.
@@ -395,5 +410,6 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" --pass 0.8 --review 0.5
 ## SEE ALSO
 
 [auto-loop](epics/auto-loop.md), [auto-loop-unattended](epics/auto-loop-unattended.md),
+[loop-order](epics/loop-order.md),
 [auto-triage](epics/auto-triage.md), `skills/brainstorming/auto-triage.md`,
 `skills/brainstorming/auto-design.md`.

@@ -17,7 +17,7 @@ the project.
 
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
-Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/limit-resume.md,
+Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/loop-order.md, docs/epics/limit-resume.md,
 docs/epics/review-effort.md and docs/epics/short-report.md in the workflow repo.
 """
 
@@ -61,6 +61,7 @@ NO_PLAN = (
     " and it bills real dollars); give a number of sessions to run anyway"
 )
 FIRST_WORDS = 12  # of an entry in a prompt
+WAITED_WORDS = 4  # of an entry, without its marks: an open item that holds them waits for the entry
 TRIAGE_ENTRIES = 10  # the most entries one triage takes
 RESULT_CHARACTERS = 200  # of a failed session's text
 POLL_SECONDS = 1  # how often the reader of a session looks at the clock and lets Ctrl+C through
@@ -102,6 +103,7 @@ REVIEW_PROMPT = "review it"  # what resumes it at the review effort, as the owne
 HELPER_TOOL = "Agent"  # the tool that starts a helper, such as the Skeptic of a review
 NO_PLAN_WORK = "The loop starts no new plan work: that needs your /brainstorming."  # under the stop line of lines 5-7
 PHASE_NUMBER = re.compile(r"\[phase (\d+)")
+NOT_YET = re.compile(r"(?:\*\*)?\[phase 999\]")  # an item that waits until the owner says so
 TODO_DONE = "TODO_DONE.md"
 BOXES = {"- [ ]": False, "- [x]": True, "- [X]": True}  # whether an item with this box is ticked
 BOLD_KEY = re.compile(r"\*\*(.+?)\*\*")  # at the start of an item's first line, right after its box
@@ -387,21 +389,41 @@ def goal_line(skill: str) -> str | None:
     return goal if fences == 2 and goal.startswith("/goal ") else None
 
 
-def choose_step(todo: str, skipped: set[str], blocked: set[str] = frozenset()) -> tuple[str, str]:
+def waited_for(entry: str, items: list[Item]) -> bool:
+    """Whether the text of an open item holds the first words of the entry, without its marks."""
+    start = " ".join(unmarked(entry).split()[:WAITED_WORDS])
+    return any(start in found.text for found in items)
+
+
+def next_design(entries: list[str], items: list[Item], skipped: set[str]) -> str | None:
+    """The entry to design: one that an open item waits for, then the earliest phase, then the first in the file."""
+    waiting = [entry for entry in entries if "[draft]" not in marks(entry) and unmarked(entry) not in skipped]
+    return min(waiting, key=lambda entry: (not waited_for(entry, items), phase_number(entry)), default=None)
+
+
+def choose_step(
+    todo: str, skipped: set[str], blocked: set[str] = frozenset(), held: set[str] = frozenset()
+) -> tuple[str, str]:
     """The next step, and for a design its entry: the first line of the step choice that holds.
 
-    `blocked` holds the full texts of the items that a build of this run could not do. ("end", why) when nothing
-    is left that the run may do.
+    `blocked` holds the full texts of the items that a build of this run could not do, `held` the entries, without
+    marks, that a design session of this run added. ("end", why) when nothing is left that the run may do.
     """
     entries = judge.read_marked_entries(todo)
     items = open_items(todo)
-    if fresh(entries):
+    free = [entry for entry in entries if unmarked(entry) not in held]
+    if fresh(free):
         return "triage", ""
-    if any(item.text not in blocked for item in items):
+    if any(item.text not in blocked and not NOT_YET.match(item.text) for item in items):
         return "build", ""
-    waiting = [entry for entry in entries if "[draft]" not in marks(entry) and unmarked(entry) not in skipped]
-    if waiting:
-        return "design", min(waiting, key=phase_number)  # among equals the first in the file
+    entry = next_design(free, items, skipped)
+    if entry:
+        return "design", entry
+    if fresh(entries):  # nothing else can run: the held entries get their turn
+        return "triage", ""
+    entry = next_design(entries, items, skipped)
+    if entry:
+        return "design", entry
     if entries:
         return "end", "only entries that wait for you are left"
     if items:
@@ -600,7 +622,8 @@ class Run:
         self.units = 0
         self.skipped: set[str] = set()  # the entries that a design session left as they were
         self.blocked: set[str] = set()  # the full texts of the open items that a build of this run could not do
-        self.handover: list[str] = []  # the entries, without marks, that that build added for the owner
+        self.handover: list[str] = []  # the entries, without marks, that such builds added for the owner
+        self.held: set[str] = set()  # the entries, without marks, that a design session of this run added
         self.waits: list[tuple[str, list[str]]] = []  # what the sessions of this run left for the owner
         self.next = ""  # the line under the stop line: the step that the limit of sessions kept the run from, or NO_PLAN_WORK
         self.stopping = ""  # why a failed session stops the run, when its end says more than that it failed
@@ -1025,6 +1048,7 @@ class Run:
         after = read_state()
         reply = reply_lines(result)
         said = design_report(result)  # its sentence: "decided D70: ..." and the like
+        mine = unmarked(entry)
         verdict, word = "ok", ""
         if step == "build":
             closed = len(before.items) - len(after.items)
@@ -1042,7 +1066,6 @@ class Run:
             else:
                 outcome, verdict = "no entry handled", "no progress"
         else:
-            mine = unmarked(entry)
             now = next((other for other in after.entries if unmarked(other).startswith(mine)), None)
             if now is None:
                 word = "parked" if said.startswith("parked") else "decided"
@@ -1053,23 +1076,23 @@ class Run:
                 self.skipped.add(mine)
             outcome = said if verdict == "ok" and said.split(" ")[0] == word else f"{word}. {said}" if said else word
         self.finish(number, step, spent, outcome, before, result, cuts)
+        added = [unmarked(entry) for entry in new_entries(before, after)]
+        if step == "design":
+            self.held.update(added)
         if verdict == "waits":
-            self.blocked = {item.text for item in after.items}
-            self.handover = [unmarked(entry) for entry in new_entries(before, after)]
-        elif self.blocked:
             old = {item.text for item in before.items}
-            mine = unmarked(entry)
-            if any(item.text not in old for item in after.items) or (
-                word == "decided" and any(mine.startswith(text) or text.startswith(mine) for text in self.handover)
-            ):
-                self.blocked, self.handover = set(), []
+            texts = {item.text for item in after.items}
+            self.blocked |= texts - old or texts  # the items it changed; if none, it found nothing to do in any of them
+            self.handover += added
+        elif word == "decided" and any(mine.startswith(text) or text.startswith(mine) for text in self.handover):
+            self.blocked, self.handover = set(), []
         return verdict
 
     def sessions(self) -> tuple[int, str]:
         """Sessions in turn until a stop rule holds: the exit code, and why the run stopped."""
         unchanged = 0  # design sessions in a row that left their entries as they were
         while True:
-            step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, self.blocked)
+            step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, self.blocked, self.held)
             if step == "end":
                 self.next = NO_PLAN_WORK
                 return 0, entry
@@ -1093,7 +1116,7 @@ class Run:
     def next_step(self) -> str:
         """The step that the run would take now, as a sentence, with the entry of a design in full."""
         todo = judge.read_text("TODO.md")
-        step, entry = choose_step(todo, self.skipped, self.blocked)
+        step, entry = choose_step(todo, self.skipped, self.blocked, self.held)
         if step == "end":
             return f"Nothing is left for a next step: {entry}."
         if step == "build":

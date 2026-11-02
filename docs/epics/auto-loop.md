@@ -68,6 +68,8 @@ The script is the loop. It holds no model and uses no tokens.
 
 ### The step choice
 
+Replaced by "The step choice" of [loop-order](loop-order.md) (D139–D143).
+
 The first line that holds, from `TODO.md` as it is on disk:
 
 1. `## Now` holds an open item, a line that starts with `- [ ]`: **build**.

@@ -105,6 +105,48 @@ REPLY = [
     "    Which one do you want?",
 ]
 
+# Real text, read-only replays of 2026-11-01. circle-draw: its whole TODO.md. nono-grid: the first line of each open
+# item and the start of the one entry, at its commit 221ea98.
+CIRCLE_DRAW = """\
+# TODO
+
+## Now
+
+- [ ] [phase 999] **Living pictures phone check** (D35, D27). Waits on the owner: starts only when the owner says a phone is at hand. Done when the replay and the loop run smoothly on a weak phone, and the owner's answer is in the decision log.
+
+- [ ] [phase 999] **Phone test** (D7, D14, D27, D39). Waits on the owner: starts only when the owner says a phone is at hand. Done when:
+  - The debug APK is installed on the owner's phone through `adb`.
+  - The owner plays all three pictures and answers the checklist in game-design.md §15. The answers go into the decision log.
+
+## Discovered
+
+"""
+NONO_ITEMS = [
+    '- [ ] **[phase 3] Soft glow on a fixed mistake, and the marks sheet.** (D144, D143)',
+    "- [ ] **[phase 4b] Look study: Klein's light and the sheet.** (D146, D106, D119)",
+    "- [ ] **[phase 4b] 100 daily pictures.** (D37, D65, D107, D112, D118, D119) — *waits for the look study: the owner's answers and the session after them (D146)*",
+    "- [ ] **[phase 4b] One paid picture pack: a new world.** (D17, D65, D107, D112, D118, D119) — *waits for the look study (D146), and for the owner's theme*",
+    '- [ ] **[phase 4c] Clear 5×5 blocks.** (D115)',
+    '- [ ] **[phase 4c] One moon in five steps.** (D116, D62, D77)',
+    '- [ ] **[phase 5] Ranking through Google Play Games.** (D16, D62) — *waits for the owner: the ranking ids from the Play Console (none in the project on 2026-10-19)*',
+    '- [ ] **[phase 6] Store texts.** (D14, D22) — *waits for the owner*',
+    '- [ ] **[phase 6] Screenshots and videos.** (D14) — *waits for the `## Discovered` entry "[phase 6] [owner] When the store screenshots and videos are made"*',
+    '- [ ] **[phase 6] Channel list and post drafts.** (D14) — *waits for the owner*',
+    '- [ ] **[phase 6] Privacy policy text and Play Console checklist.** (D14) — *waits for the owner*',
+    '- [ ] **[phase 6] Paid test month.** (D20) — *waits for the owner twice*',
+    '- [ ] **[phase 999] Phone check.** (D53, D55, D40, D42, D43)',
+    '- [ ] **[phase 999] Audio on the phone.** (D57, D59, D44) From the item "Audio in the game" (phase 3).',
+    '- [ ] **[phase 999] Save after a reinstall.** (D89) From the item "Android backup of the save" (phase 2).',
+    '- [ ] **[phase 999] Test ad on the phone.** (D36) From the item "Consent screen and ads" (phase 5), once it is built.',
+    '- [ ] **[phase 999] Consent answer on the phone.** (D137) From the item "Read the player\'s consent answer" (phase 5), once it is built.',
+    '- [ ] **[phase 999] Firebase collection switch on the phone.** (D138) From the item "Firebase collection off at the end of every session" (phase 5), once it is built.',
+    '- [ ] **[phase 999] Privacy choices on the phone.** (D140) From the items "Privacy options in the ad and statistics services" and "\'Privacy choices\' button on the start screen" (phase 5), once they are built.',
+    '- [ ] **[phase 999] US state opt-out on the phone.** (D142) From the item "A US state opt-out stops the statistics" (phase 5), once it is built.',
+    '- [ ] **[phase 999] Purchases on the phone.** (D105) From the shop items (phase 5), once they are built.',
+    '- [ ] **[phase 999] Ad limits on the phone.** (D147) From the item "Ad content rating, and a player\'s silence in ads" (phase 5), once it is built.',
+]
+NONO_ENTRY = '- [phase 6] [owner] When the store screenshots and videos are made — item "Screenshots and videos". Blocking question: make them now, or after the content of phase 4b.'
+
 # 1,000 + 100,000 x 0.1 + 20,000 x 2 + 4,000 x 5 = 71,000 units
 USAGE = {
     "input_tokens": 1000,
@@ -754,17 +796,6 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop(sessions=[self.then(WAITS)])
             self.assertEqual(code, 0)
             self.assertEqual(self.said[5], "Run stopped: only work that waits for you is left.")
-        for name, items in {"a new item": [ITEM, ITEM_2], "a changed item": [ITEM + " The long text is right (D2)."]}.items():
-            with self.subTest(f"{name} clears the blocked items"):
-                self.write([ITEM], [MAIN])
-                sessions = [
-                    self.then(WAITS, commit="The build waits (D1)"),
-                    self.then("AUTO DESIGN decided D2: the greeting moves.", items=items, entries=[], commit="D2"),
-                    self.then(items=[], commit="Built"),
-                ]
-                code, _, _ = self.run_loop(sessions=sessions)
-                self.assertEqual(code, 0)
-                self.assertEqual(self.claude.prompts()[2], GOAL)
         with self.subTest("a PROGRESS line after the line does not hide it, and the reply leaves it out"):
             self.write([ITEM])
             code, _, _ = self.run_loop(sessions=[self.then(WAITS + "PROGRESS: Measured both options\n")])
@@ -2122,6 +2153,158 @@ class LoopTest(unittest.TestCase):
             self.mcp_lines(),
             [f'.mcp.json server "{name}" skipped: name not usable in a rule' for name in ("my.srv", "my__srv", "")],
         )
+
+    def kinds(self):
+        """What each session of the run was: a build, a triage, or the first word of the entry it designed."""
+        return [
+            "build" if prompt == GOAL else "triage" if "triage" in prompt else prompt.split(" Entry: ")[1].split()[0]
+            for prompt in self.claude.prompts()
+        ]
+
+    def choose(self, items=(), entries=(), skipped=(), blocked=(), held=()):
+        return auto_loop.choose_step(todo(items, entries), set(skipped), set(blocked), set(held))
+
+    def test_31_a_build_that_waits_and_changed_one_item_blocks_only_that_item(self):
+        waited = ITEM + " It waits for the owner."
+        self.write([ITEM, ITEM_2])
+        sessions = [self.then(WAITS, items=[waited, ITEM_2]), self.then(items=[waited])]
+        code, _, _ = self.run_loop(sessions=sessions)
+        self.assertEqual((code, self.kinds()), (0, ["build", "build"]))
+        self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+
+    def test_32_a_build_that_waits_and_changed_nothing_blocks_every_open_item(self):
+        self.write([ITEM, ITEM_2])
+        code, _, _ = self.run_loop(sessions=[self.then(WAITS)])
+        self.assertEqual((code, self.kinds()), (0, ["build"]))
+        self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+
+    def test_33_a_new_item_is_free_and_the_blocked_items_stay_blocked(self):
+        self.write([ITEM], [MAIN])
+        sessions = [
+            self.then(WAITS),
+            self.then("AUTO DESIGN decided D2: a new item.", items=[ITEM, ITEM_2], entries=[]),
+            self.then(items=[ITEM]),
+        ]
+        code, _, _ = self.run_loop(sessions=sessions)
+        self.assertEqual((code, self.kinds()), (0, ["build", "`main.py`", "build"]))
+        self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+
+    def test_34_a_changed_text_frees_that_item_alone(self):
+        changed = ITEM + " The long text is right (D2)."
+        self.write([ITEM, ITEM_2], [MAIN])
+        sessions = [
+            self.then(WAITS),
+            self.then("AUTO DESIGN decided D2: the long text.", items=[changed, ITEM_2], entries=[]),
+            self.then(items=[ITEM_2]),
+        ]
+        code, _, _ = self.run_loop(sessions=sessions)
+        self.assertEqual((code, self.kinds()), (0, ["build", "`main.py`", "build"]))
+        self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+
+    def test_35_a_decided_hand_over_empties_the_set_also_after_a_later_wait(self):
+        second = "- [phase 2] [design] [owner] Which greeting does the test expect? The build of D2 waits."
+        first_item, second_item = ITEM + " It waits.", ITEM_2 + " It waits."
+        self.write([ITEM, ITEM_2])
+        sessions = [
+            self.then(WAITS, items=[first_item, ITEM_2], entries=[HANDED_OVER_OWNER]),
+            self.then(WAITS, items=[first_item, second_item], entries=[HANDED_OVER_OWNER, second]),
+            self.then("AUTO DESIGN decided D3: the long text.", entries=[second]),  # the hand-over of the first wait
+            self.then(items=[]),
+            self.then("AUTO DESIGN decided D4: the short greeting.", entries=[]),
+        ]
+        code, _, _ = self.run_loop(sessions=sessions)
+        self.assertEqual((code, self.kinds()), (0, ["build", "build", "Which", "build", "Which"]))
+
+    def test_36_phase_999_items_start_no_build_and_count_as_open(self):
+        plain_mark = "- [ ] [phase 999] **Phone test** (D7). Starts when the owner says so."
+        bold_mark = "- [ ] **[phase 999] Phone check.** (D53)"
+        only_named = "- [ ] [phase 1] Some items are marked [phase 999]."
+        ended = ("end", "only work that waits for you is left")
+        self.assertEqual(self.choose([plain_mark, bold_mark]), ended)
+        self.assertEqual(self.choose([plain_mark], [MAIN]), ("design", MAIN[2:]))
+        self.assertEqual(self.choose([bold_mark, ITEM]), ("build", ""))
+        self.assertEqual(self.choose([only_named]), ("build", ""))
+
+    def test_37_an_entry_that_an_open_item_quotes_goes_first(self):
+        quoted = '- [ ] [phase 6] The sweep report. *waits for the entry "[phase 5] [owner] Every sweep parses views"*'
+        self.assertEqual(self.choose([quoted], [MAIN, SWEEP], blocked=[full(quoted)]), ("design", SWEEP[2:]))
+        with self.subTest("a phase 999 item counts too"):
+            item = quoted.replace("[phase 6] The", "[phase 999] The")
+            self.assertEqual(self.choose([item], [MAIN, SWEEP]), ("design", SWEEP[2:]))
+        with self.subTest("three words are no quote"):
+            short = quoted.replace("Every sweep parses views", "Every sweep parses")
+            self.assertEqual(self.choose([short], [MAIN, SWEEP], blocked=[full(short)]), ("design", MAIN[2:]))
+        with self.subTest("of two quoted entries the earlier phase goes first"):
+            both = quoted + " Also 18 of 124 proposed."
+            self.assertEqual(self.choose([both], [TAGS, MAIN, SWEEP], blocked=[full(both)]), ("design", SWEEP[2:]))
+
+    def test_38_an_entry_that_a_design_adds_waits_while_anything_else_can_run(self):
+        owner_entry = MAIN.replace("`main.py` holds", "`other.py` holds")
+        with self.subTest("the step choice"):
+            self.assertEqual(self.choose([ITEM], [NEW], held=[text(NEW)]), ("build", ""))
+            self.assertEqual(self.choose([], [NEW, SWEEP], held=[text(NEW)]), ("design", SWEEP[2:]))
+            self.assertEqual(self.choose([], [MAIN, SWEEP], held=[text(MAIN)]), ("design", SWEEP[2:]))
+        with self.subTest("a run: the other entry goes ahead of an earlier phase and of a triage"):
+            self.write([], [MAIN, SWEEP])
+            sessions = [
+                self.then("AUTO DESIGN decided D2: a finding.", entries=[SWEEP, NEW, owner_entry]),
+                self.then("AUTO DESIGN decided D3: done.", entries=[NEW, owner_entry]),
+                self.then(entries=[owner_entry]),
+                self.then("AUTO DESIGN decided D4: done.", entries=[]),
+            ]
+            code, _, _ = self.run_loop(sessions=sessions)
+            self.assertEqual((code, self.kinds()), (0, ["`main.py`", "Every", "triage", "`other.py`"]))
+            self.assertIn("Run stopped: nothing is left to do.", self.said)
+        with self.subTest("a run: a new item goes ahead of the held entry"):
+            self.write([], [MAIN])
+            sessions = [
+                self.then("AUTO DESIGN decided D2: an item, a finding.", items=[ITEM], entries=[NEW]),
+                self.then(items=[]),
+                self.then(entries=[]),
+            ]
+            code, _, _ = self.run_loop(sessions=sessions)
+            self.assertEqual((code, self.kinds()), (0, ["`main.py`", "build", "triage"]))
+
+    def test_39_a_held_entry_gets_its_turn_and_the_run_goes_on(self):
+        with self.subTest("the step choice"):
+            self.assertEqual(self.choose([], [NEW], held=[text(NEW)]), ("triage", ""))
+            self.assertEqual(self.choose([], [MAIN], held=[text(MAIN)]), ("design", MAIN[2:]))
+            blocked = [full(ITEM)]
+            self.assertEqual(self.choose([ITEM], [MAIN], blocked=blocked, held=[text(MAIN)]), ("design", MAIN[2:]))
+            self.assertEqual(self.choose([], [MAIN], [text(MAIN)], held=[text(MAIN)])[0], "end")
+            self.assertEqual(
+                self.choose([], [DRAFT], held=[text(DRAFT)]), ("end", "only entries that wait for you are left")
+            )
+        with self.subTest("a chain of held entries runs to its end"):
+            self.write([], [MAIN])
+            sessions = [
+                self.then("AUTO DESIGN decided D2: a finding.", entries=[SWEEP]),
+                self.then("AUTO DESIGN decided D3: a finding.", entries=[TAGS]),
+                self.then("AUTO DESIGN decided D4: done.", entries=[]),
+            ]
+            code, _, _ = self.run_loop(sessions=sessions)
+            self.assertEqual((code, self.kinds()), (0, ["`main.py`", "Every", "18"]))
+            self.assertIn("Run stopped: nothing is left to do.", self.said)
+
+    def test_40_an_entry_that_a_build_adds_is_not_held(self):
+        self.write([ITEM, ITEM_2], [MAIN])
+        sessions = [self.then(items=[ITEM_2], entries=[MAIN, NEW]), self.then(entries=[MAIN])]
+        self.run_loop("2", sessions=sessions)
+        self.assertEqual(self.kinds(), ["build", "triage"])
+
+    def test_41_real_text_circle_draw_ends_with_no_session(self):
+        (self.root / "TODO.md").write_bytes(CIRCLE_DRAW.encode("utf-8"))
+        code, _, _ = self.run_loop()
+        self.assertEqual((code, self.claude.calls), (0, []))
+        self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+        self.assertIn(auto_loop.NO_PLAN_WORK, self.said)
+
+    def test_42_real_text_nono_grid_builds_and_its_quoted_entry_goes_first(self):
+        self.assertEqual(len(NONO_ITEMS), 22)
+        self.assertEqual(self.choose(NONO_ITEMS, [NONO_ENTRY]), ("build", ""))
+        waits = [full(item) for item in NONO_ITEMS]
+        earlier = LICENCE.replace("- [owner]", "- [phase 1] [owner]")
+        self.assertEqual(self.choose(NONO_ITEMS, [earlier, NONO_ENTRY], blocked=waits), ("design", NONO_ENTRY[2:]))
 
 
 class StartSessionTest(unittest.TestCase):
