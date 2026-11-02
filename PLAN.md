@@ -101,7 +101,7 @@ A run goes on without the owner until a limit of his plan, and he can read what 
 - `--until week` uses the 5-hour window to 100%; a session the limit cuts goes on after
   the reset (D127) — [limit-resume](docs/epics/limit-resume.md) · done 2026-10-26
 - A run ends with a short list of what waits for the owner, and `--ask` takes his answer
-  during the run — [waits-list](docs/epics/waits-list.md)
+  during the run — [waits-list](docs/epics/waits-list.md) · done 2026-11-01
 
 **Done when:** the tests pass, and one check run shows the plan use, live `PROGRESS`
 lines and Jev's cost, with both effort options set.
