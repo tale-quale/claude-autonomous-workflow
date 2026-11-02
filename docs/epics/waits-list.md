@@ -160,6 +160,24 @@ answers within minutes, and the session's log shows a cache read near the contex
 a small cache write, and whether a plain answer brought the item to its close without
 the `/goal` line.
 
+### Measured 2026-11-01
+
+Live check, toy project, effort low, session 6eb9532b. The real loop and `claude`; a
+stand-in for the console gave the answer 90 seconds after the question.
+
+- First call after the answer: cache read 26,159, cache write 169, with a context of
+  about 26,200. So the cache held: about 2,960 units for that call. Whole run: 60,135
+  units, with the probe.
+- The plain answer brought the item to its close without the `/goal` line: the session
+  wrote `hello.py`, committed it and closed the item in 2 more calls. The toy's item told
+  the build to ask with no `[design]` entry, so this does not show the path of a real
+  hand-over.
+- The report showed the session once, with "1 item closed", and "Nothing waits for you."
+
+The real console, checked apart in a hidden Windows console with keys written to it, 5
+cases: an answer in Cyrillic came through; a line typed before the question was dropped;
+Enter and the time limit gave no answer; Ctrl+C reached the script.
+
 ## Cost
 
 - The skill line: about 35 tokens in every build's start-up text, an estimated 175 units

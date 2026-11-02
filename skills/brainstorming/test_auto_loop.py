@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -335,11 +336,22 @@ class LoopTest(unittest.TestCase):
 
         return session
 
-    def run_loop(self, *args, sessions=(), key=KEY, claude=CLAUDE, environ=None, probe=probe(limits()), sleep=None):
+    def run_loop(self, *args, sessions=(), key=KEY, claude=CLAUDE, environ=None, probe=probe(limits()), sleep=None,
+        answers=(), console=True):  # fmt: skip
         """Run main() in the test project. A session that the test did not give is an error."""
         self.claude = FakeClaude(probe, *sessions)
         self.clock = FakeClock()
         self.awake = []  # each call of keep_awake
+        self.answers = list(answers)  # what the owner types at each pause; an exception is raised
+        self.paused = []  # the minutes of each pause
+
+        def read_answer(minutes):
+            self.paused.append(minutes)
+            answer = self.answers.pop(0)
+            if isinstance(answer, BaseException):
+                raise answer
+            return answer
+
         self.out, err = io.StringIO(), io.StringIO()
         with (
             mock.patch.dict(os.environ),
@@ -351,6 +363,8 @@ class LoopTest(unittest.TestCase):
             mock.patch.object(auto_loop, "clock", self.clock),
             mock.patch.object(auto_loop, "sleep", sleep or self.clock.sleep),
             mock.patch.object(auto_loop, "keep_awake", self.awake.append),
+            mock.patch.object(auto_loop, "read_answer", read_answer),
+            mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: console)),
             contextlib.redirect_stdout(self.out),
             contextlib.redirect_stderr(err),
         ):
@@ -2437,6 +2451,207 @@ class LoopTest(unittest.TestCase):
             self.write([ITEM])
             code, _, _ = self.run_loop(sessions=[self.then(WAITS, code=1)])
             self.assertEqual((code, self.said[-1]), (1, "Nothing waits for you."))
+
+    def report(self):
+        return sentences(self.report_file.read_bytes().decode("utf-8"))
+
+    def command(self, number):
+        """The command of a session, without its fixed options: its prompt and what it resumes."""
+        command = self.claude.calls[number][0]
+        return command[2], command[command.index("--resume") + 1] if "--resume" in command else None
+
+    def test_51_an_answer_resumes_the_session_and_closes_the_item(self):
+        self.write([ITEM])
+        closes = self.then(
+            "Done: the README names python.\n",
+            items=[],
+            moved=[ITEM],
+            commit="The README names the right command (D1)",
+            session_id="s2",
+        )
+        code, out, _ = self.run_loop(
+            "--ask", sessions=[self.then(WAITS, session_id="s9"), closes], answers=["the table, please"]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(self.paused, [50])
+        self.assertEqual(self.command(0), (GOAL, None))
+        self.assertEqual(self.command(1), ("the table, please", "s9"))
+        self.assertEqual(self.claude.calls[1][0][self.claude.calls[1][0].index("--effort") + 1], "medium")
+        first = self.said.index("Session 1 finished after 5 minutes: it waits for you." + PLAN)
+        self.assertEqual(
+            self.said[first + 1 : first + 4],
+            [
+                "Session 1 asks: Which one do you want?",
+                "Answer, or Enter to go on (50 minutes):",
+                "Session 1 goes on with your answer.",
+            ],
+        )
+        self.assertIn("You answered: the table, please", self.report())
+        self.assertNotIn("the table, please", out)
+        self.assertEqual(self.said[-1], "Nothing waits for you.")
+        self.assertNotIn("Full replies:", self.report())
+        ends = [line for line in self.said if " finished after " in line]
+        # Its time and units count in one session, and "What the run did" shows that session once.
+        self.assertEqual(ends[-1], "Session 1 finished after 10 minutes: 1 item closed." + PLAN)
+        self.assertEqual(ends.count(ends[-1]), 2)  # at its end and in the summary
+        self.assertEqual(sum("Session 1 finished" in line for line in self.said[self.said.index("What the run did:") :]), 1)
+        self.assertIn("Total: 1 session in 10 minutes. " + TOTAL.replace("71,000", "142,000"), self.said)
+        self.assertIn("  Done: the README names python.", self.said)
+
+    def test_52_it_waits_again_and_a_second_answer_goes_on(self):
+        self.write([ITEM])
+        again = "Your answer leaves one thing open.\n\nAsks: Short or long?\n\nAWAITING USER DECISION\n"
+        closes = self.then(items=[], moved=[ITEM], commit="The README names the right command (D1)")
+        sessions = [self.then(WAITS), self.then(again, session_id="s2"), closes]
+        code, _, _ = self.run_loop("--ask", sessions=sessions, answers=["the table", "long"])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.command(2), ("long", "s2"))
+        self.assertIn("Session 1 asks: Short or long?", self.said)
+        self.assertEqual(self.said[-1], "Nothing waits for you.")
+
+        with self.subTest("it waits at the end: only its latest question and reply stand"):
+            self.report_file.unlink()
+            self.write([ITEM])
+            self.run_loop("--ask", sessions=[self.then(WAITS), self.then(again, session_id="s2")], answers=["x", ""])
+            self.assertEqual(self.said[-3:], ["Waits for you:", "- Session 1: Short or long?", "  claude --resume s2"])
+            report = self.report()
+            self.assertIn("- Build in session 1 waits for you. Its reply:", report)
+            self.assertEqual(sum("waits for you. Its reply:" in line for line in report), 1)
+            self.assertNotIn("    Which one do you want?", report)
+
+    def test_53_enter_goes_on_with_the_session_on_the_list_and_blocked(self):
+        self.write([ITEM])
+        code, _, _ = self.run_loop("--ask", sessions=[self.then(WAITS)], answers=[""])
+        self.assertEqual((code, self.paused), (0, [50]))
+        self.assertEqual(len(self.claude.calls), 1)  # the item stays blocked, and nothing else can run
+        self.assertEqual(self.said[-3:], ["Waits for you:", "- Session 1: Which one do you want?", "  claude --resume s1"])
+        self.assertNotIn("Session 1 goes on with your answer.", self.said)
+        self.assertFalse(any(line.startswith("You answered:") for line in self.report()))
+        self.assertIn("    Which one do you want?", self.report())
+
+    def test_54_ctrl_c_in_the_pause_stops_the_run_and_the_session_stays_on_the_list(self):
+        self.write([ITEM])
+        code, _, _ = self.run_loop("--ask", sessions=[self.then(WAITS)], answers=[KeyboardInterrupt()])
+        self.assertEqual(code, 1)
+        self.assertIn("Run stopped: you pressed Ctrl+C.", self.said)
+        self.assertEqual(self.said[-3:], ["Waits for you:", "- Session 1: Which one do you want?", "  claude --resume s1"])
+
+    def test_55_ask_with_no_console_stops_before_the_first_session(self):
+        self.write([ITEM])
+        code, _, err = self.run_loop("--ask", console=False)
+        self.assertEqual((code, err.strip()), (2, auto_loop.NO_CONSOLE))
+        self.assertEqual((self.claude.calls, self.claude.probes), ([], []))
+
+    def test_56_without_ask_there_is_no_pause(self):
+        self.write([ITEM])
+        code, _, _ = self.run_loop(sessions=[self.then(WAITS)], console=False)
+        self.assertEqual((code, self.paused), (0, []))
+        self.assertNotIn("Session 1 asks: Which one do you want?", self.said)
+
+    def test_57_a_wait_with_no_session_id_cannot_be_answered(self):
+        self.write([ITEM])
+        self.run_loop("--ask", sessions=[self.then(WAITS, started=None)])
+        self.assertEqual(self.paused, [])
+        self.assertEqual(self.said[-1], "  its session id is unknown")
+
+    def test_58_an_answer_that_starts_with_a_dash_is_no_option(self):
+        self.write([ITEM])
+        closes = self.then(items=[], moved=[ITEM], commit="The README names the right command (D1)")
+        self.run_loop("--ask", sessions=[self.then(WAITS), closes], answers=["-the second one"])
+        self.assertEqual(self.command(1), (" -the second one", "s1"))
+        self.assertIn("You answered: -the second one", self.report())
+
+    def test_59_a_closed_item_counts_and_the_cut_of_an_answered_part_goes_as_any_cut(self):
+        self.write([ITEM, ITEM_70])
+        rejected = dict(events=[limits(five=1.0, five_status="rejected")], is_error=True, result="limit")
+        sessions = [
+            self.then(WAITS, items=[ITEM_70], moved=[ITEM], commit="The README names the right command (D1)"),
+            # The item closed before the answer does not make this cut part done.
+            self.then(**rejected),
+            self.then(items=[], moved=[ITEM_70], commit="The tag candidates enter the seed vocabulary (D70)"),
+        ]
+        code, _, _ = self.run_loop("1", "--ask", sessions=sessions, answers=["go on"])
+        self.assertEqual(code, 0)
+        self.assertEqual([self.command(number)[0] for number in range(3)], [GOAL, "go on", GOAL])
+        self.assertEqual(self.command(2)[1], "s1")
+        ends = [line for line in self.said if " finished after " in line]
+        self.assertTrue(ends[-1].startswith("Session 1 finished after 15 minutes, cut 1 time by the 5-hour limit: 2 items closed."))
+
+    def test_60_an_answered_part_that_fails_leaves_the_list(self):
+        self.write([ITEM])
+        def dirty():
+            self.git.status = [" M main.py"]
+            return self.then()()
+
+        code, _, _ = self.run_loop("--ask", sessions=[self.then(WAITS), dirty], answers=["go on"])
+        self.assertEqual(code, 1)
+        self.assertIn("Run stopped: session 1 failed.", self.said)
+        self.assertEqual(self.said[-1], "Nothing waits for you.")
+        summary = self.said[self.said.index("What the run did:") :]
+        self.assertEqual(sum(line.startswith("Session 1 finished") for line in summary), 1)
+
+
+class ReadAnswerTest(unittest.TestCase):
+    """read_answer with a real child process."""
+
+    def run_child(self, typed):
+        """The line that read_answer gives in a process with this standard input, as ASCII."""
+        code = (
+            f"import sys; sys.path.insert(0, {FOLDER!r}); import auto_loop;"
+            " auto_loop.forget_typed = lambda: None; print(ascii(auto_loop.read_answer(1)))"
+        )
+        done = subprocess.run(
+            [sys.executable, "-c", code], input=typed.encode("utf-8"), capture_output=True, timeout=30, check=True
+        )
+        return done.stdout.decode("ascii").strip()
+
+    def test_01_it_reads_one_line(self):
+        self.assertEqual(self.run_child("  the table, ответ  \nnot this one\n"), ascii("the table, ответ"))
+
+    def test_02_enter_and_the_end_of_the_input_give_nothing(self):
+        self.assertEqual(self.run_child("\n"), ascii(""))
+        self.assertEqual(self.run_child(""), ascii(""))
+
+    def test_03_the_time_limit_gives_nothing_and_ends_the_child(self):
+        clock = FakeClock()
+        children = []
+        real = subprocess.Popen
+
+        def popen(*args, **kwargs):
+            children.append(real(*args, **kwargs))
+            return children[-1]
+
+        with (
+            mock.patch.object(auto_loop, "READ_LINE", [sys.executable, "-c", "import time; time.sleep(60)"]),
+            mock.patch.object(auto_loop, "forget_typed", lambda: None),
+            mock.patch.object(auto_loop, "clock", clock),
+            mock.patch.object(auto_loop, "sleep", clock.sleep),
+            mock.patch.object(auto_loop.subprocess, "Popen", popen),
+        ):
+            self.assertEqual(auto_loop.read_answer(50), "")
+        self.assertEqual(clock.now, BASE + 50 * 60)
+        self.assertIsNotNone(children[0].poll())
+
+    def test_04_ctrl_c_ends_the_child_and_goes_through(self):
+        children = []
+        real = subprocess.Popen
+
+        def popen(*args, **kwargs):
+            children.append(real(*args, **kwargs))
+            return children[-1]
+
+        def sleep(seconds):
+            raise KeyboardInterrupt
+
+        with (
+            mock.patch.object(auto_loop, "READ_LINE", [sys.executable, "-c", "import time; time.sleep(60)"]),
+            mock.patch.object(auto_loop, "forget_typed", lambda: None),
+            mock.patch.object(auto_loop, "sleep", sleep),
+            mock.patch.object(auto_loop.subprocess, "Popen", popen),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            auto_loop.read_answer(50)
+        self.assertIsNotNone(children[0].poll())
 
 
 class StartSessionTest(unittest.TestCase):

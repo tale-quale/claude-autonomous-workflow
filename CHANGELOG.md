@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-01 — `--ask`: answers during the run
+
+`skills/brainstorming/auto_loop.py` (D145). With `--ask`, a build that waits asks the
+owner at once, and the run pauses up to 50 minutes. A one-line answer resumes the same
+session as one more part of it, with no `/goal` line; Enter or the time limit goes on as
+before; Ctrl+C stops the run and keeps the session on the list. With no console the run
+does not start. `docs/auto-loop-manual.md` follows. `test_auto_loop.py` passes, 67 tests,
+with tests 9–15 of `docs/epics/waits-list.md` as `test_51` to `test_60` and
+`ReadAnswerTest`. Live check on a toy project: the first call after the answer read
+26,159 tokens from the cache and wrote 169, and the plain answer closed the item.
+
 ## 2026-11-01 — The run ends with a short list of what waits
 
 `skills/brainstorming/auto_loop.py`, `skills/autonomous-development/SKILL.md` (D144). The

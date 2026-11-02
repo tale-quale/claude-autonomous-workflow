@@ -4,7 +4,7 @@ A step is a build, an auto triage or the design of one queue entry. The script i
 the loop: it holds no model and uses no tokens. Run it from the project root:
 
     python auto_loop.py [sessions] [--until week|5h] [--week-line N] [--b-effort LEVEL] [--g-effort LEVEL]
-                        [--r-effort LEVEL] [--pass LINE] [--review LINE]
+                        [--r-effort LEVEL] [--pass LINE] [--review LINE] [--ask]
 
 `sessions` is an optional cap on the sessions of the run. The run goes on until a
 plan limit: at the 5-hour limit it waits for the reset and goes on, also in the middle
@@ -65,6 +65,8 @@ WAITED_WORDS = 4  # of an entry, without its marks: an open item that holds them
 TRIAGE_ENTRIES = 10  # the most entries one triage takes
 RESULT_CHARACTERS = 200  # of a failed session's text
 POLL_SECONDS = 1  # how often the reader of a session looks at the clock and lets Ctrl+C through
+ASK_MINUTES = 50  # how long `--ask` waits for an answer: it stays inside the hour of the cache
+READ_LINE = [sys.executable, "-I", "-X", "utf8", "-c", "print(input())"]  # reads one line of the console
 # One unit is one input token: the weights of docs/epics/cheaper-sessions.md.
 WEIGHTS = {"input_tokens": 1, "cache_read_input_tokens": 0.1, "cache_creation_input_tokens": 2, "output_tokens": 5}
 
@@ -101,6 +103,7 @@ PROGRESS_RULE = (
 REVIEW_WORD = "review"  # after "AUTO DESIGN": a design session pauses before its review
 REVIEW_PROMPT = "review it"  # what resumes it at the review effort, as the owner asks by hand
 HELPER_TOOL = "Agent"  # the tool that starts a helper, such as the Skeptic of a review
+NO_CONSOLE = "--ask needs a console for your answers, and standard input is not a terminal"
 NO_PLAN_WORK = "The loop starts no new plan work: that needs your /brainstorming."  # under the stop line of lines 5-7
 PHASE_NUMBER = re.compile(r"\[phase (\d+)")
 NOT_YET = re.compile(r"(?:\*\*)?\[phase 999\]")  # an item that waits until the owner says so
@@ -212,6 +215,42 @@ def start_session(command: list[str], env: dict[str, str], minutes: float | None
         raise
     readers[1].join(timeout=10)
     return code, "".join(line for line in errors if line)
+
+
+def forget_typed() -> None:
+    """Drop what was typed while the sessions ran: an old Enter must not answer a new question."""
+    if os.name == "nt":
+        import msvcrt
+
+        while msvcrt.kbhit():
+            msvcrt.getwch()
+    else:
+        import termios
+
+        termios.tcflush(sys.stdin, termios.TCIFLUSH)
+
+
+def read_answer(minutes: float) -> str:
+    """One line of the console, stripped; empty after a plain Enter or when the time is over. Ctrl+C goes through.
+
+    A child process reads it, because a read in this process cannot be given up at the limit. The tests replace this
+    function.
+    """
+    forget_typed()
+    end = clock() + minutes * 60
+    with subprocess.Popen(
+        READ_LINE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8", errors="replace"
+    ) as child:
+        try:
+            while child.poll() is None:
+                if clock() >= end:
+                    child.kill()
+                    return ""
+                sleep(POLL_SECONDS)
+        except KeyboardInterrupt:
+            child.kill()
+            raise
+        return child.stdout.read().strip()
 
 
 def hour(seconds: float) -> str:
@@ -635,6 +674,7 @@ class Run:
         claude: str,
         goal: str,
         untracked: list[str],
+        ask: bool = False,
     ):
         self.limit = limit  # the cap on the sessions of the run; None without one
         self.until = until
@@ -645,6 +685,8 @@ class Run:
         self.claude = claude
         self.goal = goal
         self.untracked = set(untracked)  # the untracked files that the run started with
+        self.ask = ask  # whether a build that waits asks the owner at once
+        self.answer = ""  # what the owner answered to the build that waits now
         self.first = git("rev-parse", "--short", "HEAD") or ""  # the commit before the run
         self.began = clock()
         self.report, self.jev = name_report()
@@ -938,7 +980,8 @@ class Run:
                 self.say(f"- {change}", hang="  ")
 
     def is_done(self, step: str, before: State) -> bool:
-        """Whether a cut build or triage is done, as at its end: a clean tree, and an item closed or an entry handled."""
+        """Whether a cut build or triage is done, as at its end: a clean tree, and an item closed or an entry handled
+        since `before`."""
         if step not in ("build", "triage"):
             return False  # a design session gives its outcome in its final reply
         status = git(*STATUS)
@@ -964,6 +1007,7 @@ class Run:
         self.uses, self.mcp_warned = {}, set()  # over all parts of the session
         self.number, self.shown_id = number, ""
         spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
+        since = before  # what a cut part must change to be done: the state at the session's start, or at its last answer
         late, past = 0, 0  # the cuts in a row whose reset time was past, and all such cuts
         effort, paused = self.efforts[step], False  # after the pause before its review, the review effort
         reviews = step == "design"  # only these sessions pause before their review
@@ -1010,13 +1054,19 @@ class Run:
                 paused, effort, prompt, self.early = True, self.efforts["review"], REVIEW_PROMPT, ""
                 self.say(f"Session {number} starts its review at effort {effort}.")
                 continue
-            if not (failed and self.cut and self.until == "week"):
-                break
+            cut = failed and self.cut and self.until == "week"
+            cuts += 1 if cut else 0
+            if not cut or self.is_done(step, since):
+                verdict = self.settle(number, step, entry, before, result, code, err, spent, cuts, failed and not cut)
+                if verdict != "answered":
+                    return verdict  # a cut part that is done ends here, with no resume
+                # The answer: resume the same session, through this same loop; it counts as one session.
+                resume, since, prompt = self.waits.pop().session_id, read_state(), self.answer
+                prompt = f" {prompt}" if prompt.startswith("-") else prompt  # no option of `claude`
+                self.done.pop()
+                self.say(f"Session {number} goes on with your answer.")
+                continue
             # The 5-hour limit cut this part: wait for its reset, then resume the latest session id.
-            cuts += 1
-            if self.is_done(step, before):
-                failed = False  # it ends here, with no resume
-                break
             if result is not None:
                 self.units += units(result)
             resume = str((result or {}).get("session_id") or self.started_id or "")
@@ -1057,6 +1107,21 @@ class Run:
             self.say(f"Session {number} goes on after the reset.")
             prompt = self.goal if step == "build" else RESUME_PROMPT  # a build sets its goal again
 
+    def settle(
+        self,
+        number: int,
+        step: str,
+        entry: str,
+        before: State,
+        result: dict | None,
+        code: int,
+        err: str,
+        spent: float,
+        cuts: int,
+        failed: bool,
+    ) -> str:
+        """The end of a session, or of a part that may end it: its checks and report, against the state before the
+        session. With `--ask`, the question to the owner: "answered" when `self.answer` holds a reply to send."""
         if failed:
             said = "" if result is None else str(result.get("result") or "")
             words = judge.collapse(said or err or " ".join(self.other))[:RESULT_CHARACTERS]
@@ -1110,6 +1175,10 @@ class Run:
                 self.skipped.add(mine)
             outcome = said if verdict == "ok" and said.split(" ")[0] == word else f"{word}. {said}" if said else word
         self.finish(number, step, spent, outcome, before, result, cuts)
+        if verdict == "waits" and self.ask and self.waits[-1].session_id:
+            self.answer = self.pause(self.waits[-1])
+            if self.answer:
+                return "answered"
         added = [unmarked(entry) for entry in new_entries(before, after)]
         if step == "design":
             self.held.update(added)
@@ -1121,6 +1190,15 @@ class Run:
         elif word == "decided" and any(mine.startswith(text) or text.startswith(mine) for text in self.handover):
             self.blocked, self.handover = set(), []
         return verdict
+
+    def pause(self, wait: Wait) -> str:
+        """Ask the owner what a build asks, and stand still: the answer, or nothing after Enter or at the time limit."""
+        self.say(f"Session {wait.number} asks: {wait.question}")
+        self.say(f"Answer, or Enter to go on ({ASK_MINUTES} minutes):")
+        answer = read_answer(ASK_MINUTES)
+        if answer:
+            self.say(f"You answered: {answer}", console=False)
+        return answer
 
     def sessions(self) -> tuple[int, str]:
         """Sessions in turn until a stop rule holds: the exit code, and why the run stopped."""
@@ -1299,6 +1377,8 @@ def start(args: argparse.Namespace) -> Run:
     line = args.week_line
     if not (line.isascii() and line.isdigit() and 1 <= int(line) <= 100):
         raise judge.BadInput(f"bad --week-line: {line} (use a whole number from 1 to 100)")
+    if args.ask and not sys.stdin.isatty():
+        raise judge.BadInput(NO_CONSOLE)
     brainstorming, build = effort(args.b_effort, "--b-effort"), effort(args.g_effort, "--g-effort")
     review = effort(args.r_effort, "--r-effort")
     efforts = {"build": build, "triage": brainstorming, "design": brainstorming, "review": review}
@@ -1321,7 +1401,7 @@ def start(args: argparse.Namespace) -> Run:
     goal = goal_line(judge.read_text(str(SKILL_FILE)))
     if not goal:
         raise judge.BadInput(f"cannot read the /goal line from {SKILL_FILE}")
-    return Run(limit, args.until, int(line), efforts, pass_line, review_line, claude, goal, untracked)
+    return Run(limit, args.until, int(line), efforts, pass_line, review_line, claude, goal, untracked, args.ask)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1374,6 +1454,11 @@ def main(argv: list[str] | None = None) -> int:
         dest="review_line",
         metavar="LINE",
         help=f"the review line of a design session (default: {judge.DEFAULT_REVIEW:.2f})",
+    )
+    parser.add_argument(
+        "--ask",
+        action="store_true",
+        help=f"when a build waits, ask you at once and pause up to {ASK_MINUTES} minutes for a one-line answer",
     )
     args = parser.parse_args(argv)
     try:

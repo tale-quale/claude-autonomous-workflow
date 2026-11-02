@@ -15,7 +15,7 @@ session per step: triage, build or design.
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" [SESSIONS]
        [--until week|5h] [--week-line N]
        [--b-effort LEVEL] [--g-effort LEVEL] [--r-effort LEVEL]
-       [--pass LINE] [--review LINE]
+       [--pass LINE] [--review LINE] [--ask]
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" --help
 ```
 
@@ -58,6 +58,28 @@ free again when:
 
 The build's question goes to the list "Waits for you" at the very end of the run. The
 next run forgets the blocked items, so its first build may ask the same question once more.
+
+**Answers during the run.** With `--ask`, a build that waits asks you at once, and the
+run stands still:
+
+```
+Session 4 asks: Do you approve the crosses, ticks and glow?
+Answer, or Enter to go on (50 minutes):
+```
+
+- Type one line and press Enter: the same session goes on with your text as its prompt,
+  at the same effort. It counts as one session, with the units and time of all its
+  parts. It then ends like any build: it closes the item, or it asks again.
+- Press Enter, or give no answer for 50 minutes: the run goes on. The session goes to the
+  list and its items count as blocked, as without `--ask`.
+- Press Ctrl+C: the run stops, and the session stays on the list.
+
+Your answer goes into the report as `You answered: <text>`. An answer inside the hour is
+cheap, because the cache still holds the session: about 20,000 units against
+240,000–330,000 a day later. For a long discussion, use `claude --resume`. A session
+with no known id cannot go on, so the run does not ask and only lists it. Keys that you
+press while a session runs do not count as an answer. The pause counts in no session's
+time.
 
 **`[phase 999]` items.** An item that starts with `[phase 999]`, with or without `**` in
 front, starts no build. It waits until you say so. It still counts as an open item. The
@@ -146,6 +168,11 @@ data that git does not hold is not decided by the model. It stays a draft in
   design before it is decided. A lower LINE means more reviews: safer designs, more
   tokens.
   Example: `--review 0.5`.
+
+`--ask`
+: When a build waits, ask you at once and pause up to 50 minutes for a one-line answer.
+  See "Answers during the run". It needs a console. Without it the run never pauses.
+  Example: `--ask`.
 
 `--help`
 : Prints the arguments and exits.
@@ -260,6 +287,7 @@ Before the first session, the script checks:
 - tracked files have no uncommitted changes;
 - the user variable `OPENROUTER_API_KEY` is set;
 - the `/goal` line can be read from the `autonomous-development` skill;
+- with `--ask`, standard input is a terminal (Git Bash's window is not one: use PowerShell);
 - the start probe brings plan numbers, or you gave a `SESSIONS` cap.
 
 If a check fails, the script prints one line that names the problem and exits with
@@ -402,6 +430,12 @@ Keep half of the week for your own work. Give builds more effort.
 
 ```
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" --week-line 50 --g-effort high
+```
+
+Stay near the run and answer the builds that wait, while the cache still holds them.
+
+```
+python "$HOME\.claude\skills\brainstorming\auto_loop.py" --ask
 ```
 
 A cheaper run: design reviews at effort `high`, not `xhigh`.

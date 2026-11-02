@@ -1344,3 +1344,15 @@ Search it by keyword and read only the matching item. Never read it whole.
      entry.
   Done when `test_auto_loop.py` passes.
 
+- [x] [phase 7] **`--ask`: the owner answers a waiting build during the run** (D145).
+  Builds on the item above. Design: `docs/epics/waits-list.md`, "The cache, measured",
+  "`--ask`", "Edge cases".
+  1. `skills/brainstorming/auto_loop.py`: the option, its start check, the pause with its
+     50-minute limit, the resume with the answer through the same part loop as a cut.
+  2. Tests 9–15 of "Testing".
+  3. `docs/auto-loop-manual.md`: SYNOPSIS, ARGUMENTS, EXAMPLES; a `CHANGELOG.md` entry.
+  4. The one live check of "Testing", on a toy project; its numbers go into the epic.
+  Done when `test_auto_loop.py` passes and the live check shows the cache read. If a plain
+  answer does not bring the item to its close without the `/goal` line, stop and hand it
+  over: that is a design question for the owner.
+
