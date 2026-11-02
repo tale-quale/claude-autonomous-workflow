@@ -2,7 +2,47 @@
 
 ## Now
 
+- [ ] [phase 9] **The loop has no phase step** (D140) — D140 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/loop-order.md`, "The step choice"
+  and "The loop never designs a phase".
+  1. `skills/brainstorming/auto_loop.py`: `choose_step` loses the `phase` step and its
+     `drafts` parameter. Lines 5–7 of the step choice end the run, each with the line
+     about `/brainstorming`. Remove all that only a phase session used, as the epic lists.
+  2. `skills/brainstorming/judge.py`: remove the `phase` key and what serves it, as the
+     epic lists. A design object must hold `entry`.
+  3. `skills/brainstorming/auto-design.md`: remove the phase parts, as the epic lists.
+  4. `test_auto_loop.py` and `test_judge.py`: remove the phase tests; add the tests "For
+     D140" of "Testing".
+  5. `docs/auto-loop-manual.md`: the step list, the stop rules, the exit codes and the
+     effort text. A `CHANGELOG.md` entry.
+  Run no headless test: the tests use a stand-in for `claude`.
+  **Done when:** both test files pass, and `phase session`, `next phase`, `phase draft`
+  and `AUTO DESIGN nothing` stand nowhere in `auto_loop.py`, `judge.py`, `auto-design.md`
+  and `docs/auto-loop-manual.md`.
+
+- [ ] [phase 9] **The loop's new order** (D141, D142, D143) — D141, D142, D143 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/loop-order.md`, "The step choice",
+  "Blocked items", "Stuck work first" and "A design's finding goes last". Runs after
+  "The loop has no phase step".
+  1. `skills/brainstorming/auto_loop.py`: the blocked set follows the new rule, and a new
+     or changed item no longer clears it; `[phase 999]` items start no build; the design
+     choice puts an entry that an open item quotes first; a design session's new entries
+     are held, and line 4 of the step choice gives them their turn.
+  2. `test_auto_loop.py`: the tests "For D141–D143" of "Testing", and the two cases with
+     real text.
+  3. `docs/auto-loop-manual.md`: the step list and the part on a build that waits. One
+     line pointing to `docs/epics/loop-order.md` under "The step choice" in
+     `docs/epics/auto-loop.md`, and under "The step choice" and "Blocked items" in
+     `docs/epics/auto-loop-unattended.md`. A `CHANGELOG.md` entry.
+  Run no headless test: the tests use a stand-in for `claude`.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, with the two
+  cases with real text.
+
 ## Discovered
+
+- [phase 7] `phase_number` in `auto_loop.py` reads `[phase 4b]` and `[phase 4c]` as 4, so
+  the order in the file decides between them. nono-grid, run of 2026-10-26: the
+  `[phase 4c]` design of session 19 ran before the `[phase 4b]` design of session 31.
 
 - [phase 2] [owner] A long `/goal` session that waits more than an hour for the owner writes its
   whole context to the cache again on the next turn. MeshBowl session 16da9ecb,

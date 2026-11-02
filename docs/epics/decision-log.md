@@ -510,7 +510,8 @@ for the whole loop (each call sends everything before it again); a helper per st
 command that starts the script (an estimated 50,000 units per run for the start
 alone); a loop without a limit of sessions (refused on token cost: one command could
 spend a whole account limit on work the owner has not seen); a time limit of 240
-minutes for a build (the owner: no build limit).
+minutes for a build (the owner: no build limit). Partly superseded by D140: the loop has
+no phase step.
 
 ### D63 — A design session decides what git can undo; the rest waits as a draft
 
@@ -534,7 +535,8 @@ is final, accepted objections are applied once, a changed design is checked once
 and REJECT leaves a draft. This changes D26 for auto design sessions only. Rejected:
 three real helpers, the full `multi-agent-brainstorming` skill (refused on token cost:
 93,000–318,000 tokens per review; the owner chose one helper); no review; a review of
-"nothing changes" decisions (the report shows them as `parked` instead).
+"nothing changes" decisions (the report shows them as `parked` instead). Partly
+superseded by D140: no session designs a phase.
 
 ### D65 — With an empty queue the run designs the next phase and stops
 
@@ -544,7 +546,7 @@ review, and the run ends after it, so the owner reads the design before a new ru
 builds it. Rejected: build the phase at once (a wrong phase design costs an estimated
 1–3 million units of builds before the owner sees it); no phases in the loop; a phase
 session while `[draft]` entries wait (the owner: the next phase only with an empty
-queue).
+queue). Superseded by D140: only the owner shapes a phase; the loop never designs one.
 
 ### D66 — The rules of a design session live in a side file that the script's prompt names
 
@@ -564,7 +566,7 @@ the review line gives `review`; `design_cases.json` holds 35 cases for the live 
 Rejected: the triage's questions `may` and `touch` (they score every heavy design
 alike); one question for "git cannot undo" (a Redis design scored 0.61–0.69 next to
 real loss at 0.74); a Jev question for `outside` (Jev cannot know what belongs to the
-project).
+project). Partly superseded by D140: no design names a phase.
 
 ### D68 — The review of the auto loop: REVISE, ten objections
 
@@ -578,6 +580,7 @@ measured sessions and a build has none; the report ends with what waits for the 
 Rejected: a mark for an unread phase design (the owner's next run is his "go");
 another judge than the session in the review (it follows from a review without the
 owner); a measured basis for the default of 4 sessions (a default the owner overrides).
+Partly superseded by D140: the loop has no phase session.
 
 ### D69 — A run ends with a summary that the script writes
 
@@ -1131,7 +1134,8 @@ decides a hand-over entry; it lives for one run. Rejected: build first (today; t
 owner's flow puts the triage first); a waiting build stops the run (today; nono-grid
 stopped after 1 of 4 sessions); clearing on any decided design (Skeptic 3: a whole build
 re-asks each time); a file that keeps the set between runs (one re-ask per run is
-cheaper than the file).
+cheaper than the file). Partly superseded by D141: a build blocks only what it could
+not do, and a new item clears nothing.
 
 ### D115 — `--until week|5h` and `--week-line` handle the plan limits
 
@@ -1461,3 +1465,82 @@ cost tokens that the items need anyway (8). Rejected: a refusal that still happe
 unseen (2; the build closes nothing, says why, and the run stops); risky or stuck tools
 of a harmless server (3; the owner chose whole servers, and a stuck Bash command has the
 same risk).
+
+## 2026-11-01 — The loop's order
+
+Epic: [loop-order](loop-order.md)
+
+**Understanding summary:**
+
+- Small changes to the loop's step choice, with no new levels and no new marks.
+- Why: the owner saw runs with no visible progress and asked for core work first. The
+  measurements showed that a new order would move only 23% of the tokens, and that no
+  plan limit has ever stopped a run.
+- For the owner, who runs `auto_loop.py` overnight on any project.
+- Constraints: findings stay first; only the owner shapes a phase; a run must not stop
+  with work left.
+- Success: the tests pass, the loop holds no phase session, and on circle-draw's
+  `TODO.md` of 2026-11-01 the run ends with no session.
+- Non-goals: core first, a Jev alarm, a side pass, a limit on side work.
+
+**Assumptions:**
+
+- The memory of blocked items and held entries lasts one run. The first build of a run
+  can still be idle: about 40,000–160,000 units.
+- `[phase 999]` means "waits for the owner" in every project.
+- An item waits for an entry when it quotes the entry's first 4 words; checked on
+  nono-grid's items.
+- A triage that runs for another entry may take a held entry.
+- Testing is unit tests and two replays of real `TODO.md` text, with no headless runs.
+- The epic keeps the numbers of the design not built, for the day a plan limit stops
+  runs.
+
+### D139 — Findings stay first; the loop does not change to core first
+
+**Short:** The step order stays triage, build, design, and core work gets no rank of its
+own, because a new order moves only 23% of the tokens to later and no plan limit has
+stopped a run. The owner chose this after the numbers. Rejected: three levels with a Jev
+alarm and a side pass per phase (much to build, side work stays the same size, and a
+rebuild risk nobody can measure); free numbers per entry (each session rates its own
+finding, so numbers climb; rating the whole queue costs an estimated 150,000 units); a
+token share for side work (one side design costs 400,000–600,000 units, and the count
+is about 20% too low).
+
+Reopen this when a plan limit starts to stop runs: the weekly use reached 83% about 5
+days after its reset. The epic keeps the design and the numbers.
+
+### D140 — The loop never designs a phase
+
+**Short:** The `phase` step, its session and its code leave `auto_loop.py`, `judge.py`
+and `auto-design.md`. Only the owner shapes a phase, by hand in `/brainstorming`. When
+nothing is left that the run may do, the run ends and says that new plan work needs his
+brainstorming. Rejected: a phase session when only waiting work is left (the model's
+proposal; the owner: "Auto-loop.py shouldn't brainstorm any of phases"); keeping the code
+unused (dead code and text in every design session).
+
+### D141 — A build that waits blocks only what it could not do
+
+**Short:** The open items whose text a waiting build changed join the blocked set; if it
+changed none, every open item joins. A new item clears nothing; an item leaves the set
+by a new text, or when a design decides a hand-over entry. `[phase 999]` items never
+start a build. Reason: since D118 a build tries one item, and each new item made a build
+read the waiting ones again. Rejected: only narrowing the clearing (one wait would block
+every item for the run); reading the words "waits for" in items (a game item can say
+"the hand waits for a tap", and a skipped core item costs more than an idle build); a
+`[waits]` mark (two skills and every project change); a file that keeps the set (D114).
+
+### D142 — An entry that an open item waits for goes first among designs
+
+**Short:** Among design entries, one whose first 4 words stand in an open item goes
+first, then the earliest phase, then the file order. Rejected: only the hand-over list of
+this run (nono-grid's Klein grid pilot waited for an entry of an earlier build, so the
+list was empty); a `[blocks]` mark (writers change, and the item text already names the
+entry).
+
+### D143 — A finding from a design session goes to the end of the run
+
+**Short:** The entries a design session adds are held: no triage and no design while
+anything else can run, then they take their turn and the run goes on. Rejected: holding
+them for the next run (the model's proposal; the owner runs the loop overnight and must
+not find it stopped in the morning); no rule (each link of a chain goes ahead of open
+items: circle-draw, D41 to D43).
