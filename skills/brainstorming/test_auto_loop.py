@@ -1,5 +1,5 @@
 """Tests for auto_loop.py: the design's "Checks", part 3, and "Testing" of auto-loop-unattended.md,
-limit-resume.md, review-effort.md and short-report.md. No network.
+limit-resume.md, review-effort.md, short-report.md and waits-list.md. No network.
 
 The sessions are a stand-in for `claude`; only the tests of start_session start a process, a small Python one.
 
@@ -88,6 +88,7 @@ SWEEP_DRAFT = (
     SWEEP.replace("[owner]", "[owner] [draft]")
     + " Draft design: `docs/epics/sweep-counts.md`.\n  A session on this entry starts from that file."
 )
+DRAFT_SHORT = "The cost log has no run identifier."  # the draft in the list at the end of a run
 DRAFT_LINE = "Status: draft by the model, not confirmed by the owner."
 # The hand-over of a build that waits, before and after a triage.
 HANDED_OVER = "- [phase 1] [design] Which README text is right, the short one or the long one? The build of D1 waits."
@@ -463,11 +464,12 @@ class LoopTest(unittest.TestCase):
                     "Run stopped: only entries that wait for you are left.",
                     auto_loop.NO_PLAN_WORK,
                     "Total: 0 sessions in less than a minute. Tokens: 0 units, a weighted count of tokens." + PLAN,
-                    "Waits for you:",
-                    f"- A draft: {shown(DRAFT)}",
                     "What the run did: no session ran.",
                     "No commit in this run.",
                     f"The report is saved in {self.report_file}",
+                    "Waits for you:",
+                    f"- Draft: {DRAFT_SHORT}",
+                    "  /brainstorming",
                 ],
             )
             self.assertEqual(self.claude.calls, [])
@@ -777,8 +779,7 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(ends[0], "Session 1 finished after 5 minutes: it waits for you." + PLAN)
         self.assertEqual(ends[4], "Session 5 finished after 5 minutes: 1 item closed." + PLAN)
         self.assertIn("Run stopped: nothing is left to do.", self.said)
-        waits = self.said.index("Waits for you:")
-        self.assertEqual(self.said[waits + 1 : waits + 8], ["- Build in session 1 waits for you. Its reply:", *REPLY])
+        self.assertEqual(self.said[-3:], ["Waits for you:", "- Session 1: Which one do you want?", "  claude --resume s1"])
 
         with self.subTest("a parked hand-over leaves the items blocked, and blocked items end the run"):
             self.write([ITEM])
@@ -801,8 +802,7 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop(sessions=[self.then(WAITS + "PROGRESS: Measured both options\n")])
             self.assertEqual(code, 0)
             self.assertEqual(self.said[4], "Session 1 finished after 5 minutes: it waits for you." + PLAN)
-            waits = self.said.index("Waits for you:")
-            self.assertEqual(self.said[waits + 1 : waits + 9], ["- Build in session 1 waits for you. Its reply:", *REPLY, "What the run did:"])
+            self.assertEqual(self.said[-2:], ["- Session 1: Which one do you want?", "  claude --resume s1"])
         with self.subTest("the line inside the reply is no stop"):
             self.write([ITEM], [MAIN])
             said = "The line AWAITING USER DECISION ends a reply that waits.\nAWAITING USER DECISION\nDone."
@@ -1039,8 +1039,6 @@ class LoopTest(unittest.TestCase):
                 "Run stopped: it started 5 sessions, the most you allowed.",
                 f"The next step would be the design of this entry: {shown(LATER)}",
                 "Total: 5 sessions in 25 minutes. Tokens: 764,000 units, a weighted count of tokens." + PLAN,
-                "Waits for you:",
-                f"- A draft: {shown(SWEEP_DRAFT)}",
             ],
         )
         lines = out.splitlines()
@@ -1120,6 +1118,9 @@ class LoopTest(unittest.TestCase):
                 "Session 5 finished after 5 minutes: 1 entry handled." + PLAN,
                 "Its commits: git log 56fc961..0000006",
                 f"The report is saved in {self.report_file}",
+                "Waits for you:",
+                "- Draft: Every sweep parses views and per-emoji reactions, and then it discards them.",
+                "  /brainstorming",
             ],
         )
         with self.subTest("the file holds every printed line"):
@@ -1147,11 +1148,11 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(
                 self.said[7:],
                 [
-                    "Nothing waits for you.",
                     "What the run did:",
                     "Session 1 finished after 5 minutes: no item closed." + PLAN,
                     "No commit in this run.",
                     f"The report is saved in {self.report_file}",
+                    "Nothing waits for you.",
                 ],
             )
             self.assertEqual(self.report_file.read_bytes().decode("utf-8"), out)
@@ -1172,8 +1173,8 @@ class LoopTest(unittest.TestCase):
                 code, out, _ = self.run_loop("1", sessions=[session])
                 self.assertEqual(code, expected)
                 self.assertTrue(
-                    self.said[-1].startswith(f"The report could not be saved in {self.reports / f'toy-{STAMP}.txt'}: "),
-                    self.said[-1],
+                    self.said[-2].startswith(f"The report could not be saved in {self.reports / f'toy-{STAMP}.txt'}: "),
+                    self.said[-2],
                 )
         with self.subTest("a failed start check writes no file"):
             self.reports = self.root.parent / "other-reports"
@@ -1183,11 +1184,11 @@ class LoopTest(unittest.TestCase):
     def test_14_report_name_exists(self):
         second, third = (self.reports / f"toy-{STAMP}-{number}.txt" for number in (2, 3))
         _, first_out, _ = self.run_loop("1", sessions=[self.then(items=[])])
-        self.assertEqual(self.said[-1], f"The report is saved in {self.report_file}")
+        self.assertEqual(self.said[-2], f"The report is saved in {self.report_file}")
         self.git = FakeGit()
         self.write([ITEM])
         _, out, _ = self.run_loop("1", sessions=[self.then()])
-        self.assertEqual(self.said[-1], f"The report is saved in {second}")
+        self.assertEqual(self.said[-2], f"The report is saved in {second}")
         self.assertNotEqual(out, first_out)
         self.assertEqual(sorted(self.reports.iterdir()), [second, self.report_file])
         with self.subTest("each file holds the lines of its own run"):
@@ -1196,15 +1197,15 @@ class LoopTest(unittest.TestCase):
         with self.subTest("the third run of the same minute"):
             self.write([ITEM])
             _, out, _ = self.run_loop("1", sessions=[self.then()])
-            self.assertEqual(self.said[-1], f"The report is saved in {third}")
-            self.assertEqual(sentences(second.read_bytes().decode("utf-8"))[-1], f"The report is saved in {second}")
+            self.assertEqual(self.said[-2], f"The report is saved in {third}")
+            self.assertEqual(sentences(second.read_bytes().decode("utf-8"))[-2], f"The report is saved in {second}")
         with self.subTest("a Jev log of another run takes the name too"):
             for path in (self.report_file, second, third):
                 path.unlink()
             self.report_file.with_suffix(".jev").write_bytes(b'{"cost": 1.0}\n')
             self.write([], [NEW])
             self.run_loop("1", sessions=[self.then(entries=[], jev=[2e-05])])
-            self.assertEqual(self.said[-1], f"The report is saved in {second}")
+            self.assertEqual(self.said[-2], f"The report is saved in {second}")
             self.assertIn("Jev on OpenRouter: less than $0.01 for 1 check.", self.said)
             self.assertEqual(self.report_file.with_suffix(".jev").read_bytes(), b'{"cost": 1.0}\n')
 
@@ -2305,6 +2306,137 @@ class LoopTest(unittest.TestCase):
         waits = [full(item) for item in NONO_ITEMS]
         earlier = LICENCE.replace("- [owner]", "- [phase 1] [owner]")
         self.assertEqual(self.choose(NONO_ITEMS, [earlier, NONO_ENTRY], blocked=waits), ("design", NONO_ENTRY[2:]))
+
+    # waits-list.md, "Testing", tests 1 to 8.
+
+    def waiting_build(self, reply, **more):
+        """One build that waits with this reply, on a new project with no other work: the last two lines of the run."""
+        self.report_file.unlink(missing_ok=True)
+        self.write([ITEM])
+        code, _, _ = self.run_loop(sessions=[self.then(reply, **more)])
+        self.assertEqual(code, 0)
+        return self.said[-2:]
+
+    def test_43_two_waiting_builds_end_the_run_with_the_list(self):
+        self.write([ITEM, ITEM_2])
+        first = "Asks: Which README text do you want?\n\nDetails.\nAWAITING USER DECISION"
+        second = "**Asks:** Do you approve the greeting?\nAWAITING USER DECISION"
+        sessions = [
+            self.then(first, items=[ITEM + " It waits.", ITEM_2], commit="One waits", session_id="id-1"),
+            self.then(second, items=[ITEM + " It waits.", ITEM_2 + " It waits."], commit="Two wait", session_id="id-2"),
+        ]
+        code, _, _ = self.run_loop(sessions=sessions)
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            self.said[-6:],
+            [
+                f"The report is saved in {self.report_file}",
+                "Waits for you:",
+                "- Session 1: Which README text do you want?",
+                "  claude --resume id-1",
+                "- Session 2: Do you approve the greeting?",
+                "  claude --resume id-2",
+            ],
+        )
+
+    def test_44_every_form_of_the_asks_line_gives_the_same_line(self):
+        forms = ["Asks: X", "**Asks:** X", "**Asks**: X", "- **Asks:** X", "* Asks: X", "_Asks_: X"]
+        for form in forms:
+            with self.subTest(form):
+                self.assertEqual(self.waiting_build(f"{form}\nOther text.\nAWAITING USER DECISION")[0], "- Session 1: X")
+        with self.subTest("a bare line is skipped, and the next one counts"):
+            said = "**Asks:**\nAsks: first\nAsks: second\nOther text.\nAWAITING USER DECISION"
+            self.assertEqual(self.waiting_build(said)[0], "- Session 1: first")
+        with self.subTest("a bare line alone: the last line"):
+            said = "**Asks:**\nThe last line.\nAWAITING USER DECISION"
+            self.assertEqual(self.waiting_build(said)[0], "- Session 1: The last line.")
+
+    def test_45_no_asks_line_gives_the_last_line_above_the_stop_line(self):
+        self.assertEqual(self.waiting_build(WAITS)[0], "- Session 1: Which one do you want?")
+        with self.subTest("a long line is cut at 200 characters"):
+            long = "word " * 60
+            said = self.waiting_build(f"{long}\nAWAITING USER DECISION")[0]
+            self.assertEqual(said, f"- Session 1: {long[:200].rstrip()}...")
+        with self.subTest("a wait with no reply lines"):
+            self.assertEqual(self.waiting_build("AWAITING USER DECISION")[0], "- Session 1: no question found")
+
+    def test_46_the_full_reply_stands_in_the_file_only(self):
+        self.write([ITEM])
+        _, out, _ = self.run_loop(sessions=[self.then(WAITS)])
+        report = self.report_file.read_bytes().decode("utf-8")
+        for line in ("Full replies:", "Its reply:", "I would pick the table."):
+            self.assertNotIn(line, out)
+        said = sentences(report)
+        full_replies = said.index("Full replies:")
+        self.assertEqual(
+            said[full_replies + 1 : full_replies + 9],
+            ["- Build in session 1 waits for you. Its reply:", *REPLY, "What the run did:"],
+        )
+        with self.subTest("the file holds every printed line too"):
+            printed = out.splitlines()
+            self.assertEqual([line for line in report.splitlines() if line in printed], printed)
+        with self.subTest("with no wait the file has no such part"):
+            self.report_file.unlink()
+            self.write([ITEM])
+            self.run_loop(sessions=[self.then(items=[])])
+            self.assertNotIn("Full replies:", self.report_file.read_bytes().decode("utf-8"))
+
+    def test_47_the_list_shows_the_latest_id_or_says_it_is_unknown(self):
+        def cut():
+            self.clock.now += 60
+            event = limits(five=1.0, five_status="rejected", resets=self.clock.now + 3600)
+            return stream("Limit reached", code=1, events=[event], started="s-old")
+
+        self.write([ITEM])
+        self.run_loop(sessions=[cut, self.then(WAITS, started="s-new")])
+        self.assertEqual(self.said[-1], "  claude --resume s-new")
+        with self.subTest("the id of the last result goes before that of the init event"):
+            lines = self.waiting_build(WAITS, started="s-init", session_id="s-result")
+            self.assertEqual(lines[1], "  claude --resume s-result")
+        with self.subTest("no id"):
+            self.assertEqual(self.waiting_build(WAITS, started=None)[1], "  its session id is unknown")
+
+    def test_48_a_draft_prints_its_first_sentence_and_brainstorming(self):
+        self.write([], [DRAFT])
+        self.run_loop()
+        self.assertEqual(self.said[-3:], ["Waits for you:", f"- Draft: {DRAFT_SHORT}", "  /brainstorming"])
+        with self.subTest("a long first sentence is cut at 120 characters"):
+            self.report_file.unlink()
+            words = "word " * 30
+            self.write([], [f"- [phase 3] [owner] [draft] **{words}**"])
+            self.run_loop()
+            self.assertEqual(self.said[-2], f"- Draft: {words[:120].rstrip()}...")
+
+    def test_49_phase_999_items_give_one_line(self):
+        later = "- [ ] [phase 999] **Phone test** (D7). Waits on the owner."
+        self.write([later, later.replace("Phone", "Tablet")])
+        self.run_loop()
+        self.assertEqual(self.said[-2:], ["Waits for you:", "2 items wait until you say so. No session asks about them."])
+        self.assertNotIn("Nothing waits for you.", self.said)
+        with self.subTest("one item, under the builds"):
+            self.report_file.unlink()
+            self.write([ITEM, later])
+            self.run_loop(sessions=[self.then(WAITS)])
+            self.assertEqual(
+                self.said[-4:],
+                [
+                    "Waits for you:",
+                    "- Session 1: Which one do you want?",
+                    "  claude --resume s1",
+                    "1 item waits until you say so. No session asks about them.",
+                ],
+            )
+
+    def test_50_with_nothing_to_list_the_last_line_says_so(self):
+        self.write()
+        self.run_loop()
+        self.assertEqual(self.said[-2:], [f"The report is saved in {self.report_file}", "Nothing waits for you."])
+        self.assertNotIn("Waits for you:", self.said)
+        with self.subTest("a failed session is not listed"):
+            self.report_file.unlink()
+            self.write([ITEM])
+            code, _, _ = self.run_loop(sessions=[self.then(WAITS, code=1)])
+            self.assertEqual((code, self.said[-1]), (1, "Nothing waits for you."))
 
 
 class StartSessionTest(unittest.TestCase):

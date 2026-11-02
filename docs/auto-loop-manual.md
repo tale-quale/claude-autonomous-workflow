@@ -56,11 +56,12 @@ free again when:
 - a later session changes its text (this frees that item alone); or
 - a design session decides a question that a build handed over (this frees all of them).
 
-The build's question goes to "Waits for you" at the end of the run. The next run forgets
-the blocked items, so its first build may ask the same question once more.
+The build's question goes to the list "Waits for you" at the very end of the run. The
+next run forgets the blocked items, so its first build may ask the same question once more.
 
 **`[phase 999]` items.** An item that starts with `[phase 999]`, with or without `**` in
-front, starts no build. It waits until you say so. It still counts as an open item.
+front, starts no build. It waits until you say so. It still counts as an open item. The
+list at the end of the run counts these items in one line.
 
 **Entries that an open item waits for.** An entry counts as waited for when the text of
 an open item holds its first 4 words, without its marks. Such an entry goes first among
@@ -314,9 +315,29 @@ Example:
   it stand the session's item lines, as in "What the run did"; a session that changed
   nothing has none.
 - **Run end:** why the run stopped; after a cap, the next step; after steps 5–7, the line about
-  `/brainstorming`; the totals; Jev's cost;
-  what waits for you, with the full reply of each build that waits; what the run did;
-  the `git log` command that shows all its commits; and where the report is saved.
+  `/brainstorming`; the totals; Jev's cost; what the run did; the `git log` command that
+  shows all its commits; where the report is saved; and, as the last lines, what waits
+  for you.
+- **Waits for you:** only what you must act on, at the very end, so you need not scroll up:
+
+  ```
+  Waits for you:
+  - Session 4: Do you approve the crosses, ticks and glow?
+    claude --resume d4d450a7-0655-4cf8-b8f7-0097315bfe16
+  - Draft: The cost log has no run identifier.
+    /brainstorming
+  2 items wait until you say so. No session asks about them.
+  ```
+
+  A build that waits gives its question and the command that resumes it. The question is
+  the build's `Asks:` line; with none, the last line of its reply above `AWAITING USER
+  DECISION`, cut to 200 characters. With no session id the line under it says `its session
+  id is unknown`. A draft gives its first sentence, and its full text stays in `TODO.md`.
+  The last line counts the `[phase 999]` items. With nothing to list, the last line is
+  `Nothing waits for you.` A failed or cut session is not listed: it keeps its "To go on by
+  hand" line.
+- **Full replies:** the report file holds the full reply of each build that waits, in a
+  part above "What the run did". The console does not show this part.
 - **What the run did:** under each session's end, again, its closed, new, changed and removed
   items by title. A title is the bold text at the start of an item, with its decision
   numbers, or else its first sentence. Under a closed item stands the build's `Done:`

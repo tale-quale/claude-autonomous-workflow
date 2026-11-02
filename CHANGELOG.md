@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-01 — The run ends with a short list of what waits
+
+`skills/brainstorming/auto_loop.py`, `skills/autonomous-development/SKILL.md` (D144). The
+last lines of every run are now "Waits for you:", after the line with the report's place.
+Each waiting build gives its question and `claude --resume <id>`, each draft its first
+sentence and `/brainstorming`, and one line counts the `[phase 999]` items. A build that
+waits writes an `Asks:` line; with none, the script takes the reply's last line. Full
+replies leave the console and stand in the report file, in a part `Full replies:`.
+`docs/auto-loop-manual.md` follows. `test_auto_loop.py` passes, 53 tests, with tests 1–8
+of `docs/epics/waits-list.md` as `test_43` to `test_50`.
+
 ## 2026-11-01 — The loop's new order
 
 `skills/brainstorming/auto_loop.py` (D141, D142, D143). A build that waits now blocks

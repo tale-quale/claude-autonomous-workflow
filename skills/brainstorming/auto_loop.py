@@ -11,14 +11,14 @@ plan limit: at the 5-hour limit it waits for the reset and goes on, also in the 
 of a session (`--until week`), or it stops before the limit (`--until 5h`); it stops
 before the weekly use would reach the week line. Each
 line the run prints starts with the time: what a session does, what it finished
-while it runs and how it ended; at the end why the run stopped, the totals, what
-waits for the owner and what the run did. Each line goes at once to a file outside
-the project.
+while it runs and how it ended; at the end why the run stopped, the totals, what the
+run did and a short list of what waits for the owner. Each line goes at once to a file
+outside the project.
 
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
 Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/loop-order.md, docs/epics/limit-resume.md,
-docs/epics/review-effort.md and docs/epics/short-report.md in the workflow repo.
+docs/epics/review-effort.md, docs/epics/short-report.md and docs/epics/waits-list.md in the workflow repo.
 """
 
 import argparse
@@ -111,6 +111,8 @@ GROUP = re.compile(r"\s*(\([^)]*\))")  # the group in parentheses right after a 
 SENTENCE_END = re.compile(r"\.(?= [A-Z])")  # `v2.1` and `e.g. the` end no sentence
 KEY_CHARACTERS = 120  # of a key that is a first sentence
 DONE_LINE = re.compile(r"(?:[-*] )?[*_]*Done[*_]*:[*_]*(.*)")  # a line of a build's report: `**Done:** X` and the like
+ASKS_LINE = re.compile(r"(?:[-*] )?[*_]*Asks[*_]*:[*_]*(.*)")  # the same for what a build that waits needs from the owner
+QUESTION_CHARACTERS = 200  # of a question that is the last line of a reply
 # A heading line and the ID of a decision heading, as cut_log.py reads them.
 HEADING = re.compile(r"(#{1,6})[ \t]+(.*)")
 DECISION_ID = re.compile(r"(D|ADR-)(\d+)(?![A-Za-z0-9])")
@@ -287,12 +289,32 @@ def percent(use: float) -> int:
     return round(use * 100)
 
 
+class Wait(NamedTuple):
+    """A build that ended waiting for the owner."""
+
+    number: int  # its session
+    session_id: str  # the id that resumes it; empty when unknown
+    question: str
+    reply: list[str]  # its final reply, without the last line
+
+
 class Item(NamedTuple):
     """An item of `## Now` or TODO_DONE.md, without its box: the text is all its lines, line breaks as spaces."""
 
     text: str
     key: str  # what matches the item before and after a session
     title: str  # what the summary prints: the key, and after a bold key its group in parentheses
+
+
+def cut_text(text: str, characters: int) -> str:
+    return text[:characters].rstrip() + "..." if len(text) > characters else text
+
+
+def first_sentence(text: str) -> str:
+    """The first sentence of a text, without bold, cut to the length of a key."""
+    words = judge.collapse(text.replace("**", ""))
+    end = SENTENCE_END.search(words)
+    return cut_text(words[: end.end()] if end else words, KEY_CHARACTERS)
 
 
 def item(lines: list[str]) -> Item:
@@ -303,10 +325,7 @@ def item(lines: list[str]) -> Item:
         key = judge.collapse(bold.group(1))
         group = GROUP.match(lines[0][bold.end() :])
         return Item(text, key, f"{key} {group.group(1)}" if group else key)
-    words = judge.collapse(text.replace("**", ""))
-    end = SENTENCE_END.search(words)
-    key = words[: end.end()] if end else words
-    key = key[:KEY_CHARACTERS].rstrip() + "..." if len(key) > KEY_CHARACTERS else key
+    key = first_sentence(text)
     return Item(text, key, key)
 
 
@@ -547,6 +566,19 @@ def done_lines(result: dict | None) -> list[str]:
     return [f"Done: {line.group(1).strip()}" for line in found if line and line.group(1).strip()]
 
 
+def question(reply: list[str]) -> str:
+    """What a build that waits asks: its first `Asks:` line with text, or else the last line of its reply, cut."""
+    found = (ASKS_LINE.match(line) for line in reply)
+    asks = [line.group(1).strip() for line in found if line and line.group(1).strip()]
+    if asks:
+        return asks[0]
+    return cut_text(reply[-1], QUESTION_CHARACTERS) if reply else "no question found"
+
+
+def resume_line(session_id: str) -> str:
+    return f"claude --resume {session_id}" if session_id else "its session id is unknown"
+
+
 def changes(before: State, after: State, result: dict | None = None) -> list[str]:
     """What a session changed, for the summary: its items by title, matched by key and counted, a closed item's
     `Done:` lines, its new decisions and its new entries in full."""
@@ -624,7 +656,7 @@ class Run:
         self.blocked: set[str] = set()  # the full texts of the open items that a build of this run could not do
         self.handover: list[str] = []  # the entries, without marks, that such builds added for the owner
         self.held: set[str] = set()  # the entries, without marks, that a design session of this run added
-        self.waits: list[tuple[str, list[str]]] = []  # what the sessions of this run left for the owner
+        self.waits: list[Wait] = []  # the builds of this run that wait for the owner
         self.next = ""  # the line under the stop line: the step that the limit of sessions kept the run from, or NO_PLAN_WORK
         self.stopping = ""  # why a failed session stops the run, when its end says more than that it failed
         self.result: dict | None = None  # the `result` line of the session that runs
@@ -646,10 +678,10 @@ class Run:
             self.mcp_warned.add(line)
             self.say(line)
 
-    def say(self, text: str, indent: str = "", hang: str = "") -> None:
+    def say(self, text: str, indent: str = "", hang: str = "", console: bool = True) -> None:
         """One sentence, as lines of at most 100 characters: the first with the time, the others with `      |  `.
 
-        Each line goes to the console and to the report at once. A word longer than a line stays whole.
+        Each line goes to the report at once, and with `console` to the console too. A word longer than a line stays whole.
         """
         rows = textwrap.wrap(
             plain(judge.collapse(text)),
@@ -661,8 +693,9 @@ class Run:
         )
         for number, row in enumerate(rows):
             line = (f"{hour(clock())} |  " if number == 0 else MORE) + row
-            print(line, flush=True)
-            self.lines.append(line)
+            if console:
+                print(line, flush=True)
+                self.lines.append(line)
             self.save(line)
 
     def save(self, line: str) -> None:
@@ -1054,7 +1087,8 @@ class Run:
             closed = len(before.items) - len(after.items)
             if reply and reply[-1] == WAITS:
                 outcome, verdict = "it waits for you", "waits"
-                self.waits.append((f"Build in session {number} waits for you. Its reply:", reply[:-1]))
+                resume = str(result.get("session_id") or self.started_id or "")
+                self.waits.append(Wait(number, resume, question(reply[:-1]), reply[:-1]))
             elif closed > 0:
                 outcome = f"{plural(closed, 'item')} closed"
             else:
@@ -1128,10 +1162,23 @@ class Run:
             step = f"the design of this entry: {entry}"
         return sentence(f"The next step would be {step}")
 
-    def waiting(self) -> list[tuple[str, list[str]]]:
-        """What the owner must look at: the draft entries, then what the sessions of this run left."""
-        entries = judge.read_marked_entries(judge.read_text("TODO.md"))
-        return [(f"A draft: {entry}", []) for entry in entries if "[draft]" in marks(entry)] + self.waits
+    def say_waiting(self) -> None:
+        """The list at the very end of the run: the builds that wait, the drafts, then the items that wait for his word."""
+        todo = judge.read_text("TODO.md")
+        waiting = [
+            (f"Session {wait.number}: {wait.question}", resume_line(wait.session_id)) for wait in self.waits
+        ] + [
+            (f"Draft: {first_sentence(unmarked(entry))}", "/brainstorming")
+            for entry in judge.read_marked_entries(todo)
+            if "[draft]" in marks(entry)
+        ]
+        later = sum(1 for found in open_items(todo) if NOT_YET.match(found.text))
+        self.say("Waits for you:" if waiting or later else "Nothing waits for you.")
+        for head, line in waiting:
+            self.say(f"- {head}", hang="  ")
+            self.say(line, indent="  ")
+        if later:
+            self.say(f"{plural(later, 'item waits', 'items wait')} until you say so. No session asks about them.")
 
     def jev_line(self) -> str:
         """Jev's checks of this run and their cost, from the file that judge.py wrote; the file goes. Empty without one."""
@@ -1192,12 +1239,12 @@ class Run:
         jev = self.jev_line()
         if jev:
             self.say(jev)
-        waiting = self.waiting()
-        self.say("Waits for you:" if waiting else "Nothing waits for you.")
-        for head, lines in waiting:
-            self.say(f"- {head}", hang="  ")
-            for line in lines:
-                self.say(line, indent="    ", hang="  ")
+        if self.waits:
+            self.say("Full replies:", console=False)
+        for wait in self.waits:
+            self.say(f"- Build in session {wait.number} waits for you. Its reply:", hang="  ", console=False)
+            for line in wait.reply:
+                self.say(line, indent="    ", hang="  ", console=False)
         self.say("What the run did:" if self.done else "What the run did: no session ran.")
         for line, changed in self.done:
             self.say(line)
@@ -1211,6 +1258,7 @@ class Run:
             self.say(f"The report could not be saved in {self.report}: {self.unsaved}")
         else:
             self.say(f"The report is saved in {self.report}")
+        self.say_waiting()
         return code
 
 

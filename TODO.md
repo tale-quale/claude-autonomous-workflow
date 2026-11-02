@@ -2,21 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] **The run ends with a short list of what waits** (D144). Design:
-  `docs/epics/waits-list.md`, "What the owner sees", "Rules of the list", "The build
-  skill".
-  1. `skills/brainstorming/auto_loop.py`: the `Asks:` line read as `Done:` is read, with
-     the last-line fallback; the list at the very end, after the report line; drafts and
-     `[phase 999]` items as the rules say; full replies in the file only, in a part
-     `Full replies:` above "What the run did".
-  2. `skills/autonomous-development/SKILL.md`: the sentence of "The build skill", word
-     for word. CRLF stays.
-  3. Tests 1–8 of "Testing"; change the old tests that read `Waits for you:` above "What
-     the run did". D133's and D135's lines stay as they are.
-  4. `docs/auto-loop-manual.md`: "Run end" and the blocked-items text; a `CHANGELOG.md`
-     entry.
-  Done when `test_auto_loop.py` passes.
-
 - [ ] [phase 7] **`--ask`: the owner answers a waiting build during the run** (D145).
   Builds on the item above. Design: `docs/epics/waits-list.md`, "The cache, measured",
   "`--ask`", "Edge cases".
