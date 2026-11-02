@@ -1560,3 +1560,30 @@ keeps a context about an hour, so an answer costs about 20,000 units in time and
 Rejected: questions at the run's end only (most sessions are too old by then, so it
 saves only typing); always pausing 10 minutes (a run with 11 waits stands still about 2
 hours); the list alone (each late answer pays the full cache write).
+
+## 2026-11-01 — A cut session that is done but has no result line
+
+No epic file: a small fix of `limit-resume.md`, step 1 of "What the run does".
+
+**Understanding summary**
+
+- A build or triage that the 5-hour limit cuts can be done and still leave no `result` line.
+- The loop then crashes in `settle`, and the whole run dies. A throwaway test reproduced it.
+- For the owner, in `--until week` runs. Other runs treat this case as a failed session.
+- Success: the session ends as finished, and the run goes on with the next one.
+- Not included: the units of the lost part; the two units entries of phase 7 cover them.
+
+**Assumptions**
+
+- Such a session shows no `Done:` line, because that line is in the lost reply. The item
+  title still shows in its changes.
+- A design session is not affected: `is_done` is never true for it.
+- The fix goes in `reply_lines`, so every caller is safe.
+
+### D146 — A missing `result` line counts as an empty reply
+
+**Short:** `reply_lines` takes `None` and treats it as an empty reply, so a cut session
+that is done ends as finished, as `limit-resume.md` says. Rejected: treating such a
+session as failed (its work is done and committed, and the next session would redo
+nothing but the run would report a failure); resuming it to get a final reply (it costs
+a session's cache write and the wait for the reset, for a reply that adds nothing).
