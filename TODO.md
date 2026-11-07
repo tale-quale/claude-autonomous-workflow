@@ -4,10 +4,6 @@
 
 ## Discovered
 
-- [phase 7] A part that the limit cuts resumes with the `/goal` line. If an answered part
-  of `--ask` is cut before the model reads the answer, nothing checked that the answer
-  stays in the session. Read from the code 2026-11-01; `test_59` covers only the order
-  of the prompts.
 - [phase 7] The live check of `--ask` used a toy item that said "make no `[design]`
   entry". A build that hands over as the skill says (a `[design]` entry, `TODO.md`
   committed) was not tried with a plain answer. Session 6eb9532b, 2026-11-01.

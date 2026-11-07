@@ -1553,3 +1553,16 @@ that is done ends as finished, as `limit-resume.md` says. Rejected: treating suc
 session as failed (its work is done and committed, and the next session would redo
 nothing but the run would report a failure); resuming it to get a final reply (it costs
 a session's cache write and the wait for the reset, for a reply that adds nothing).
+
+## 2026-11-06 — An answer that the limit cuts
+
+### D147 — Drop: an answer cut by the limit stays in the session
+
+**Short:** The `## Discovered` entry "an answered part of `--ask` cut before the model
+reads the answer" is dropped; the loop needs no change. Evidence: a prompt that the limit
+rejects is still written to the session log, and the next turn reads it. nono-grid session
+`0af71fd4` (by hand, 2026-10): the owner answered "2", the weekly limit rejected it, and
+after the reset the model's first reply acted on "2". The limit-resume check (D127,
+2026-10-26) showed that a headless `--resume` loads the earlier conversation from that
+log. Not seen: this exact case in a headless run. Rejected: a live check (it needs a
+headless build cut by a real limit right at the answer, costly and hard to time).
