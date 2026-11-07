@@ -2,11 +2,24 @@
 
 ## Now
 
-## Discovered
+- [ ] [phase 7] **`--ask`: an answer to a hand-over is the decision** (D148, D149).
+  Builds on the `--ask` item of D145. Design: `docs/epics/waits-list.md`, "An answer to a
+  hand-over (D148)" with its edge cases, testing and cost.
+  1. `skills/brainstorming/auto_loop.py`: send the answer inside the fixed text of the
+     epic, as one argument. The guard for an answer that starts with `-` goes.
+  2. `skills/brainstorming/test_auto_loop.py`: test 51 covers the whole path, as
+     "Testing (D148)" says; test 58 still passes.
+  3. `docs/auto-loop-manual.md`, "Answers during the run": an answer to a design
+     question is the decision; the build writes it to the decision log and goes on. A
+     `CHANGELOG.md` entry.
+  4. The live check of "Testing (D148)", one headless run on a toy project. Its numbers
+     go into the epic.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, the prompt
+  check of test 51 fails without the change, and the live check passes every point of
+  its list. If a point fails, stop and hand it over with the numbers: that is a design
+  question for the owner.
 
-- [phase 7] The live check of `--ask` used a toy item that said "make no `[design]`
-  entry". A build that hands over as the skill says (a `[design]` entry, `TODO.md`
-  committed) was not tried with a plain answer. Session 6eb9532b, 2026-11-01.
+## Discovered
 
 - [phase 7] `phase_number` in `auto_loop.py` reads `[phase 4b]` and `[phase 4c]` as 4, so
   the order in the file decides between them. nono-grid, run of 2026-10-26: the

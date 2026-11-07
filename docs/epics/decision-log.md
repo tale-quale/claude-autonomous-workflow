@@ -1566,3 +1566,60 @@ after the reset the model's first reply acted on "2". The limit-resume check (D1
 2026-10-26) showed that a headless `--resume` loads the earlier conversation from that
 log. Not seen: this exact case in a headless run. Rejected: a live check (it needs a
 headless build cut by a real limit right at the answer, costly and hard to time).
+
+## 2026-11-06 — An answer to a hand-over
+
+Epic: [waits-list](waits-list.md), "An answer to a hand-over (D148)"
+
+From the phase 7 `## Discovered` entry: the live check of `--ask` (session 6eb9532b)
+used a toy item that said "make no `[design]` entry", so a real hand-over with a plain
+answer was never tried.
+
+**Understanding summary**
+
+- What: a rule for what a build does with an `--ask` answer after a hand-over.
+- Why: the loop sent the answer bare. The build could keep a stale `[design]` entry,
+  write the decision nowhere, or refuse the answer.
+- For: the owner, when staying near a run with `--ask`.
+- Constraint: the rule costs tokens only when the owner answers.
+- Success: one live run with a real hand-over. The answer closes the item, the decision
+  is in the log, the entry is gone, the tree is clean, and the report says "Nothing
+  waits for you."
+- Non-goals: no change without `--ask`, in sessions run by hand, or for long
+  discussions (`claude --resume`).
+
+**Assumptions**
+
+- The rule lives in the loop's answer text, not in the build skill.
+- The decision is short from the start: a heading and its `**Short:**` paragraph.
+- A project with no decision log gets one, starting at `D1`.
+- The loop needs no other change. `settle` returns before the blocked set changes, and
+  the loop reads `TODO.md` again before each step. Read from the code; test 51 checks it.
+- `claude` on this machine is a native program, so a prompt with line breaks reaches it
+  whole.
+- The live check costs an estimated 60,000–100,000 units.
+
+### D148 — An `--ask` answer to a hand-over is the decision
+
+**Short:** After a hand-over, the loop sends the owner's `--ask` answer inside a fixed
+text of about 130 tokens. If the answer settles the `[design]` entry the build waits
+for, the build adds a short decision that quotes the answer to the log, deletes the
+entry, puts the decision's ID in place of each waiting note, commits and goes on. If
+not, it adds the answer to the entry, commits and asks again. The owner chose this
+after the options. Rejected: the answer only as input to the entry, for a design
+session to decide (`--ask` would save almost nothing on a hand-over, and the build
+would not go on); the rule in the build skill (every build would pay for it).
+
+### D149 — The review of the answer rule: REVISE, nine objections
+
+**Short:** A Skeptic review (74,353 tokens) brought 8 objections, and the designer added
+one; the owner agreed with every proposed verdict. Accepted: the decision quotes the
+answer, and the live check needs a real question on the console (1); "the entry you
+wait for" and every waiting note (2); the live check needs the hand-over commit and
+`You answered:` (3); `D1` in a new log (4); a partial answer goes into the entry (5);
+the item gains the decision's ID, not new text (6); test 51 covers the whole path (7);
+a new estimate of 8,000–32,000 units per answered hand-over (8); the last ID by a
+search, not by reading the log, which here is about 24,000 tokens (9). Rejected: a loop
+check for a build that keeps its entry (3; code for a failure not yet seen); doubts on
+`cut_log.py` and a reused ID (4; D84 already covers short decisions, and the loop does
+not start on uncommitted changes).

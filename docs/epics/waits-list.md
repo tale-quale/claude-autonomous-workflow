@@ -1,7 +1,8 @@
 # What waits for the owner: a short list, and answers during the run
 
-Decisions: D144 (the list), D145 (`--ask`). Phase 7.
-Confirmed by the owner, 2026-11-01.
+Decisions: D144 (the list), D145 (`--ask`), D148 (an answer to a hand-over), D149 (its
+review). Phase 7.
+Confirmed by the owner, 2026-11-01; D148 on 2026-11-06.
 
 ## Why
 
@@ -118,6 +119,118 @@ Only one-line answers: a long discussion still needs `claude --resume`.
 
 The pause does not count in any session's time. The run stands still during it.
 
+## An answer to a hand-over (D148)
+
+Most builds that wait are hand-overs (D103). The build adds a `[design]` entry, notes in
+its item that it waits for that entry, commits `TODO.md`, and asks for `/brainstorming`.
+Before D148 the loop sent an `--ask` answer bare. Nothing told the build what to do with
+it. So it could keep a stale `[design]` entry, write the decision nowhere, or refuse the
+answer. The live check of 2026-11-01 did not show this: its toy item said "make no
+`[design]` entry".
+
+Now the answer is the decision. The loop sends the answer inside a fixed text:
+
+```text
+The owner answers your question: <answer>
+If you wait for a `[design]` entry and this answer settles it: find the last ID in
+`docs/epics/decision-log.md` with a search; do not read the whole log. Append the next
+ID in the same style as a heading (`D1` in a new log), and under it one paragraph:
+`**Short:** <the decision>. The owner chose it through --ask: "<the answer, word for
+word>".` Delete the entry. In `## Now`, replace each note that waits for it with the new
+ID. Commit, then go on with the item. If the answer does not settle it: add the answer
+word for word to the entry, commit, and ask again.
+```
+
+The line breaks are for reading. The loop sends the text as one argument.
+
+1. The text lives in `auto_loop.py`, not in the build skill. A build that gets no answer
+   pays nothing.
+2. Everything after the answer stays as in `--ask`, rules 3–6: the same checks, a second
+   question if it waits again, the list after Enter or the time limit.
+3. A wait with no `[design]` entry, for example "look at my sheet", gets the same text.
+   Its `[design]` part does not apply.
+4. The text starts with fixed words. So an answer that starts with `-` can no longer look
+   like an option of `claude`, and the guard for it goes.
+5. "The entry you wait for" also covers a build in a later run. That build waits for an
+   entry an earlier session wrote. "Each note" covers two items that wait for one entry.
+6. The decision is short from the start: a heading and its `**Short:**` paragraph, with
+   no summary and no assumptions. `cut_log.py` reads that shape and leaves it as it is
+   (D84). The paragraph quotes the answer. So a reader sees the owner's words next to the
+   build's reading of them.
+7. The build finds the last ID with a search, because a log can be large. This repo's
+   log is about 98 KB, about 24,000 tokens. A new log starts at `D1`.
+8. The item keeps its text and gains the decision's ID. Only brainstorming or the owner
+   writes `## Now`. Where the item and the decision disagree, the build follows the
+   decision.
+9. An answer that does not settle the question goes into the entry. So a later design
+   session sees the owner's words, not only the report.
+
+What the loop already does, read from `settle` on 2026-11-06:
+
+- An answered wait returns before the blocked set and the hand-over list change.
+- The end of the answered part is checked against the state before the session. So an
+  entry the build added and then deleted is not a new entry.
+- The loop reads `TODO.md` again before each step. So a deleted entry gets no design
+  session.
+
+Test 51 checks these points (D149).
+
+### Edge cases (D148)
+
+- The build closes the item but keeps its `[design]` entry: the entry stays, and a
+  design session takes it later in the run. The loop does not check for this: that would
+  be code for a failure not yet seen (D149). If a real run shows it, it goes to
+  `## Discovered`.
+- The answer is a question back: the build replies and waits again, and the loop asks
+  again.
+- The answer settles only part of the question: the build adds the answer to the entry
+  and asks again. After Enter the session goes on the list. The entry, with the owner's
+  words, goes to a design session as before.
+- The answer changes what the item asks for: the item keeps its text and gains the
+  decision's ID. The build follows the decision.
+- The question on the console says only "run `/brainstorming`": the owner has nothing
+  to answer. The live check shows whether a real hand-over states its question there.
+
+### Testing (D148)
+
+Unit tests in `skills/brainstorming/test_auto_loop.py`:
+
+1. Test 51 covers the whole path. The stand-in build adds a `[design]` entry and a note
+   in its item, commits, and waits. After the answer it deletes the entry, closes the
+   item and commits. The test checks: the resume prompt is the fixed text with the
+   answer in it; 1 item closed; "Nothing waits for you."; no design session on that
+   entry.
+2. Test 58 stays: an answer that starts with `-` is no option of `claude`.
+
+One live check: a headless run on a toy project with `--ask`. Its item has a real design
+gap that its files do not settle, and it says nothing about how to ask. The build hands
+it over as the skill says. A stand-in for the console answers within minutes. It passes
+when:
+
+- the build handed over first: a commit with the `[design]` entry, before the question;
+- the question on the console states the design question, not only "run `/brainstorming`";
+- the report holds `You answered:`;
+- the item is closed, and the tree is clean;
+- the decision log has the new decision, and its `**Short:**` paragraph quotes the answer;
+- the `[design]` entry is gone, and the closed item names the decision instead of its
+  waiting note;
+- the report ends with "Nothing waits for you."
+
+Estimated cost of the check: 60,000–100,000 units. The D145 check cost 60,135.
+
+### Cost (D148)
+
+- The fixed text: about 130 tokens, only in a session that gets an answer. An estimated
+  400 units per answer (written to the cache once, then read on about 10 calls).
+- The work it asks for: about 3 more calls (a search, the log, `TODO.md`). Each call
+  reads the whole context again, at ×0.1 (D149, objection 8). With a context of
+  26,000–100,000 tokens: an estimated 8,000–32,000 units per answered hand-over.
+- Reading this repo's whole log instead of a search would add about 24,000 tokens to
+  the context: an estimated 50,000 units or more. The text forbids it.
+- An answer inside the hour saves 220,000–310,000 units (D145). So the rule keeps most
+  of that saving.
+- No new helper, and no text in sessions that get no answer.
+
 ## Edge cases
 
 - `--ask` and a build that closed an item and waits: it asks; the closed item counts.
@@ -198,3 +311,9 @@ Enter and the time limit gave no answer; Ctrl+C reached the script.
   it saves only typing).
 - Always pausing, 10 minutes (a run with 11 waits stands still about 2 hours).
 - The list alone (each late answer costs the full cache write).
+- An answer to a hand-over only as input to its `[design]` entry, for a design session
+  to decide (D148: `--ask` would then save almost nothing on a hand-over, and the build
+  would not go on).
+- The rule in the build skill (D148: every build would pay for it, also with no answer).
+- A loop check for a build that keeps its entry after an answer (D149: code for a
+  failure not yet seen).
