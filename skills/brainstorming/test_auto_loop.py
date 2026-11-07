@@ -2481,31 +2481,43 @@ class LoopTest(unittest.TestCase):
         command = self.claude.calls[number][0]
         return command[2], command[command.index("--resume") + 1] if "--resume" in command else None
 
-    def test_51_an_answer_resumes_the_session_and_closes_the_item(self):
+    def answered(self, answer):
+        """The prompt that resumes a build with this answer: the fixed text of waits-list.md, word for word (D148)."""
+        design = (Path(FOLDER).parent.parent / "docs" / "epics" / "waits-list.md").read_text("utf-8")
+        part = design.split("\n## An answer to a hand-over (D148)\n")[1].split("\n```text\n")[1].split("\n```")[0]
+        return " ".join(part.split("\n")).replace("<answer>", answer)
+
+    def test_51_an_answer_to_a_hand_over_is_the_decision(self):
+        # waits-list.md, "Testing (D148)", test 1: the build hands over, the answer settles it, and the item closes.
         self.write([ITEM])
+        waiting = ITEM + "\n  Waits for the `[design]` entry: which README text is right."
+        hands_over = self.then(
+            WAITS, items=[waiting], entries=[HANDED_OVER], commit="Hand-over: which README text", session_id="s9"
+        )
         closes = self.then(
             "Done: the README names python.\n",
             items=[],
-            moved=[ITEM],
-            commit="The README names the right command (D1)",
+            entries=[],
+            moved=[waiting.replace("Waits for the `[design]` entry: which README text is right.", "D2.")],
+            decision="D2 — The long README text",
+            commit="The README names the right command (D1, D2)",
             session_id="s2",
         )
-        code, out, _ = self.run_loop(
-            "--ask", sessions=[self.then(WAITS, session_id="s9"), closes], answers=["the table, please"]
-        )
+        code, out, _ = self.run_loop("--ask", sessions=[hands_over, closes], answers=["the table, please"])
         self.assertEqual(code, 0)
         self.assertEqual(self.paused, [50])
         self.assertEqual(self.command(0), (GOAL, None))
-        self.assertEqual(self.command(1), ("the table, please", "s9"))
+        self.assertEqual(self.command(1), (self.answered("the table, please"), "s9"))
+        self.assertTrue(self.answered("x").startswith("The owner answers your question: x If you wait for a `[design]`"))
         self.assertEqual(self.claude.calls[1][0][self.claude.calls[1][0].index("--effort") + 1], "medium")
+        # The deleted entry gets no design session: a third session would be one the test did not give.
+        self.assertEqual(len(self.claude.calls), 2)
+        self.assertIn("Run stopped: nothing is left to do.", self.said)
         first = self.said.index("Session 1 finished after 5 minutes: it waits for you." + PLAN)
+        asks = self.said.index("Session 1 asks: Which one do you want?")
+        self.assertTrue(all(line.startswith("- ") for line in self.said[first + 1 : asks]))
         self.assertEqual(
-            self.said[first + 1 : first + 4],
-            [
-                "Session 1 asks: Which one do you want?",
-                "Answer, or Enter to go on (50 minutes):",
-                "Session 1 goes on with your answer.",
-            ],
+            self.said[asks + 1 : asks + 3], ["Answer, or Enter to go on (50 minutes):", "Session 1 goes on with your answer."]
         )
         self.assertIn("You answered: the table, please", self.report())
         self.assertNotIn("the table, please", out)
@@ -2526,7 +2538,7 @@ class LoopTest(unittest.TestCase):
         sessions = [self.then(WAITS), self.then(again, session_id="s2"), closes]
         code, _, _ = self.run_loop("--ask", sessions=sessions, answers=["the table", "long"])
         self.assertEqual(code, 0)
-        self.assertEqual(self.command(2), ("long", "s2"))
+        self.assertEqual(self.command(2), (self.answered("long"), "s2"))
         self.assertIn("Session 1 asks: Short or long?", self.said)
         self.assertEqual(self.said[-1], "Nothing waits for you.")
 
@@ -2579,7 +2591,7 @@ class LoopTest(unittest.TestCase):
         self.write([ITEM])
         closes = self.then(items=[], moved=[ITEM], commit="The README names the right command (D1)")
         self.run_loop("--ask", sessions=[self.then(WAITS), closes], answers=["-the second one"])
-        self.assertEqual(self.command(1), (" -the second one", "s1"))
+        self.assertEqual(self.command(1), (self.answered("-the second one"), "s1"))
         self.assertIn("You answered: -the second one", self.report())
 
     def test_59_a_closed_item_counts_and_the_cut_of_an_answered_part_goes_as_any_cut(self):
@@ -2593,7 +2605,7 @@ class LoopTest(unittest.TestCase):
         ]
         code, _, _ = self.run_loop("1", "--ask", sessions=sessions, answers=["go on"])
         self.assertEqual(code, 0)
-        self.assertEqual([self.command(number)[0] for number in range(3)], [GOAL, "go on", GOAL])
+        self.assertEqual([self.command(number)[0] for number in range(3)], [GOAL, self.answered("go on"), GOAL])
         self.assertEqual(self.command(2)[1], "s1")
         ends = [line for line in self.said if " finished after " in line]
         self.assertTrue(ends[-1].startswith("Session 1 finished after 15 minutes, cut 1 time by the 5-hour limit: 2 items closed."))

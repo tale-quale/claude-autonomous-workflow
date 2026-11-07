@@ -67,9 +67,13 @@ Session 4 asks: Do you approve the crosses, ticks and glow?
 Answer, or Enter to go on (50 minutes):
 ```
 
-- Type one line and press Enter: the same session goes on with your text as its prompt,
-  at the same effort. It counts as one session, with the units and time of all its
-  parts. It then ends like any build: it closes the item, or it asks again.
+- Type one line and press Enter: the same session goes on with your text inside a fixed
+  prompt, at the same effort. It counts as one session, with the units and time of all
+  its parts. It then ends like any build: it closes the item, or it asks again.
+- An answer to a design question is the decision. The build writes it to the decision
+  log as a new decision that quotes your words, deletes its `[design]` entry, and goes
+  on with the item. If your answer does not settle the question, the build adds your
+  words to the entry and asks again.
 - Press Enter, or give no answer for 50 minutes: the run goes on. The session goes to the
   list and its items count as blocked, as without `--ask`.
 - Press Ctrl+C: the run stops, and the session stays on the list.

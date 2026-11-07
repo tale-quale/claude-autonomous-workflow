@@ -95,6 +95,15 @@ RESUME_PROMPT = (
     "Your claude.ai usage limit has reset. Continue the task you were working on when the limit was reached;"
     " do not repeat work that is already complete."
 )
+# What resumes a build that waits, with the owner's `--ask` answer in it: the answer is the decision (D148).
+ANSWER_PROMPT = (
+    "The owner answers your question: {answer} If you wait for a `[design]` entry and this answer settles it: find"
+    f" the last ID in `{DECISION_LOG}` with a search; do not read the whole log. Append the next ID in the same style"
+    " as a heading (`D1` in a new log), and under it one paragraph: `**Short:** <the decision>. The owner chose it"
+    ' through --ask: "<the answer, word for word>".` Delete the entry. In `## Now`, replace each note that waits for'
+    " it with the new ID. Commit, then go on with the item. If the answer does not settle it: add the answer word for"
+    " word to the entry, commit, and ask again."
+)
 PROGRESS_RULE = (
     "A script runs this session and shows the owner your progress. Each time you finish a piece of work the owner"
     " would care about, write one line on its own: `PROGRESS: <what is done, in plain words, at most 15 words>`."
@@ -1063,8 +1072,8 @@ class Run:
                 if verdict != "answered":
                     return verdict  # a cut part that is done ends here, with no resume
                 # The answer: resume the same session, through this same loop; it counts as one session.
-                resume, since, prompt = self.waits.pop().session_id, read_state(), self.answer
-                prompt = f" {prompt}" if prompt.startswith("-") else prompt  # no option of `claude`
+                resume, since = self.waits.pop().session_id, read_state()
+                prompt = ANSWER_PROMPT.format(answer=self.answer)  # its fixed first words: no option of `claude`
                 self.done.pop()
                 self.say(f"Session {number} goes on with your answer.")
                 continue

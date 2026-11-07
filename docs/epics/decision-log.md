@@ -1571,34 +1571,6 @@ headless build cut by a real limit right at the answer, costly and hard to time)
 
 Epic: [waits-list](waits-list.md), "An answer to a hand-over (D148)"
 
-From the phase 7 `## Discovered` entry: the live check of `--ask` (session 6eb9532b)
-used a toy item that said "make no `[design]` entry", so a real hand-over with a plain
-answer was never tried.
-
-**Understanding summary**
-
-- What: a rule for what a build does with an `--ask` answer after a hand-over.
-- Why: the loop sent the answer bare. The build could keep a stale `[design]` entry,
-  write the decision nowhere, or refuse the answer.
-- For: the owner, when staying near a run with `--ask`.
-- Constraint: the rule costs tokens only when the owner answers.
-- Success: one live run with a real hand-over. The answer closes the item, the decision
-  is in the log, the entry is gone, the tree is clean, and the report says "Nothing
-  waits for you."
-- Non-goals: no change without `--ask`, in sessions run by hand, or for long
-  discussions (`claude --resume`).
-
-**Assumptions**
-
-- The rule lives in the loop's answer text, not in the build skill.
-- The decision is short from the start: a heading and its `**Short:**` paragraph.
-- A project with no decision log gets one, starting at `D1`.
-- The loop needs no other change. `settle` returns before the blocked set changes, and
-  the loop reads `TODO.md` again before each step. Read from the code; test 51 checks it.
-- `claude` on this machine is a native program, so a prompt with line breaks reaches it
-  whole.
-- The live check costs an estimated 60,000–100,000 units.
-
 ### D148 — An `--ask` answer to a hand-over is the decision
 
 **Short:** After a hand-over, the loop sends the owner's `--ask` answer inside a fixed

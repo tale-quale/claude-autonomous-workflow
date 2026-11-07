@@ -231,6 +231,27 @@ Estimated cost of the check: 60,000–100,000 units. The D145 check cost 60,135.
   of that saving.
 - No new helper, and no text in sessions that get no answer.
 
+### Measured 2026-11-06 (D148)
+
+Live check, toy project, effort medium, session 93a038b1. The real loop and `claude`; a
+stand-in for the console gave the answer 60 seconds after the question. The toy's epic
+left one question open: what `hello.py` does with no name. Its item said nothing about
+how to ask. Every point of the list passed:
+
+- The build handed over first: commit 70eb789 holds the `[design]` entry and a note in
+  the item that it waits for that entry.
+- The console showed "Session 1 asks: decide what `hello.py` should do when you give no
+  name." So the question stood there, not only `/brainstorming`.
+- The report holds `You answered:`, and its last line is "Nothing waits for you."
+- After the answer the build found the last ID with one search, not by reading the log.
+  It wrote D2, whose `**Short:**` paragraph quotes the answer word for word. It deleted
+  the entry, put `D2` in place of the waiting note, built the case and closed the item.
+  The tree was clean.
+
+Cost: 93,403 units for the run, with the probe; the estimate was 60,000–100,000. The part
+after the answer cost 25,254 units, the build of the case included. Its first call read
+27,777 tokens from the cache and wrote 619, so the cache held.
+
 ## Edge cases
 
 - `--ask` and a build that closed an item and waits: it asks; the closed item counts.

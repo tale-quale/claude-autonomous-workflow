@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-06 — `--ask`: an answer to a hand-over is the decision
+
+`skills/brainstorming/auto_loop.py` (D148, D149). An `--ask` answer now resumes the build
+inside the fixed text of `docs/epics/waits-list.md`: if the build waits for a `[design]`
+entry and the answer settles it, the build writes the next decision to the log, quoting
+the answer, deletes the entry and goes on with the item. The guard for an answer that
+starts with `-` is gone: the text starts with fixed words. `docs/auto-loop-manual.md`
+follows. `test_auto_loop.py` passes, 67 tests; `test_51` now covers the whole hand-over
+path and its prompt check fails without the change. Live check on a toy project: the
+build handed over, the answer became D2 in the toy's log, and the item closed, for 93,403
+units.
+
 ## 2026-11-01 — A cut session that is done needs no `result` line
 
 `skills/brainstorming/auto_loop.py` (D146). A build or triage that the 5-hour limit cuts
