@@ -1386,3 +1386,13 @@ Search it by keyword and read only the matching item. Never read it whole.
   its list. If a point fails, stop and hand it over with the numbers: that is a design
   question for the owner.
 
+- [x] [phase 8] **A build runs only the tests of what it changed, and each full suite once
+  at the end** (D150, D151).
+  1. `skills/autonomous-development/SKILL.md`, section Verification: after its first
+     paragraph, add the paragraph of `docs/epics/test-scope.md`, "The rule", word for
+     word, as a paragraph of its own. Keep the file's CRLF line endings. Change nothing
+     else.
+  Done when: the section holds the paragraph word for word; the `/goal` block and every
+  other line of the file are unchanged; the repo's unit tests pass (`test_auto_loop.py`
+  reads this file).
+

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-17 — A build runs each full test suite once per item
+
+`skills/autonomous-development/SKILL.md` (D150, D151). The Verification section gets the
+paragraph "Test scope" of `docs/epics/test-scope.md`, word for word: while it works, a build
+runs only the tests that name what it changed; after its last change, it runs each full
+suite once, each in its own command, and all again after a fix. About 120 tokens more in
+each build session. All 5 suites of the repo pass, 296 tests, `test_auto_loop.py` included.
+
 ## 2026-11-06 — `--ask`: an answer to a hand-over is the decision
 
 `skills/brainstorming/auto_loop.py` (D148, D149). An `--ask` answer now resumes the build
