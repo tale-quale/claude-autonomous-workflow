@@ -1595,3 +1595,62 @@ search, not by reading the log, which here is about 24,000 tokens (9). Rejected:
 check for a build that keeps its entry (3; code for a failure not yet seen); doubts on
 `cut_log.py` and a reused ID (4; D84 already covers short decisions, and the loop does
 not start on uncommitted changes).
+
+## 2026-11-17 — Test scope in build sessions
+
+Epic: [test-scope](test-scope.md)
+
+**Understanding summary**
+
+- One rule in the build skill says which tests run, and when.
+- Why: in circle-draw, test runs took 52% of build time, and 60% in week 46; repeated full
+  runs and runs cut at the 10-minute limit waste more than a third of it.
+- For the owner, who waits for builds; it applies to every project that `/goal` or the
+  loop builds.
+- Each commit stays as safe as today; token cost does not grow.
+- Success: each item runs each full suite once, and again only after a fix; no test
+  command ends at the 10-minute limit.
+- Non-goals: faster circle-draw tests, a map from files to tests, full runs only at a
+  phase end.
+
+**Assumptions**
+
+1. The rule lives in the build skill, so it applies to all projects.
+2. The agent finds the tests of what it changed by name or by a search; no map file.
+3. Suites run one after the other, each in its own command; not at the same time.
+4. The skill grows by about 90 words, about 120 tokens per build session; calls stay about
+   the same (estimate).
+5. No `PLAN.md` line: a small rule. The item is phase 8 (smaller build sessions).
+6. circle-draw's slow suites go to its `## Discovered` as facts.
+7. No check run now; the next circle-draw builds are measured against the start.
+
+### D150 — A build runs only the tests of what it changed, and each full suite once at the end
+
+**Short:** While it works, a build runs only the test files that name what it changed;
+when none do, it waits. After its last change to code or data, it runs each full suite
+once, each in its own command with the tool's longest time limit, and all suites again
+after a fix for a failure it caused. The owner chose this after the options. Rejected:
+only the changed area's suites at the end (about 60% saved, estimate, but a list of
+shared files per project, and a missing entry hides a break); full suites only at a phase
+end (about 80% saved, estimate, but a break stays on `main` for many items); both suites
+at the same time (about 4 minutes less per item, but mixed output); no tests for an item
+that changed only `.md` files (tests in this repo read `SKILL.md`).
+
+Measured from circle-draw's session logs, 2026-11-17: 14.7 of 28.1 active hours of build
+sessions were test runs; 124 of 218 full runs (5.5 h) were not the session's last; 33 runs
+ended at the 10-minute limit. Test calls were 5% of tool calls, and long runs did not lose
+the cache, so the cost is time, not tokens. Gain: at most about a third of the test time,
+not measured.
+
+### D151 — The review of the test scope: REVISE, ten objections
+
+**Short:** A Skeptic review (22,752 tokens) brought 10 objections, and the designer added
+none; the owner agreed with every proposed verdict. Accepted: after a fix, every full
+suite runs again (1); "because of this item", and the safety claim becomes "as safe as
+today" (2, in part); "when no test names them, wait for the full run" (4, in part); the
+gain is "at most about a third, not measured" (5); calls "about the same, an estimate"
+(6); the full run comes after the last change to code or data (7); no `.md` exemption (8);
+the check compares with the start, and a second run after a fix is correct (10, in part).
+Rejected: a rule for a suite longer than the limit (3; the skill's Stop rule covers it); a
+selection that finds almost every test (4, in part; no worse than today); project wrapper
+commands (9; the project's own command wins while it fits the limit).
