@@ -1629,28 +1629,6 @@ commands (9; the project's own command wins while it fits the limit).
 
 Epic: [fable-designs](fable-designs.md)
 
-Understanding summary:
-
-- On a Max plan the loop runs design sessions and their reviews on Fable.
-- Why: designs are where quality matters most, and only about a third of a run's plan
-  use; the owner's Max plan has room for it.
-- Builds and triage run on Opus at `medium` on every plan.
-- On Pro, or when the plan is unknown, all else stays as before.
-- No model call and no step for the owner to choose the model.
-- Not in scope: sessions the owner starts by hand, Sonnet, `max` effort.
-
-Assumptions, confirmed by the owner:
-
-1. Max is a plan tier whose text holds `max`; any other text counts as Pro. No "Ultra"
-   plan is known; a new tier name shows in the run's first lines.
-2. The review on Fable runs at `high`, not `xhigh`.
-3. The Skeptic helper runs on the session's model; the live check records it.
-4. No fallback model.
-5. The report's token units stay a count of tokens; the plan use in percent shows the
-   cost.
-6. A new phase 10 in `PLAN.md`.
-7. One live check on the toy project: the probe and one design session with a review.
-
 ### D152 — On a Max plan, designs and their reviews run on Fable
 
 **Short:** On a Max plan a design session runs on Fable at `medium`, and its review part
@@ -1660,12 +1638,6 @@ on Fable at `high`; on Pro, or with no known plan, both stay on Opus at `high` a
 review on Opus (a model switch inside a session writes the whole context into a new cache
 and loses Fable's reasoning); the review on Fable at `xhigh` (meaningfully more tokens
 than `high` for a small gain, by Anthropic's docs).
-
-The owner asked for Fable at `medium` for brainstorming where the plan allows it. Cost,
-measured from 175 loop sessions and priced at API rates: the same design work costs
-about 1.8× on Fable; at `medium`, an estimate of 1.3–1.6× an Opus design at `high`, and
-10–20% more plan per run. Risk: at `medium` Fable sometimes ends a long turn early; the
-live check tests it.
 
 ### D153 — Triage runs on Opus at `medium` on every plan
 
@@ -1716,29 +1688,6 @@ probe and `find-skill` use aliases too).
 ## 2026-12-19 — The toy entry of the Fable live check
 
 Epic: [fable-designs](fable-designs.md), "The live check". From the `[phase 10] [design]`
-entry: run 1 of the live check got no review, so its conditions 2 and 4 could not hold.
-
-Understanding summary:
-
-- The second run of the live check needs a toy entry whose design surely gets a review.
-- Run 1's entry, from auto-loop's Part 5, describes a function that the one-line
-  `main.py` does not have. Every run parked it, and a parked decision gets no review
-  (D73).
-- Unchanged: one run, `auto_loop.py 1 --review 0.01`, on the Max plan; the five
-  conditions; the stop rules (assumption 7 of "Fable for design sessions on a Max
-  plan", D152, D154, D156).
-- Done when all five conditions hold in one run.
-- Not in scope: changes to the loop, `auto-design.md` or `judge.py`.
-
-Assumptions, confirmed by the owner:
-
-1. The toy is a new folder from the first commit of run 1's toy, with two lines changed.
-   The review-effort toy folder is no longer a git repo.
-2. Run 2 costs about 150,000–400,000 units, an estimate: about 3–7% of one 5-hour
-   window. Run 1 used 2% for 114,495 units.
-3. If run 2 parks too, or `judge.py` answers `wait`: no third run; `/goal` stops and
-   reports.
-4. Run 1's record stays in the epic; run 2 gets its own record under it.
 
 ### D157 — The Fable live check runs on the output-mismatch entry
 
@@ -1751,7 +1700,3 @@ hand in place of the loop (about 70,000–100,000 units against 150,000–400,00
 estimate, but the loop's pause and resume on Fable stay untested live, and condition 5
 gets no real design numbers); a switch that forces a review on any decision (product
 code for a test).
-
-The entry changed something in the triage test of 2026-10-05 (the README names `Hello`)
-and in the review-effort check of 2026-10-27 (`main.py` prints `Hello, world`, reviewed
-by one helper).

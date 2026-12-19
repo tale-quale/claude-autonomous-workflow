@@ -127,12 +127,13 @@ The loop builds what the owner planned and handles what it finds. Only he shapes
 
 **Done when:** the unit tests pass, and the loop's code and manual hold no phase session.
 
-## Phase 10 — Fable designs on a Max plan
+## Phase 10 — Fable designs on a Max plan · done 2026-12-19
 
 On a Max plan the loop designs with the strongest model. On Pro it stays as it was.
 
 - Every loop session names its model; on Max, designs and their reviews run on Fable,
-  and triage runs at `medium` on every plan — [fable-designs](docs/epics/fable-designs.md)
+  and triage runs at `medium` on every plan — [fable-designs](docs/epics/fable-designs.md) ·
+  done 2026-12-19
 
 **Done when:** the unit tests pass, and one live design session on the Max plan runs on
 Fable at `medium`, reviews at `high`, and ends with its normal end line.

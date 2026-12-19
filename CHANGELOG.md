@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-19 — On a Max plan, the loop designs on Fable
+
+`skills/brainstorming/auto_loop.py` (D152–D157, `docs/epics/fable-designs.md`). The run
+reads the plan tier from `~/.claude.json` at its start. On a Max plan, designs run on Fable
+at `medium` and their reviews on Fable at `high`; builds and triage run on Opus at
+`medium`. On Pro, or with an unknown plan, every session uses Opus, with designs at `high`
+and reviews at `xhigh`. `--b-effort` and `--r-effort` win on any plan. Every part of every
+session passes `--model`, and the run-start, session start and review lines name the
+models. `docs/auto-loop-manual.md` and `--help` name the same defaults. All 7 suites of the
+repo pass, 295 tests. Live check, run 2, on a toy with a real output mismatch: the design
+ran on Fable at `medium`, the review part and the Skeptic helper on Fable at `high`, and
+the session ended with `AUTO DESIGN decided D2`. 138,168 units for the run, plus 35,765
+helper tokens that the report does not count; plan use 5-hour 11% to 14%.
+
 ## 2026-11-17 — A build runs each full test suite once per item
 
 `skills/autonomous-development/SKILL.md` (D150, D151). The Verification section gets the

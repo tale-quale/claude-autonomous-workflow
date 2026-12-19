@@ -1413,3 +1413,32 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and `--help`
   shows both new help texts.
 
+- [x] [phase 10] The live check of Fable designs, and the manual — D152, D154, D156, D157
+  in `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "The live
+  check". It needs the Max plan and the user variable `OPENROUTER_API_KEY`. Expected
+  cost: the probe and 1 headless design session with a review, 150,000–400,000 units,
+  at about twice the plan share of Opus tokens; one run, run 2.
+  Step 4 is done (run 1 in the epic). Run 1 failed conditions 2 and 4 on the old toy;
+  do steps 1–3 and 5 again with the new toy.
+  1. Build the toy of `docs/epics/fable-designs.md`, "The live check", "The toy (D157)",
+     in a new folder of the scratch directory. Check before the run: `## Now` is empty,
+     the entry and `README.md` hold the two new lines, `main.py` is `print("Hello")`.
+  2. From its root, run this repo's `skills/brainstorming/auto_loop.py` with
+     `1 --review 0.01`. Check the report file and the session logs with `grep`; never
+     read a session's output whole. Stop at once if the session reports the account's
+     limit, and count it as failed.
+  3. It passes when every condition of "The live check" holds. Write the numbers of its
+     condition 5 into the epic, under "The live check".
+  4. `docs/auto-loop-manual.md`: the defaults of `--b-effort` and `--r-effort`, and
+     what `--b-effort high` does on a Max plan; a short
+     part on how the plan picks the models; the run-start lines, the session start line
+     and the review line in OUTPUT and its notes. `docs/epics/auto-loop-unattended.md`:
+     the defaults in its option list. `--help` and the manual name the same defaults.
+  5. A `CHANGELOG.md` entry.
+  If the session ends without its `AUTO DESIGN` line, or the Skeptic helper runs on
+  another model, change no code: stop and report. If the session parks its decision,
+  or `judge.py` answers `wait`, there is no third run: stop and report (D157).
+  Write run 2's record under run 1's in the epic; keep run 1's record.
+  **Done when:** every condition of "The live check" holds in run 2 and the manual
+  matches `--help`.
+

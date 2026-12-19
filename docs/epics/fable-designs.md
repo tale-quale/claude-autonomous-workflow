@@ -1,6 +1,6 @@
 # Fable for design sessions on a Max plan
 
-Designed 2026-12-19. Decisions D152–D157 in [decision-log.md](decision-log.md).
+Designed, built and checked live 2026-12-19. Decisions D152–D157 in [decision-log.md](decision-log.md).
 
 This file changes the effort options of [auto-loop-unattended](auto-loop-unattended.md)
 and the review effort of [review-effort](review-effort.md). Where they differ, this file
@@ -248,6 +248,33 @@ of auto-loop's Part 5 had an empty `## Now`, so the one session was the design.
   cache writes 34,230, cache reads 127,020, output 2,522. The report: 114,495 units, the
   probe included. Plan use: 5-hour 8% to 10%, week 1% to 1%.
 - Session log: `~/.claude/projects/C--Users-taleq-AppData-Local-Temp-fable-live-toy/65b643d8-0730-45d3-a307-171a81db1de9.jsonl`.
+
+**Run 2, 2026-12-19: every condition holds.** One run on the toy of D157
+(`%TEMP%\fable-live\toy2`, first commit `505214e`), exit code 0.
+
+- Condition 1 held: the run-start lines and the session start line match "Lines" word
+  for word, and so does the review line `Session 1 starts its review on Fable at effort
+  high.`
+- Condition 2 held: all 9 replies of the session name `claude-fable-5-2`. The first part
+  sent 6 requests at `medium` and ended with `AUTO DESIGN review docs/epics/greeting-text.md`.
+  The run resumed it with `review it`; the second part sent 5 requests at `high`.
+- Condition 3 held: the session ended with `AUTO DESIGN decided D2: main.py will print
+  exactly Hello, world ...`. It wrote D2 and one `## Now` item (commit `24e4b42`).
+- Condition 4 held: the Skeptic helper's 2 replies name `claude-fable-5-2`, at `high`.
+- `judge.py` answered `review 0.12`.
+- Condition 5, the numbers. Tokens from the logs:
+
+  | Part | Time (UTC) | Replies | Input | Cache writes | Cache reads | Output |
+  |---|---|---|---|---|---|---|
+  | Design, `medium` | 09:00:36–09:00:58, 22 s | 5 | 10 | 18,352 | 141,800 | 1,988 |
+  | Review, `high` | 09:00:59–09:02:18, 79 s | 4 | 10 | 9,424 | 143,146 | 4,706 |
+  | Helper, `high` | 09:01:10–09:01:42, 32 s | 2 | 4 | 16,908 | 16,151 | 2,702 |
+
+  The report: 138,168 units for the run, the probe included. The report counts no
+  helper calls, so the helper's 35,765 tokens are not in it. Plan use: 5-hour 11% to 14%, week
+  1% to 2%. The item expected 150,000–400,000 units; this small design used less.
+- Session log: `~/.claude/projects/C--Users-taleq-AppData-Local-Temp-fable-live-toy2/2bb0086e-818a-4482-a682-a9c3d79ac02c.jsonl`,
+  helper log in its folder, `subagents/agent-a74c8f37f5dec206b.jsonl`.
 
 ## The review of this design
 
