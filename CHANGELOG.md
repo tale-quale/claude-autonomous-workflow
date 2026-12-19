@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-19 — Ctrl+X stops the loop after the current session
+
+`skills/brainstorming/auto_loop.py` (D158–D160, `docs/epics/soft-stop.md`). On Windows
+with a console, Ctrl+X asks the run to stop. While a session runs, one line prints at
+once, the session ends by its usual rules, and then the run stops with exit code 0 and
+`Run stopped: you pressed Ctrl+X.`. With no session running, the run stops at once; a
+wait for a 5-hour reset between sessions ends at once. A cut session still waits for its
+reset and goes on first. A failed session, no progress and the session cap keep their own
+reason. Waits now sleep in steps of one second, so the key line comes at once. Ctrl+C is
+unchanged. 13 new unit tests; `docs/auto-loop-manual.md` names Ctrl+X in its stop rules,
+exit codes, output and notes. The owner's check in a real console is still open.
+
 ## 2026-12-19 — On a Max plan, the loop designs on Fable
 
 `skills/brainstorming/auto_loop.py` (D152–D157, `docs/epics/fable-designs.md`). The run

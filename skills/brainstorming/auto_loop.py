@@ -15,11 +15,13 @@ while it runs and how it ended; at the end why the run stopped, the totals, what
 run did and a short list of what waits for the owner. Each line goes at once to a file
 outside the project.
 
-Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
+On Windows in a console, Ctrl+X stops the run after the session that runs; Ctrl+C stops it at once.
+
+Exit codes: 0 the run ended by its rules or by Ctrl+X; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
 Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/loop-order.md, docs/epics/limit-resume.md,
-docs/epics/review-effort.md, docs/epics/short-report.md, docs/epics/waits-list.md and docs/epics/fable-designs.md in
-the workflow repo.
+docs/epics/review-effort.md, docs/epics/short-report.md, docs/epics/waits-list.md, docs/epics/fable-designs.md and
+docs/epics/soft-stop.md in the workflow repo.
 """
 
 import argparse
@@ -74,7 +76,10 @@ FIRST_WORDS = 12  # of an entry in a prompt
 WAITED_WORDS = 4  # of an entry, without its marks: an open item that holds them waits for the entry
 TRIAGE_ENTRIES = 10  # the most entries one triage takes
 RESULT_CHARACTERS = 200  # of a failed session's text
-POLL_SECONDS = 1  # how often the reader of a session looks at the clock and lets Ctrl+C through
+POLL_SECONDS = 1  # how often the reader of a session looks at the clock and the keys and lets Ctrl+C through
+CTRL_X = "\x18"  # the key that stops the run after the session that runs
+SPECIAL_KEYS = ("\x00", "\xe0")  # the first code of a key that gives two
+KEY_LINE = "Ctrl+X stops the run after the current session. Ctrl+C stops it at once."  # the last start line when the key is on
 ASK_MINUTES = 50  # how long `--ask` waits for an answer: it stays inside the hour of the cache
 READ_LINE = [sys.executable, "-I", "-X", "utf8", "-c", "print(input())"]  # reads one line of the console
 # One unit is one input token: the weights of docs/epics/cheaper-sessions.md.
@@ -187,10 +192,13 @@ def read_lines(stream, put) -> None:
     put(None)
 
 
-def start_session(command: list[str], env: dict[str, str], minutes: float | None, take) -> tuple[int, str]:
+def start_session(
+    command: list[str], env: dict[str, str], minutes: float | None, take, tick: Callable[[], None] | None = None
+) -> tuple[int, str]:
     """One headless session in the project root, standard input closed: its exit code and its standard error.
 
     Each line of its standard output goes to `take` as it comes; a thread reads each pipe, so neither fills up.
+    `tick` runs at each pass of the read loop, so at least once per POLL_SECONDS: the check of Ctrl+X.
     TimeoutError when it ran over its time limit; at that limit and at Ctrl+C the whole session stops.
     The tests replace this function.
     """
@@ -216,6 +224,8 @@ def start_session(command: list[str], env: dict[str, str], minutes: float | None
     deadline = time.monotonic() + minutes * 60 if minutes else None
     try:
         while True:
+            if tick is not None:
+                tick()
             if deadline is not None and time.monotonic() >= deadline:
                 raise subprocess.TimeoutExpired(command, minutes * 60)
             try:
@@ -234,6 +244,29 @@ def start_session(command: list[str], env: dict[str, str], minutes: float | None
         raise
     readers[1].join(timeout=10)
     return code, "".join(line for line in errors if line)
+
+
+def key_on() -> bool:
+    """Whether Ctrl+X can stop the run: on Windows, with a console as standard input. The tests replace this function."""
+    return os.name == "nt" and sys.stdin.isatty()
+
+
+def stop_key() -> bool:
+    """Read and drop every key that waits in the console: whether one of them was Ctrl+X. Windows only.
+
+    A special key gives two codes; both go. Dropping keys loses nothing: forget_typed drops them before a question too.
+    The tests replace this function.
+    """
+    import msvcrt
+
+    pressed = False
+    while msvcrt.kbhit():
+        key = msvcrt.getwch()
+        if key in SPECIAL_KEYS:
+            msvcrt.getwch()
+        elif key == CTRL_X:
+            pressed = True
+    return pressed
 
 
 def forget_typed() -> None:
@@ -754,6 +787,9 @@ class Run:
         self.shown_id = ""  # the session id that the id line of that session printed
         self.early = ""  # the warning that a helper start before the pause prints once; empty when none may print
         self.mcp_warned: set[str] = set()  # the `.mcp.json` warnings of this session, over all its parts
+        self.key = key_on()  # whether the run checks Ctrl+X
+        self.stop_asked = False  # whether the owner pressed Ctrl+X; it cannot be taken back
+        self.running = 0  # the number of the session that runs, from its start line to its end line; 0 between sessions
 
     def warn_mcp(self, line: str) -> None:
         """Print a warning about `.mcp.json` once per session, however often a resume reads the file."""
@@ -880,18 +916,31 @@ class Run:
         return "wait", why
 
     def wait(self, why: str) -> None:
-        """Sleep until the reset of the 5-hour limit plus one minute, in steps of one minute; then forget its use."""
+        """Sleep until the reset of the 5-hour limit plus one minute, then forget its use. Ctrl+X ends the wait at once."""
         resets = self.windows[FIVE_HOUR].resets
         self.say(f"{why[0].upper()}{why[1:]}. The run waits for its reset at {hour(resets)}.")
-        self.sleep_until(resets + 60)
-        self.say("The 5-hour limit is reset. The run goes on.")
+        if self.sleep_until(resets + 60):
+            self.say("The 5-hour limit is reset. The run goes on.")
 
-    def sleep_until(self, end: float) -> None:
-        """Sleep until this time, in steps of one minute; then forget the use of the 5-hour limit."""
+    def sleep_until(self, end: float) -> bool:
+        """Sleep until this time, in steps of POLL_SECONDS with a check of Ctrl+X; then forget the use of the 5-hour
+        limit. False when Ctrl+X ended the wait early: only when no session runs; the wait of a cut goes on."""
         while clock() < end:
-            sleep(min(60, end - clock()))
+            self.check_key()
+            if self.stop_asked and not self.running:
+                return False
+            sleep(min(POLL_SECONDS, end - clock()))
         self.windows.pop(FIVE_HOUR, None)
         self.uses.pop(FIVE_HOUR, None)
+        return True
+
+    def check_key(self) -> None:
+        """Look for Ctrl+X when the key is on and no request came yet. While a session runs, its line prints at once."""
+        if not self.key or self.stop_asked or not stop_key():
+            return
+        self.stop_asked = True
+        if self.running:
+            self.say(f"Ctrl+X: the run will stop after session {self.running}. Ctrl+C stops it now.")
 
     def take(self, line: str) -> None:
         """One line of a session's stream: a `PROGRESS:` line of its own text prints at once; its result is kept.
@@ -1078,7 +1127,7 @@ class Run:
             minutes = MINUTES[step] and MINUTES[step] - spent / 60  # the time limit counts no wait
             began = clock()
             try:
-                code, err = start_session(command, env, minutes, self.take)
+                code, err = start_session(command, env, minutes, self.take, self.check_key)
             except TimeoutError:
                 spent += clock() - began
                 tracked, untracked = split_status(git(*STATUS) or "")
@@ -1263,6 +1312,10 @@ class Run:
         """Sessions in turn until a stop rule holds: the exit code, and why the run stopped."""
         unchanged = 0  # design sessions in a row that left their entries as they were
         while True:
+            self.check_key()
+            if self.stop_asked:  # after a session, or with none yet: the other stop rules of a session came first
+                self.next = self.next_step()
+                return 0, "you pressed Ctrl+X"
             step, entry = choose_step(judge.read_text("TODO.md"), self.skipped, self.blocked, self.held)
             if step == "end":
                 self.next = NO_PLAN_WORK
@@ -1274,7 +1327,11 @@ class Run:
             if held:
                 return 0, held[1]
             number = len(self.done) + 1
-            verdict = self.session(number, step, entry)
+            self.running = number
+            try:
+                verdict = self.session(number, step, entry)
+            finally:
+                self.running = 0
             if verdict == "failed":
                 return 1, self.stopping or f"session {number} failed"
             unchanged = unchanged + 1 if verdict == "unchanged" else 0
@@ -1345,7 +1402,7 @@ class Run:
 
     def start_lines(self) -> None:
         """The project, the mode and the week line, the cap if any, the plan tier, the four models and efforts, then the
-        plan use from the probe."""
+        plan use from the probe, and the line of Ctrl+X when the key is on."""
         line = f"{self.week_line}%"
         if self.until == "week":
             mode = f"It runs until the weekly limit reaches {line}, and it waits for each reset of the 5-hour limit."
@@ -1366,6 +1423,8 @@ class Run:
         )
         use = self.plan_use()
         self.say(f"Plan used now: {use}." if use else "Plan used now: unknown. The start probe found no plan numbers.")
+        if self.key:
+            self.say(KEY_LINE)
 
     def loop(self) -> int:
         """The whole run: the start lines, the sessions, then the report's end and the summary. The exit code."""

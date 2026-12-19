@@ -269,6 +269,8 @@ Limits of a cut:
 - With `--until 5h`, or when another limit cuts the session, the session fails.
 - The run's own time limit and Ctrl+C are never a cut. Ctrl+C during the wait stops the
   run with its summary.
+- Ctrl+X does not change a cut. After Ctrl+X, a cut session still waits for its reset
+  and goes on; the run stops after it (D159).
 
 A cut session counts as one session. Its time limit counts only its working time, not
 the wait. Its end line says how often it was cut, for example `Session 2 finished after
@@ -296,6 +298,10 @@ The run stops when one of these holds:
    design sessions in a row left their entries as they were.
 5. Nothing is left that the run may do (steps 5–7 of DESCRIPTION).
 6. A plan limit (see PLAN LIMITS).
+7. You pressed Ctrl+X. While a session runs, the run lets it end by its usual rules and
+   then stops. With no session running, it stops at once; a wait for a reset ends at
+   once. Rules 1–4 come first: after a failed session, for example, the run stops with
+   that reason and exit code.
 
 A build that waits for you does not stop the run.
 
@@ -330,6 +336,7 @@ Example:
 10:47 |  Builds use Opus at effort medium. Triage uses Opus at effort medium. Designs use Fable at
       |  effort medium. Reviews use Fable at effort high.
 10:47 |  Plan used now: 5-hour 12%, week 31%.
+10:47 |  Ctrl+X stops the run after the current session. Ctrl+C stops it at once.
 10:47 |  Session 1 started: triage of 2 new queue entries. Opus, effort medium, up to 30 minutes.
 10:47 |  Entry 1: [phase 4] No launch date of the daily pictures is recorded anywhere.
 10:47 |  Entry 2: [phase 4] The store text names 90 pictures, and the plan names 100.
@@ -352,7 +359,12 @@ Example:
 - **Run start:** the project, how the run ends, the cap if you gave one, your plan tier
   and what it means for the models, the model and effort of builds, triage, designs and
   reviews, and your plan use from the start probe. Without a Max tier the tier line
-  says `so all sessions use Opus.`; without a tier it says `Plan tier: unknown`.
+  says `so all sessions use Opus.`; without a tier it says `Plan tier: unknown`. When
+  Ctrl+X works (see NOTES), the last start line says so:
+  `Ctrl+X stops the run after the current session. Ctrl+C stops it at once.`
+- **Ctrl+X:** while session N runs, one line comes at once:
+  `Ctrl+X: the run will stop after session N. Ctrl+C stops it now.` The run then stops
+  with `Run stopped: you pressed Ctrl+X.` and the next step under it.
 - **Session start:** what the session does, its model, its effort and time limit. A triage then
   shows the full text of its entries (at most 10, the earliest phase first), and a design
   the full text of its entry. A build shows only how many items are open.
@@ -435,7 +447,7 @@ checks only. Claude sessions show no dollars, because your plan covers them.
 
 | Code | Meaning |
 |---|---|
-| `0` | The run ended by its rules: the session cap, nothing left, a plan limit. |
+| `0` | The run ended by its rules: the session cap, nothing left, a plan limit; or you pressed Ctrl+X. |
 | `1` | A session failed, left files behind or made no progress; or you pressed Ctrl+C. |
 | `2` | A start check failed. No session started. This includes no plan numbers without a `SESSIONS` cap. |
 
@@ -486,12 +498,20 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" --pass 0.8 --review 0.5
   half-finished edits, or the run stops on them.
 - Press Ctrl+C to stop a run. The session in progress stops too, and the run prints its
   summary.
+- Press Ctrl+X to stop a run cleanly: the session in progress ends as usual, and no new
+  one starts. Its limits (D160):
+  - It works only on Windows, with the console as standard input. Otherwise the start
+    line about it does not print.
+  - You cannot take it back, and a second press does nothing. Ctrl+C still works after it.
+  - While `--ask` waits for your answer, the run reads no Ctrl+X: the key is part of the
+    answer. A Ctrl+X from before the question still holds.
+  - If the key line does not come, your terminal kept the key for itself.
 - The run never pushes to a remote. Each session commits its own work.
 - Every session counts toward your plan limits, like a session you run by hand.
 
 ## SEE ALSO
 
 [auto-loop](epics/auto-loop.md), [auto-loop-unattended](epics/auto-loop-unattended.md),
-[loop-order](epics/loop-order.md),
+[loop-order](epics/loop-order.md), [soft-stop](epics/soft-stop.md),
 [auto-triage](epics/auto-triage.md), `skills/brainstorming/auto-triage.md`,
 `skills/brainstorming/auto-design.md`.

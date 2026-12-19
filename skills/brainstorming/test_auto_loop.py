@@ -261,7 +261,7 @@ class FakeClaude:
         self.sessions = list(sessions)
         self.calls = []  # the command, the environment and the minutes of each session
 
-    def __call__(self, command, env, minutes, take):
+    def __call__(self, command, env, minutes, take, tick=None):
         if command[1:] == auto_loop.PROBE:
             self.probes.append((command, env, minutes))
             spec = self.probe() if callable(self.probe) else self.probe
@@ -272,6 +272,8 @@ class FakeClaude:
         code, lines, err = spec
         for line in lines:
             take(line)
+        if tick is not None:  # the real reader calls it at least once per second
+            tick()
         if isinstance(code, BaseException):
             raise code
         return code, err
@@ -341,10 +343,12 @@ class LoopTest(unittest.TestCase):
         return session
 
     def run_loop(self, *args, sessions=(), key=KEY, claude=CLAUDE, environ=None, probe=probe(limits()), sleep=None,
-        answers=(), console=True, tier=PRO):  # fmt: skip
+        answers=(), console=True, tier=PRO, presses=None):  # fmt: skip
         """Run main() in the test project. A session that the test did not give is an error.
 
         The config file is a scratch one: with `tier` as its plan tier, a `bytes` text as its whole text, or none.
+        `presses`: None, the key is off; a number, the key is on, and that many Ctrl+X wait in the console. A session or
+        a sleep may add more to `self.presses`; each check of the key takes one. `self.key_checks` counts the checks.
         """
         config = self.root.parent / ".claude.json"
         config.unlink(missing_ok=True)
@@ -357,6 +361,14 @@ class LoopTest(unittest.TestCase):
         self.awake = []  # each call of keep_awake
         self.answers = list(answers)  # what the owner types at each pause; an exception is raised
         self.paused = []  # the minutes of each pause
+        self.presses, self.key_checks = presses or 0, 0
+
+        def stop_key():
+            self.key_checks += 1
+            if self.presses:
+                self.presses -= 1
+                return True
+            return False
 
         def read_answer(minutes):
             self.paused.append(minutes)
@@ -378,6 +390,8 @@ class LoopTest(unittest.TestCase):
             mock.patch.object(auto_loop, "sleep", sleep or self.clock.sleep),
             mock.patch.object(auto_loop, "keep_awake", self.awake.append),
             mock.patch.object(auto_loop, "read_answer", read_answer),
+            mock.patch.object(auto_loop, "key_on", lambda: presses is not None),
+            mock.patch.object(auto_loop, "stop_key", stop_key),
             mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: console)),
             contextlib.redirect_stdout(self.out),
             contextlib.redirect_stderr(err),
@@ -1430,7 +1444,7 @@ class LoopTest(unittest.TestCase):
             lines = [line for line in out.splitlines() if "The 5-hour limit is" in line]
             self.assertTrue(lines[0].startswith("10:47 |  The 5-hour limit is 100% used."), lines)
             self.assertTrue(lines[1].startswith("11:48 |  The 5-hour limit is reset."), lines)
-            self.assertEqual(self.clock.sleeps, [60] * 61)
+            self.assertEqual(self.clock.sleeps, [auto_loop.POLL_SECONDS] * 3660)
             self.assertIn("Session 1 finished after 5 minutes: 1 item closed. Plan used: week 30%.", self.said)
         with self.subTest("--until 5h: the headroom brings the 5-hour limit to 100%, and the run stops"):
             self.write([ITEM, ITEM_2])
@@ -1529,7 +1543,7 @@ class LoopTest(unittest.TestCase):
                 ],
             )
             self.assertIn("12:08 |  Session 1 goes on after the reset.", out)
-            self.assertEqual(self.clock.sleeps, [60] * 61)
+            self.assertEqual(self.clock.sleeps, [auto_loop.POLL_SECONDS] * 3660)
             (first, env, minutes), (second, env_2, minutes_2) = self.claude.calls
             self.assertEqual(second, first + ["--resume", "s1"])  # the same prompt, effort and options
             self.assertEqual((first[2], env_2, minutes, minutes_2), (GOAL, env, None, None))
@@ -1692,7 +1706,7 @@ class LoopTest(unittest.TestCase):
         with self.subTest("after the wait, a weekly window at the week line stops the run and fails the session"):
             self.write([ITEM])
             code, _, _ = self.run_loop(sessions=[cut(week=1.0)])
-            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 1, [60] * 61))
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 1, [auto_loop.POLL_SECONDS] * 3660))
             why = "the weekly limit is 100% used, at or above your line of 100%. To go on by hand: claude --resume s1"
             self.assertIn(
                 f"Session 1 finished after 20 minutes, cut 1 time by the 5-hour limit: {why}. Plan used: week 100%.", self.said
@@ -1728,12 +1742,12 @@ class LoopTest(unittest.TestCase):
                 " To go on by hand: claude --resume s1",
                 self.said,
             )
-            self.assertEqual(self.clock.sleeps[:5], [60] * 5)
+            self.assertEqual(self.clock.sleeps[:300], [auto_loop.POLL_SECONDS] * 300)
             self.assertIn("cut 5 times by the 5-hour limit: 1 item closed.", " ".join(self.said))
         with self.subTest("three cuts in a row with a past reset time fail the session"):
             self.write([ITEM])
             code, _, _ = self.run_loop(sessions=[cut(resets=BASE), cut(resets=BASE), cut(resets=BASE)])
-            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 3, [60] * 10))
+            self.assertEqual((code, len(self.claude.calls), self.clock.sleeps), (1, 3, [auto_loop.POLL_SECONDS] * 600))
             self.assertIn(
                 "Session 1 finished after 1 hour, cut 3 times by the 5-hour limit: its reset time was past 3 times in a"
                 " row. To go on by hand: claude --resume s1. Plan used: 5-hour 100%, week 30%.",
@@ -2807,6 +2821,178 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(self.said[3], "Session 1 started: triage of 1 new queue entry. Opus, effort medium, up to 30 minutes.")
         self.assertIn("Plan tier: default_claude_max_5x, so designs use Fable.", self.report_file.read_text("utf-8"))
 
+    # soft-stop.md, "Testing": Ctrl+X stops the run after the current session (D158-D160).
+
+    def pressing(self, session, times=1):
+        """A session during which the owner presses Ctrl+X this many times."""
+
+        def pressed():
+            self.presses += times
+            return session() if callable(session) else session
+
+        return pressed
+
+    def cut_by_limit(self, minutes=20):
+        """A part that the 5-hour limit cuts; its reset comes an hour later."""
+
+        def part():
+            self.clock.now += minutes * 60
+            event = limits(five=1.0, five_status="rejected", resets=self.clock.now + 3600)
+            return stream("You've hit your session limit", code=1, events=[event])
+
+        return part
+
+    def pressing_sleep(self):
+        """The fake sleep, with one Ctrl+X during its first step."""
+
+        def sleep(seconds):
+            if not self.clock.sleeps:
+                self.presses += 1
+            self.clock.sleep(seconds)
+
+        return sleep
+
+    def test_66_ctrl_x_during_a_session_stops_the_run_after_it(self):
+        self.write([ITEM, ITEM_2])
+        session = self.pressing(self.then(items=[ITEM_2], commit="Fix the README"))
+        code, _, _ = self.run_loop(sessions=[session], presses=0)
+        self.assertEqual((code, len(self.claude.calls)), (0, 1))
+        key = "Ctrl+X: the run will stop after session 1. Ctrl+C stops it now."
+        self.assertEqual(self.said.count(key), 1)
+        start = self.said.index("Session 1 started: build of 2 open items. Opus, effort medium, no time limit.")
+        end = self.said.index("Session 1 finished after 5 minutes: 1 item closed." + PLAN)
+        self.assertLess(start, self.said.index(key))
+        self.assertLess(self.said.index(key), end)
+        stop = self.said.index("Run stopped: you pressed Ctrl+X.")
+        self.assertEqual(self.said[stop + 1], "The next step would be a build of 1 open item.")
+        report = self.report()
+        for line in (auto_loop.KEY_LINE, key, "Run stopped: you pressed Ctrl+X."):
+            self.assertIn(line, report)
+
+    def test_67_two_presses_give_one_key_line(self):
+        self.write([ITEM, ITEM_2])
+        code, _, _ = self.run_loop(sessions=[self.pressing(self.then(items=[ITEM_2]), times=2)], presses=0)
+        self.assertEqual((code, len(self.claude.calls)), (0, 1))
+        self.assertEqual(sum(line.startswith("Ctrl+X: ") for line in self.said), 1)
+        self.assertEqual(self.presses, 1)  # after the request the run reads no more keys
+
+    def test_68_a_failed_session_keeps_its_reason_and_exit_code(self):
+        self.write([ITEM, ITEM_2])
+        code, _, _ = self.run_loop(sessions=[self.pressing(stream("No.", is_error=True))], presses=0)
+        self.assertEqual(code, 1)
+        self.assertIn("Ctrl+X: the run will stop after session 1. Ctrl+C stops it now.", self.said)
+        self.assertIn("Run stopped: session 1 failed.", self.said)
+        self.assertNotIn("Run stopped: you pressed Ctrl+X.", self.said)
+
+    def test_69_the_session_cap_keeps_its_reason(self):
+        self.write([ITEM, ITEM_2])
+        code, _, _ = self.run_loop("1", sessions=[self.pressing(self.then(items=[ITEM_2]))], presses=0)
+        self.assertEqual(code, 0)
+        self.assertIn("Run stopped: it started 1 session, the most you allowed.", self.said)
+        self.assertNotIn("Run stopped: you pressed Ctrl+X.", self.said)
+
+    def test_70_ctrl_x_before_session_1_starts_no_session(self):
+        self.write([ITEM])
+        code, _, _ = self.run_loop(presses=1)
+        self.assertEqual((code, self.claude.calls), (0, []))
+        self.assertEqual(
+            self.said[3:6],
+            [auto_loop.KEY_LINE, "Run stopped: you pressed Ctrl+X.", "The next step would be a build of 1 open item."],
+        )
+        self.assertIn("What the run did: no session ran.", self.said)
+        self.assertFalse(any(line.startswith("Ctrl+X: ") for line in self.said), self.said)
+        with self.subTest("with nothing left, Ctrl+X still gives the reason"):
+            self.write()
+            code, _, _ = self.run_loop(presses=1)
+            self.assertEqual(code, 0)
+            stop = self.said.index("Run stopped: you pressed Ctrl+X.")
+            self.assertTrue(self.said[stop + 1].startswith("Nothing is left for a next step: "), self.said)
+
+    def test_71_ctrl_x_in_the_wait_between_sessions_ends_it_at_once(self):
+        self.write([ITEM])
+        probed = probe(limits(five=1.0, resets=BASE + 3600))
+        code, _, _ = self.run_loop(probe=probed, sleep=self.pressing_sleep(), presses=0)
+        self.assertEqual((code, self.claude.calls, self.clock.sleeps), (0, [], [auto_loop.POLL_SECONDS]))
+        self.assertEqual(
+            self.said[4:6], ["The 5-hour limit is 100% used. The run waits for its reset at 11:47.", "Run stopped: you pressed Ctrl+X."]
+        )
+        self.assertNotIn("The 5-hour limit is reset. The run goes on.", self.said)
+
+    def assert_goes_on_then_stops(self, code):
+        """Tests 7 and 8: the key line, the whole wait, the session goes on and ends, and the run stops after it."""
+        self.assertEqual((code, len(self.claude.calls)), (0, 2))
+        self.assertEqual(self.said.count("Ctrl+X: the run will stop after session 1. Ctrl+C stops it now."), 1)
+        self.assertEqual(len(self.clock.sleeps), 3660)
+        goes_on = self.said.index("Session 1 goes on after the reset.")
+        self.assertLess(self.said.index("Ctrl+X: the run will stop after session 1. Ctrl+C stops it now."), goes_on)
+        self.assertTrue(self.said[goes_on + 1].startswith("Session 1 finished after 25 minutes, cut 1 time"), self.said)
+        self.assertIn("Run stopped: you pressed Ctrl+X.", self.said)
+
+    def test_72_ctrl_x_in_the_wait_of_a_cut_lets_the_session_go_on(self):
+        self.write([ITEM, ITEM_2])
+        sessions = [self.cut_by_limit(), self.then(items=[ITEM_2])]
+        code, _, _ = self.run_loop(sessions=sessions, sleep=self.pressing_sleep(), presses=0)
+        self.assert_goes_on_then_stops(code)
+
+    def test_73_ctrl_x_then_a_cut_waits_for_the_reset_and_goes_on(self):
+        self.write([ITEM, ITEM_2])
+        code, _, _ = self.run_loop(sessions=[self.pressing(self.cut_by_limit()), self.then(items=[ITEM_2])], presses=0)
+        self.assert_goes_on_then_stops(code)
+
+    def test_74_ask_after_ctrl_x_asks_and_the_run_stops_after_the_session(self):
+        self.write([ITEM, ITEM_2])
+        sessions = [self.pressing(self.then(WAITS)), self.then(items=[ITEM_2])]
+        code, _, _ = self.run_loop("--ask", sessions=sessions, answers=["the table"], presses=0)
+        self.assertEqual((code, len(self.claude.calls), self.paused), (0, 2, [50]))
+        self.assertIn("Session 1 goes on with your answer.", self.said)
+        self.assertIn("Run stopped: you pressed Ctrl+X.", self.said)
+        with self.subTest("Enter: the run stops"):
+            self.write([ITEM, ITEM_2])
+            code, _, _ = self.run_loop("--ask", sessions=[self.pressing(self.then(WAITS))], answers=[""], presses=0)
+            self.assertEqual((code, len(self.claude.calls), self.paused), (0, 1, [50]))
+            self.assertIn("Run stopped: you pressed Ctrl+X.", self.said)
+
+    def test_75_the_key_off_prints_no_line_and_reads_no_key(self):
+        self.write([ITEM, ITEM_2])
+        code, _, _ = self.run_loop("2", sessions=[self.then(items=[ITEM_2]), self.then(items=[])])
+        self.assertEqual((code, self.key_checks), (0, 0))
+        self.assertNotIn(auto_loop.KEY_LINE, self.said)
+        self.assertEqual(self.said[2], PLAN_NOW)
+        with self.subTest("the key is off without a console, and off outside Windows"):
+            with mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: False)):
+                self.assertFalse(auto_loop.key_on())
+            with mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: True)):
+                with mock.patch.object(auto_loop.os, "name", "posix"):
+                    off = auto_loop.key_on()
+                self.assertFalse(off)
+                if os.name == "nt":
+                    self.assertTrue(auto_loop.key_on())
+
+    def test_76_the_key_on_gives_the_last_start_line(self):
+        self.write([ITEM])
+        code, _, _ = self.run_loop("1", sessions=[self.then(items=[])], presses=0)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.lines[:5], [f"{START} It starts at most 1 session.", "Plan tier: default_claude_pro, so all sessions use Opus.", EFFORTS, PLAN_NOW, auto_loop.KEY_LINE])
+        self.assertGreater(self.key_checks, 0)
+
+    @unittest.skipUnless(os.name == "nt", "only Windows")
+    def test_77_stop_key_reads_and_drops_every_waiting_key(self):
+        import msvcrt
+
+        for typed, pressed in (
+            ((), False),
+            (("\x18",), True),
+            (("a", "b"), False),
+            (("\xe0", "H"), False),
+            (("\x00", ";"), False),
+            (("a", "\x00", "K", "\x18", "b"), True),
+        ):
+            with self.subTest(typed=typed):
+                waiting = list(typed)
+                with mock.patch.multiple(msvcrt, kbhit=lambda: bool(waiting), getwch=lambda: waiting.pop(0)):
+                    self.assertEqual(auto_loop.stop_key(), pressed)
+                self.assertEqual(waiting, [])
+
 class ReadAnswerTest(unittest.TestCase):
     """read_answer with a real child process."""
 
@@ -2921,6 +3107,13 @@ class StartSessionTest(unittest.TestCase):
             auto_loop.start_session(command, dict(os.environ), None, take)
         self.assertEqual(len(self.stopped), 1)
         self.assertIsNotNone(self.stopped[0].poll())
+
+    def test_04_tick_runs_while_the_session_runs(self):
+        ticks = []
+        command = self.python("import time; time.sleep(1.5); print('done', flush=True)")
+        result = auto_loop.start_session(command, dict(os.environ), 1, lambda line: None, lambda: ticks.append(1))
+        self.assertEqual(result, (0, ""))
+        self.assertGreaterEqual(len(ticks), 1)
 
 
 if __name__ == "__main__":

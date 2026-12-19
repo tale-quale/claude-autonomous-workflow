@@ -1442,3 +1442,21 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** every condition of "The live check" holds in run 2 and the manual
   matches `--help`.
 
+- [x] [phase 7] **Ctrl+X stops the run after the current session** (D158–D160 in
+  `docs/epics/decision-log.md`). Design: `docs/epics/soft-stop.md`, all parts.
+  1. `skills/brainstorming/auto_loop.py`: `stop_key()`; whether the key is on; the key
+     check in the read loop of `start_session` through its new optional `tick` argument,
+     in `Run.sleep_until` with steps of `POLL_SECONDS`, and first in each pass of
+     `Run.sessions`; rules 1–9 of "The rules"; the three lines of "Lines"; the epic in
+     the module's list of designs.
+  2. The unit tests 1–14 of "Testing"; change the old tests that the new rules break
+     (the start lines, the sleeps of the waits, the stand-in of `start_session`).
+  3. `docs/auto-loop-manual.md`: a stop rule for Ctrl+X in STOP RULES; Ctrl+X in the row
+     of code `0` in EXIT STATUS; the three lines in OUTPUT; a note next to the Ctrl+C
+     note in NOTES, with the limits of D160; one sentence in PLAN LIMITS, "A cut
+     session", for D159.
+  4. A `CHANGELOG.md` entry.
+  Run no headless test.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and the manual
+  names Ctrl+X in the four places of step 3.
+
