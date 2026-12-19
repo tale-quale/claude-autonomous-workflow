@@ -214,6 +214,22 @@ not prove that Fable at `medium` finishes a long design ("Risks", 1).
 If the session ends without its end line, or the helper runs on another model, change
 no code: stop and report it to the owner with the numbers.
 
+**Run 1, 2026-12-19: conditions 2 and 4 could not hold.** One run, exit code 0. The toy
+of auto-loop's Part 5 had an empty `## Now`, so the one session was the design.
+
+- Condition 1 held: the run-start lines and the session start line match "Lines" word
+  for word.
+- Condition 3 held: the session ended with `AUTO DESIGN parked D2: ...`.
+- All 10 replies name `claude-fable-5-2`, every `effort` in the log is `medium`.
+- `judge.py` answered `review 0.09`. The session started no review and no helper: its
+  decision changes nothing (`main.py` is one line, so the finding did not match the code),
+  and step 4 of `auto-design.md` gives such a decision no review. So there was no review
+  part at `high` and no helper log.
+- Numbers: 29 seconds (08:51:12 to 08:51:41 UTC), one part. Tokens from the log: input 10,
+  cache writes 34,230, cache reads 127,020, output 2,522. The report: 114,495 units, the
+  probe included. Plan use: 5-hour 8% to 10%, week 1% to 1%.
+- Session log: `~/.claude/projects/C--Users-taleq-AppData-Local-Temp-fable-live-toy/65b643d8-0730-45d3-a307-171a81db1de9.jsonl`.
+
 ## The review of this design
 
 Reviewed 2026-12-19: REVISE (D156). The Skeptic helper used 24,694 tokens and brought 10

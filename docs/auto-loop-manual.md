@@ -130,14 +130,18 @@ data that git does not hold is not decided by the model. It stays a draft in
   Example: `--week-line 60`.
 
 `--b-effort LEVEL`
-: The effort of brainstorming sessions: triage and design. Default: `high`.
+: The effort of brainstorming sessions: triage and design. Default: triage `medium`;
+  designs `high`, on a Max plan `medium`. When you give it, it sets both.
   The review of a design runs at `--r-effort`.
+  On a Max plan, `--b-effort high` sets triage to `high` too. Designs then run at the
+  same effort as the review, so the review starts at once, with no pause.
 
 `--g-effort LEVEL`
 : The effort of build sessions (`/goal`). Default: `medium`.
 
 `--r-effort LEVEL`
-: The effort of the design review in design sessions. Default: `xhigh`.
+: The effort of the design review in design sessions. Default: `xhigh`, on a Max
+  plan `high`.
   When it differs from `--b-effort`, such a session pauses before its review. The run
   then resumes the same session at this effort with the prompt `review it`, as you do
   by hand. Both parts count as one session, with one time limit. When both efforts are
@@ -193,6 +197,21 @@ failed.
 | triage | 30 minutes |
 | design | 90 minutes |
 | build | none |
+
+## MODELS
+
+The plan picks the models. At its start, before the probe, the script reads your plan
+tier from Claude Code's own file `~/.claude.json`. This costs no tokens.
+
+- On a Max plan, designs and their reviews run on Fable. Builds and triage run on Opus.
+- On any other plan, every session runs on Opus.
+- When the file has no tier, or the start probe finds no plan numbers, the plan is
+  unknown. Then every session runs on Opus. A login with an API key is such a case.
+
+The run reads the tier once and keeps it to its end. All parts of one session use the
+same model. When Fable is busy, the session fails; there is no fallback model. A Fable
+token costs your plan about twice an Opus token. The token units in the report do not
+show this; the plan use in percent does.
 
 ## PLAN LIMITS
 
@@ -307,14 +326,16 @@ Example:
 ```
 10:47 |  Run started in MeshBowl. It runs until the weekly limit reaches 100%, and it waits for
       |  each reset of the 5-hour limit.
-10:47 |  Builds use effort medium. Brainstorming sessions use effort high. Reviews use effort xhigh.
+10:47 |  Plan tier: default_claude_max_5x, so designs use Fable.
+10:47 |  Builds use Opus at effort medium. Triage uses Opus at effort medium. Designs use Fable at
+      |  effort medium. Reviews use Fable at effort high.
 10:47 |  Plan used now: 5-hour 12%, week 31%.
-10:47 |  Session 1 started: triage of 2 new queue entries. Effort high, up to 30 minutes.
+10:47 |  Session 1 started: triage of 2 new queue entries. Opus, effort medium, up to 30 minutes.
 10:47 |  Entry 1: [phase 4] No launch date of the daily pictures is recorded anywhere.
 10:47 |  Entry 2: [phase 4] The store text names 90 pictures, and the plan names 100.
 10:52 |  Decided the launch date entry as a fix: the date goes to the store epic
 11:02 |  Session 1 finished after 15 minutes: 2 entries handled. Plan used: 5-hour 18%, week 33%.
-11:02 |  Session 2 started: build of 1 open item. Effort medium, no time limit.
+11:02 |  Session 2 started: build of 1 open item. Opus, effort medium, no time limit.
 11:30 |  Generated 10 new images for World 1
 12:15 |  Session 2 finished after 1 hour 13 minutes: 1 item closed. Plan used: 5-hour 100%, week 38%.
 12:15 |  - Closed item: [phase 4] The launch date goes to the store epic. (D41)
@@ -328,9 +349,11 @@ Example:
 18:40 |  Jev on OpenRouter: less than $0.01 for 6 checks.
 ```
 
-- **Run start:** the project, how the run ends, the cap if you gave one, all three
-  efforts, and your plan use from the start probe.
-- **Session start:** what the session does, its effort and time limit. A triage then
+- **Run start:** the project, how the run ends, the cap if you gave one, your plan tier
+  and what it means for the models, the model and effort of builds, triage, designs and
+  reviews, and your plan use from the start probe. Without a Max tier the tier line
+  says `so all sessions use Opus.`; without a tier it says `Plan tier: unknown`.
+- **Session start:** what the session does, its model, its effort and time limit. A triage then
   shows the full text of its entries (at most 10, the earliest phase first), and a design
   the full text of its entry. A build shows only how many items are open.
 - **During a session:** first its session id, for example `Session 4 id: ba74678d-...`.
@@ -338,7 +361,7 @@ Example:
   part prints the line again only for a new id. Then short lines that the session
   writes when it finishes a piece of work, and a warning when your plan limit is close.
 - **The review:** when a design session pauses for its review, one line says
-  so, for example `Session 2 starts its review at effort xhigh.` If the session starts
+  so, with its model, for example `Session 2 starts its review on Fable at effort high.` If the session starts
   its Skeptic helper before the pause, one warning says that the review ran at the lower
   effort, for example `Warning: session 2 started its review without the pause, at
   effort high.` The session goes on.
@@ -442,7 +465,7 @@ Stay near the run and answer the builds that wait, while the cache still holds t
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" --ask
 ```
 
-A cheaper run: design reviews at effort `high`, not `xhigh`.
+A cheaper run on a plan without Max: design reviews at effort `high`, not `xhigh`.
 
 ```
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" --r-effort high

@@ -25,8 +25,21 @@
   another model, change no code: stop and report.
   **Done when:** every condition of "The live check" holds and the manual matches
   `--help`.
+  Waits for the `[phase 10] [design]` entry about the live check's toy entry. Steps 1,
+  2 and 4 are done (run 1 in the epic); step 3 failed on conditions 2 and 4.
 
 ## Discovered
+
+- [phase 10] [design] The live check of Fable designs cannot reach a review on its toy
+  entry. Run 1, 2026-12-19: the design parked D2 as a decision that changes nothing
+  (`main.py` is one line, so the finding did not match the code), and step 4 of
+  `auto-design.md` gives such a decision no review, although `judge.py` answered
+  `review 0.09`. So conditions 2 (review part at `high`) and 4 (the helper's model)
+  could not hold. Blocking question: what must the live check run on so that its design
+  surely gets a review? Already chosen: one run on the toy of auto-loop's Part 5, with
+  `--review 0.01` (D152, D154, D156). The second run costs about 115,000 units without a
+  review; with a review more. Facts: `docs/epics/fable-designs.md`, "The live check",
+  run 1.
 
 - [phase 7] `phase_number` in `auto_loop.py` reads `[phase 4b]` and `[phase 4c]` as 4, so
   the order in the file decides between them. nono-grid, run of 2026-10-26: the

@@ -54,12 +54,14 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" [sessions] [--until wee
 - `--until 5h`: near the 5-hour limit the run stops.
 - `--week-line N`: a whole number from 1 to 100, default 100 (D130). In both modes the run stops
   before a session that would likely bring the weekly use to N% or more.
-- `--b-effort`, `--g-effort`: one of `low`, `medium`, `high`, `xhigh`, `max`. Both
+- `--b-effort`, `--g-effort`: one of `low`, `medium`, `high`, `xhigh`, `max`. Defaults:
+  `--b-effort` triage `medium`, designs `high`, on a Max plan `medium`; `--g-effort`
+  `medium` ([fable-designs](fable-designs.md), D153). Both
   `--b-effort high` and `--b-effort=high` work. Measured 2026-10-26: `claude -p` with
   `--effort low` and `--output-format stream-json --verbose` ran a session with a tool
   call.
 - `--r-effort`: the effort of the design review in design and phase sessions, default
-  `xhigh`, with the same values and checks; see [review-effort](review-effort.md) (D131).
+  `xhigh`, on a Max plan `high`, with the same values and checks; see [review-effort](review-effort.md) (D131).
 - `--pass`, `--review`: as in [auto-loop](auto-loop.md).
 - A bad value is a failed start check: one line, exit code 2, no session.
 
