@@ -1700,3 +1700,56 @@ hand in place of the loop (about 70,000–100,000 units against 150,000–400,00
 estimate, but the loop's pause and resume on Fable stay untested live, and condition 5
 gets no real design numbers); a switch that forces a review on any decision (product
 code for a test).
+
+## 2026-12-19 — A key that stops the run after the current session
+
+Epic: [soft-stop](soft-stop.md)
+
+**Understanding.**
+
+- A key for `auto_loop.py`: the current session finishes, and the run starts no new one.
+- Ctrl+C, the only way by hand today, kills the session and loses its work.
+- It is for the owner, who watches a run in a console window.
+- Ctrl+C keeps its meaning, and the key never changes how a session ends.
+- No model tokens: the script reads the key itself.
+- It works when the owner sees one short line at once and the run ends cleanly after the
+  session, with exit code 0.
+- Not wanted: a way to take the request back, a new option, a stop file, other keys.
+
+**Assumptions,** confirmed with the design: the key is on only on Windows with a console;
+the `--ask` question takes no key check; waits wake every second, not every minute; a
+short new epic, no `PLAN.md` line; phase 7; the owner's check in a real run is a
+`[phase 999]` item, so no session spends tokens on it.
+
+### D158 — Ctrl+X stops the run after the current session
+
+**Short:** Ctrl+X asks the run to stop after the session that runs; the run prints one
+line at once, lets the session end by its usual rules, and stops with exit code 0 and
+the reason `you pressed Ctrl+X`. Ctrl+C stays the stop at once. The owner chose this
+after the options. Rejected: Ctrl+C once for this stop and twice for the stop at once
+(Windows sends Ctrl+C to the session too, the shield against that is untested with
+`claude`, and one Ctrl+C would no longer stop at once); the plain `q` key (a stray key
+press ends the run early); Ctrl+S, Ctrl+Q, Ctrl+D, Ctrl+Z (terminals give them a meaning
+of their own); Ctrl+Break (it reaches the session too, and many keyboards have no such
+key); a stop file (not a key, and the owner asked for one).
+
+### D159 — After Ctrl+X, a cut session still waits for its reset
+
+**Short:** When the 5-hour limit cuts the session after Ctrl+X, the run waits for the
+reset and resumes the session as today, then stops; Ctrl+X pressed in that wait does the
+same. The owner chose this after the options. Rejected: stop at the cut without the wait
+(the run ends soon, but the session stays unfinished and counts as failed with exit code
+1, a new way for a session to end).
+
+### D160 — The key's limits: Windows with a console, one request, no key check in a question
+
+**Short:** The key is on only on Windows with a console as standard input, and the start
+line about it prints only then. A request cannot be taken back, and a second press does
+nothing. With no session running, the run stops at once. While `--ask` reads an answer,
+the run checks no key. Waits sleep in steps of one second so that the key line comes at
+once. A failed session, no progress and the session cap keep their own reason and exit
+code. The owner's check in a real console is a `[phase 999]` item. Rejected: the key on
+Linux and macOS (another terminal mode for the whole run, and the owner does not use
+them); a second press that takes the request back (a held key repeats itself, so the
+result would be a matter of luck); a key check during the question (it would take keys
+from the answer); an option to turn the key off (no need known).
