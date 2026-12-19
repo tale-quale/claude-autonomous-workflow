@@ -2,13 +2,16 @@
 
 ## Now
 
-- [ ] [phase 10] The live check of Fable designs, and the manual — D152, D154, D156 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "The live check".
-  After the item above. It needs the Max plan and the user variable
-  `OPENROUTER_API_KEY`. Expected cost: the probe and 1 headless design session with a
-  review, 150,000–500,000 units, at about twice the plan share of Opus tokens; one run.
-  1. Build the toy project of `docs/epics/auto-loop.md`, "Checks", part 5, in the
-     scratch directory.
+- [ ] [phase 10] The live check of Fable designs, and the manual — D152, D154, D156, D157
+  in `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "The live
+  check". It needs the Max plan and the user variable `OPENROUTER_API_KEY`. Expected
+  cost: the probe and 1 headless design session with a review, 150,000–400,000 units,
+  at about twice the plan share of Opus tokens; one run, run 2.
+  Step 4 is done (run 1 in the epic). Run 1 failed conditions 2 and 4 on the old toy;
+  do steps 1–3 and 5 again with the new toy.
+  1. Build the toy of `docs/epics/fable-designs.md`, "The live check", "The toy (D157)",
+     in a new folder of the scratch directory. Check before the run: `## Now` is empty,
+     the entry and `README.md` hold the two new lines, `main.py` is `print("Hello")`.
   2. From its root, run this repo's `skills/brainstorming/auto_loop.py` with
      `1 --review 0.01`. Check the report file and the session logs with `grep`; never
      read a session's output whole. Stop at once if the session reports the account's
@@ -22,24 +25,13 @@
      the defaults in its option list. `--help` and the manual name the same defaults.
   5. A `CHANGELOG.md` entry.
   If the session ends without its `AUTO DESIGN` line, or the Skeptic helper runs on
-  another model, change no code: stop and report.
-  **Done when:** every condition of "The live check" holds and the manual matches
-  `--help`.
-  Waits for the `[phase 10] [design]` entry about the live check's toy entry. Steps 1,
-  2 and 4 are done (run 1 in the epic); step 3 failed on conditions 2 and 4.
+  another model, change no code: stop and report. If the session parks its decision,
+  or `judge.py` answers `wait`, there is no third run: stop and report (D157).
+  Write run 2's record under run 1's in the epic; keep run 1's record.
+  **Done when:** every condition of "The live check" holds in run 2 and the manual
+  matches `--help`.
 
 ## Discovered
-
-- [phase 10] [design] The live check of Fable designs cannot reach a review on its toy
-  entry. Run 1, 2026-12-19: the design parked D2 as a decision that changes nothing
-  (`main.py` is one line, so the finding did not match the code), and step 4 of
-  `auto-design.md` gives such a decision no review, although `judge.py` answered
-  `review 0.09`. So conditions 2 (review part at `high`) and 4 (the helper's model)
-  could not hold. Blocking question: what must the live check run on so that its design
-  surely gets a review? Already chosen: one run on the toy of auto-loop's Part 5, with
-  `--review 0.01` (D152, D154, D156). The second run costs about 115,000 units without a
-  review; with a review more. Facts: `docs/epics/fable-designs.md`, "The live check",
-  run 1.
 
 - [phase 7] `phase_number` in `auto_loop.py` reads `[phase 4b]` and `[phase 4c]` as 4, so
   the order in the file decides between them. nono-grid, run of 2026-10-26: the

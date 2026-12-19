@@ -1,6 +1,6 @@
 # Fable for design sessions on a Max plan
 
-Designed 2026-12-19. Decisions D152–D156 in [decision-log.md](decision-log.md).
+Designed 2026-12-19. Decisions D152–D157 in [decision-log.md](decision-log.md).
 
 This file changes the effort options of [auto-loop-unattended](auto-loop-unattended.md)
 and the review effort of [review-effort](review-effort.md). Where they differ, this file
@@ -196,8 +196,8 @@ and a config file in a scratch folder:
 
 ## The live check
 
-One run on the toy project of [auto-loop](auto-loop.md), "Checks", part 5, on the Max
-plan: `auto_loop.py 1 --review 0.01`. It passes when:
+One run on the toy project below, on the Max plan: `auto_loop.py 1 --review 0.01`. It
+passes when:
 
 1. The run-start lines name the tier and the four models and efforts of "Lines".
 2. The design session's log names a Fable model, an id that starts with `claude-fable-`,
@@ -213,6 +213,25 @@ not prove that Fable at `medium` finishes a long design ("Risks", 1).
 
 If the session ends without its end line, or the helper runs on another model, change
 no code: stop and report it to the owner with the numbers.
+
+**The toy (D157).** A new git folder in the scratch directory, from the first commit of
+run 1's toy (`%TEMP%\fable-live\toy`, commit `c831d0f`), with two lines changed:
+
+- `README.md`: ``Run `python main.py`. It prints `Hello, world`.``
+- the one `## Discovered` entry of `TODO.md`: ``- [phase 1] [owner] The README promises
+  the output `Hello, world`, and `main.py` prints `Hello`. Nothing says which text is
+  right.``
+
+`## Now` stays empty, so the one session is the design. This is the toy of the
+review-effort check ([review-effort](review-effort.md), "The live check"); its folder
+there is no longer a git repo. The entry is a real defect, so its fix changes the README
+or `main.py`, and a decision that changes something gets the review. It changed
+something in the triage test of 2026-10-05 and in the review-effort check of 2026-10-27,
+which reviewed it. If run 2 still parks, or `judge.py` answers `wait`: no third run;
+stop and report to the owner.
+
+Run 1 used the toy of auto-loop's Part 5. Its entry describes a function that `main.py`
+does not have, so every run parked it: 2026-10-07, 2026-10-26 and run 1.
 
 **Run 1, 2026-12-19: conditions 2 and 4 could not hold.** One run, exit code 0. The toy
 of auto-loop's Part 5 had an empty `## Now`, so the one session was the design.

@@ -1712,3 +1712,46 @@ the owner's choice, `--b-effort high` undoes it, and Jev still checks light deci
 a louder sign of an unreadable config file (9; the run says `Plan tier: unknown`, and
 Opus is the cheaper side); a fixed model id in place of the alias (10, in part; the
 probe and `find-skill` use aliases too).
+
+## 2026-12-19 — The toy entry of the Fable live check
+
+Epic: [fable-designs](fable-designs.md), "The live check". From the `[phase 10] [design]`
+entry: run 1 of the live check got no review, so its conditions 2 and 4 could not hold.
+
+Understanding summary:
+
+- The second run of the live check needs a toy entry whose design surely gets a review.
+- Run 1's entry, from auto-loop's Part 5, describes a function that the one-line
+  `main.py` does not have. Every run parked it, and a parked decision gets no review
+  (D73).
+- Unchanged: one run, `auto_loop.py 1 --review 0.01`, on the Max plan; the five
+  conditions; the stop rules (assumption 7 of "Fable for design sessions on a Max
+  plan", D152, D154, D156).
+- Done when all five conditions hold in one run.
+- Not in scope: changes to the loop, `auto-design.md` or `judge.py`.
+
+Assumptions, confirmed by the owner:
+
+1. The toy is a new folder from the first commit of run 1's toy, with two lines changed.
+   The review-effort toy folder is no longer a git repo.
+2. Run 2 costs about 150,000–400,000 units, an estimate: about 3–7% of one 5-hour
+   window. Run 1 used 2% for 114,495 units.
+3. If run 2 parks too, or `judge.py` answers `wait`: no third run; `/goal` stops and
+   reports.
+4. Run 1's record stays in the epic; run 2 gets its own record under it.
+
+### D157 — The Fable live check runs on the output-mismatch entry
+
+**Short:** Run 2 of the Fable live check uses the toy of the review-effort check: run 1's
+toy with the README saying `Hello, world` and the entry "The README promises the output
+`Hello, world`, and `main.py` prints `Hello`". A fix of this defect changes the README or
+`main.py`, so the decision gets a review. Rejected: the toy of auto-loop's Part 5 again
+(its entry does not match the code, and every run parked it); two `claude -p` calls by
+hand in place of the loop (about 70,000–100,000 units against 150,000–400,000, an
+estimate, but the loop's pause and resume on Fable stay untested live, and condition 5
+gets no real design numbers); a switch that forces a review on any decision (product
+code for a test).
+
+The entry changed something in the triage test of 2026-10-05 (the README names `Hello`)
+and in the review-effort check of 2026-10-27 (`main.py` prints `Hello, world`, reviewed
+by one helper).
