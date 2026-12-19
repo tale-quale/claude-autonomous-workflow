@@ -2,10 +2,11 @@
 
 ## Now
 
-- [ ] [phase 10] Models and the plan tier in `auto_loop.py` — D152, D153, D154, D155 in
+- [ ] [phase 10] Models and the plan tier in `auto_loop.py` — D152–D156 in
   `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "What the owner
   chose", "The plan", "Models and efforts", "Lines", "Testing".
-  1. `skills/brainstorming/auto_loop.py`: read the tier before the probe; the default
+  1. `skills/brainstorming/auto_loop.py`: read the tier before the probe, and count it as unknown when the probe finds no
+     plan numbers; the default
      model and effort of each step from the table of "What the owner chose";
      `--b-effort` and `--r-effort` with no argparse default, so a given value wins on
      any plan; their help texts; `--model` in every part of every session through
@@ -18,7 +19,7 @@
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and `--help`
   shows both new help texts.
 
-- [ ] [phase 10] The live check of Fable designs, and the manual — D152, D154 in
+- [ ] [phase 10] The live check of Fable designs, and the manual — D152, D154, D156 in
   `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "The live check".
   After the item above. It needs the Max plan and the user variable
   `OPENROUTER_API_KEY`. Expected cost: the probe and 1 headless design session with a
@@ -30,13 +31,15 @@
      read a session's output whole. Stop at once if the session reports the account's
      limit, and count it as failed.
   3. It passes when every condition of "The live check" holds. Write the numbers of its
-     condition 4 into the epic, under "The live check".
-  4. `docs/auto-loop-manual.md`: the defaults of `--b-effort` and `--r-effort`; a short
+     condition 5 into the epic, under "The live check".
+  4. `docs/auto-loop-manual.md`: the defaults of `--b-effort` and `--r-effort`, and
+     what `--b-effort high` does on a Max plan; a short
      part on how the plan picks the models; the run-start lines, the session start line
      and the review line in OUTPUT and its notes. `docs/epics/auto-loop-unattended.md`:
      the defaults in its option list. `--help` and the manual name the same defaults.
   5. A `CHANGELOG.md` entry.
-  If the session ends without its `AUTO DESIGN` line, change no code: stop and report.
+  If the session ends without its `AUTO DESIGN` line, or the Skeptic helper runs on
+  another model, change no code: stop and report.
   **Done when:** every condition of "The live check" holds and the manual matches
   `--help`.
 

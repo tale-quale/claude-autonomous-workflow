@@ -1693,3 +1693,22 @@ the run uses Opus as on Pro. Rejected: `claude auth status` (it reported `pro` o
 owner's Max 5x login, 2026-12-18); a short Fable call at the start (plan use on every
 run, and it does not tell the plan size); an option the owner sets (the owner asked for
 the plan to decide).
+
+### D156 — The review of the Fable design: REVISE, twelve objections
+
+**Short:** A Skeptic review (24,694 tokens) brought 10 objections, and the designer
+added 2 (11, 12); the owner agreed with every proposed verdict. Accepted: the live check
+proves only the mechanics, and one early end stops a whole run (1, in part); the cost
+estimate becomes 1.4–1.8× per design and 15–25% per run (2); a stale tier after a
+downgrade is a named risk (3, in part); the epic and the manual say what `--b-effort
+high` does on Max (7); the Skeptic helper on Fable is a pass condition of the live check
+(8); the check accepts any `claude-fable-` id (10, in part); with no plan numbers from
+the probe the plan is unknown, so a login with an API key never gets Fable (11); the
+first Fable design of a run may pass the week line by a little, a named risk (12).
+Rejected: a session that changes its model between script starts (4; sessions resume
+only inside one run, which reads the tier once); Fable designs that fail one after
+another (5; the first failed session stops the run); a check of triage at `medium` (6;
+the owner's choice, `--b-effort high` undoes it, and Jev still checks light decisions);
+a louder sign of an unreadable config file (9; the run says `Plan tier: unknown`, and
+Opus is the cheaper side); a fixed model id in place of the alias (10, in part; the
+probe and `find-skill` use aliases too).

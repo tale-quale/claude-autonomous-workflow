@@ -1,6 +1,6 @@
 # Fable for design sessions on a Max plan
 
-Designed 2026-12-19. Decisions D152–D155 in [decision-log.md](decision-log.md).
+Designed 2026-12-19. Decisions D152–D156 in [decision-log.md](decision-log.md).
 
 This file changes the effort options of [auto-loop-unattended](auto-loop-unattended.md)
 and the review effort of [review-effort](review-effort.md). Where they differ, this file
@@ -40,6 +40,11 @@ call, no tokens. On the owner's login on 2026-12-19 it reads `default_claude_max
 - Any other text is not.
 - A missing file, broken JSON, a missing key, or a value that is not text: the plan is
   unknown. The run goes on as on Pro.
+- When the start probe finds no plan numbers, the plan is unknown too, whatever the
+  file says. A login with an API key has no plan numbers and bills real dollars, and
+  the file can still hold the tier of an earlier login (D156).
+- The run reads the tier once, at its start, and keeps it to its end. Sessions resume
+  only inside one run, so no session can change its model.
 
 Not usable: `claude auth status`. On the same login, the same day, it reported
 `subscriptionType: pro` and `planTier: pro`, while the plan was Max 5x and Fable answered.
@@ -55,6 +60,9 @@ Not usable: `claude auth status`. On the same login, the same day, it reported
 - `--b-effort LEVEL`, when given, sets triage and designs, as before. When not given,
   each takes its default from the table.
 - `--r-effort LEVEL`, when given, sets the review, as before. Default from the table.
+- `--b-effort high` on a Max plan has two more effects, both by the rules above: triage
+  runs at `high` too, and the design effort equals the review effort, so the review
+  starts at once, with no pause.
 - `--g-effort` is unchanged.
 - The pause before a review works as before: it happens when the review effort differs
   from the design effort. With the Max defaults, `medium` and `high`, it does.
@@ -131,8 +139,11 @@ dollars at API prices as a stand-in for plan use:
   $0.20, output $40. Opus 5.5 is half of that, with the same cache read price. Sonnet 5.5
   is half of Opus.
 - The same design work on Fable: about 1.8× Opus, because cache reads are a small share.
-- Estimate, not measured: at `medium` a Fable design uses 1.3–1.6× an Opus design at
-  `high`, and a whole run 10–20% more plan. Triage at `medium` saves a little of it back.
+- Estimate, not measured: at `medium` a Fable design uses 1.4–1.8× an Opus design at
+  `high`, and a whole run 15–25% more plan. From the shares above: cache writes double
+  (0.86), cache reads stay (0.19), and output doubles times r (0.76 × r), where r is
+  Fable's output at `medium` over Opus's at `high`. With r from 0.5 to 1.0 that is 1.4
+  to 1.8. Nothing here measures r. Triage at `medium` saves a little of it back.
 
 ## Ruled out
 
@@ -149,10 +160,22 @@ dollars at API prices as a stand-in for plan use:
 ## Risks
 
 1. Fable at `medium` can end a long turn early. A loop design session is one long turn;
-   ended without its `AUTO DESIGN` line, it fails. The live check tests it.
+   ended without its `AUTO DESIGN` line, it fails, and one failed session stops the
+   whole run. The live check cannot rule this out: its design is short, and early ends
+   come on long tasks. Only real runs show it. The owner's lever is `--b-effort high`.
 2. The tier is an undocumented field. A new Claude Code version may rename it; then the
    run says `Plan tier: unknown` and uses Opus, as on Pro.
-3. The cost numbers above for Fable are estimates until the live check.
+3. The tier in the file can be old. After a downgrade from Max it may still hold `max`;
+   the first design then fails on Fable, and the run stops. No check without a model
+   call.
+4. The cost numbers above for Fable are estimates. The live check measures one small
+   design, not a real one.
+5. The first Fable design of a run can pass the week line by a little: the loop takes a
+   session's likely plan use from earlier sessions of the run, and no Fable design has
+   run yet.
+6. Triage at `medium` is not measured: all 28 measured triage sessions ran at `high`.
+   Jev still checks each light decision, and `--b-effort high` brings the old level
+   back.
 
 ## Testing
 
@@ -161,6 +184,8 @@ and a config file in a scratch folder:
 
 - The tier: Max 5x and Max 20x texts are Max; `default_claude_pro` is not; a missing
   file, broken JSON, a missing key and a number are unknown.
+- A Max tier in the file and a probe with no plan numbers: the plan is unknown, and
+  every session uses Opus.
 - The defaults of all four steps on Max and on Pro; `--b-effort` and `--r-effort` win
   over them on both.
 - Every command has `--model`: a build, a triage, both parts of a design, a part
@@ -175,11 +200,24 @@ One run on the toy project of [auto-loop](auto-loop.md), "Checks", part 5, on th
 plan: `auto_loop.py 1 --review 0.01`. It passes when:
 
 1. The run-start lines name the tier and the four models and efforts of "Lines".
-2. The design session's log names `claude-fable-5-2` in every reply. Its first part runs
-   at `medium` and its review part at `high`: the `effort` of `output_config` in the log.
+2. The design session's log names a Fable model, an id that starts with `claude-fable-`,
+   in every reply. Its first part runs at `medium` and its review part at `high`: the
+   `effort` of `output_config` in the log.
 3. The session ends with its normal `AUTO DESIGN` line.
-4. The epic gets the session's tokens by type, its units, its plan use and the time of
-   each part, and the model that the Skeptic helper's own log names.
+4. The Skeptic helper's own log names a Fable model in every reply.
+5. The epic gets the session's tokens by type, its units, its plan use and the time of
+   each part, and the helper's tokens from its own log.
 
-If the session ends without its end line, change no code: stop and report it to the
-owner with the numbers.
+The check proves the mechanics: the tier, the models, the efforts and the pause. It does
+not prove that Fable at `medium` finishes a long design ("Risks", 1).
+
+If the session ends without its end line, or the helper runs on another model, change
+no code: stop and report it to the owner with the numbers.
+
+## The review of this design
+
+Reviewed 2026-12-19: REVISE (D156). The Skeptic helper used 24,694 tokens and brought 10
+objections; the designer added 2. The owner agreed with every proposed verdict. Changed
+by the review: the probe rule of "The plan"; the `--b-effort high` note; the cost
+estimate; risks 1 and 3–6; conditions 2, 4 and 5 of the live check. The objections and
+their outcome are under D156 in the decision log.
