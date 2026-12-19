@@ -18,7 +18,8 @@ outside the project.
 Exit codes: 0 the run ended by its rules; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
 Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/loop-order.md, docs/epics/limit-resume.md,
-docs/epics/review-effort.md, docs/epics/short-report.md and docs/epics/waits-list.md in the workflow repo.
+docs/epics/review-effort.md, docs/epics/short-report.md, docs/epics/waits-list.md and docs/epics/fable-designs.md in
+the workflow repo.
 """
 
 import argparse
@@ -42,9 +43,18 @@ import judge
 
 MINUTES = {"build": None, "triage": 30, "design": 90}  # a build has no time limit
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
-B_EFFORT = "high"  # the default effort of triage and design sessions: both run /brainstorming
 G_EFFORT = "medium"  # the default effort of builds: they run /goal
-R_EFFORT = "xhigh"  # the default effort of the review in design sessions
+# By plan, Max or not: the model of each step, and the default effort of the steps that run /brainstorming (D152, D153).
+# A design's review runs in the design's own session, so on its model.
+MODELS = {
+    False: {"build": "opus", "triage": "opus", "design": "opus"},
+    True: {"build": "opus", "triage": "opus", "design": "fable"},
+}
+DEFAULTS = {
+    False: {"triage": "medium", "design": "high", "review": "xhigh"},
+    True: {"triage": "medium", "design": "medium", "review": "high"},
+}
+CONFIG = Path.home() / ".claude.json"  # Claude Code's own config file: it holds the plan tier (D155)
 UNTIL = ("week", "5h")  # what the run does near the 5-hour limit: wait for its reset, or stop
 WEEK_LINE = 100  # the default week line, in percent
 FIVE_HOUR = "five_hour"  # the 5-hour window; every other window counts like the weekly one
@@ -514,7 +524,22 @@ def mcp_rules() -> tuple[list[str], list[str]]:
     return [f"mcp__{name}" for name in usable], warnings
 
 
-def session_command(claude: str, prompt: str, effort: str, warn: Callable[[str], None]) -> list[str]:
+def read_tier(path: Path) -> str | None:
+    """The plan tier in Claude Code's config file; None when the file, its JSON or the key is missing, or no text."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return None
+    account = data.get("oauthAccount") if isinstance(data, dict) else None
+    tier = account.get("organizationRateLimitTier") if isinstance(account, dict) else None
+    return tier if isinstance(tier, str) and tier.strip() else None
+
+
+def is_max(tier: str | None) -> bool:
+    return tier is not None and "max" in tier.lower()
+
+
+def session_command(claude: str, prompt: str, model: str, effort: str, warn: Callable[[str], None]) -> list[str]:
     """One headless session: it may edit files, use the shell, call the project's MCP servers and read two folders
     outside the project.
 
@@ -535,6 +560,8 @@ def session_command(claude: str, prompt: str, effort: str, warn: Callable[[str],
         FOLDER.as_posix(),
         "--add-dir",
         f"{Path.home().as_posix()}/{REVIEW_SKILL}",
+        "--model",
+        model,
         "--effort",
         effort,
         "--output-format",
@@ -679,7 +706,7 @@ class Run:
         limit: int | None,
         until: str,
         week_line: int,
-        efforts: dict[str, str],
+        efforts: dict[str, str | None],
         pass_line: str | None,
         review_line: str,
         claude: str,
@@ -690,7 +717,10 @@ class Run:
         self.limit = limit  # the cap on the sessions of the run; None without one
         self.until = until
         self.week_line = week_line
-        self.efforts = efforts  # by step: a build's effort, or that of the brainstorming sessions; and the review's
+        self.given = efforts  # the efforts that the owner gave: the build's, and None or that of brainstorming and review
+        self.tier: str | None = None  # the plan tier of the whole run; None when unknown
+        self.models: dict[str, str] = {}  # by step; the review runs on the model of its design
+        self.efforts: dict[str, str] = {}  # by step, and the review's
         self.pass_line = pass_line
         self.review_line = review_line
         self.claude = claude
@@ -921,6 +951,24 @@ class Run:
             pass  # no numbers, or the few that came before it ended
         self.uses = {}
 
+    def choose(self, tier: str | None) -> None:
+        """The tier, the model and the effort of each step, kept to the run's end. With no plan numbers from the probe,
+        the plan is unknown whatever the config file says (D156)."""
+        self.tier = tier if self.windows else None
+        big = is_max(self.tier)
+        self.models = dict(MODELS[big])
+        defaults, brainstorming = DEFAULTS[big], self.given["brainstorming"]
+        self.efforts = {
+            "build": self.given["build"] or G_EFFORT,
+            "triage": brainstorming or defaults["triage"],
+            "design": brainstorming or defaults["design"],
+            "review": self.given["review"] or defaults["review"],
+        }
+
+    def model(self, step: str) -> str:
+        """The model's name as the lines show it."""
+        return self.models[step].capitalize()
+
     def prompt(self, step: str, entry: str, entries: list[str]) -> str:
         if step == "build":
             return self.goal
@@ -944,7 +992,7 @@ class Run:
             "triage": f"triage of {plural(len(new), 'new queue entry', 'new queue entries')}",
             "design": "design of one queue entry",
         }[step]
-        self.say(f"Session {number} started: {words}. Effort {self.efforts[step]}, {limit}.")
+        self.say(f"Session {number} started: {words}. {self.model(step)}, effort {self.efforts[step]}, {limit}.")
         if step == "triage":
             for count, text in enumerate(new, 1):
                 self.say(f"Entry {count}: {text}")
@@ -1025,7 +1073,7 @@ class Run:
         named = reviews and self.efforts["review"] != effort  # their prompt names the review effort
         self.early = f"Warning: session {number} started its review without the pause, at effort {effort}." if named else ""
         while True:
-            command = session_command(self.claude, prompt, effort, self.warn_mcp) + (["--resume", resume] if resume else [])
+            command = session_command(self.claude, prompt, self.models[step], effort, self.warn_mcp) + (["--resume", resume] if resume else [])
             self.result, self.other, self.warned, self.cut, self.started_id = None, [], set(), False, None
             minutes = MINUTES[step] and MINUTES[step] - spent / 60  # the time limit counts no wait
             began = clock()
@@ -1063,7 +1111,7 @@ class Run:
                     return "failed"
                 self.units += units(result)
                 paused, effort, prompt, self.early = True, self.efforts["review"], REVIEW_PROMPT, ""
-                self.say(f"Session {number} starts its review at effort {effort}.")
+                self.say(f"Session {number} starts its review on {self.model(step)} at effort {effort}.")
                 continue
             cut = failed and self.cut and self.until == "week"
             cuts += 1 if cut else 0
@@ -1296,7 +1344,8 @@ class Run:
         return f"Jev on OpenRouter: {money} for {checks}."
 
     def start_lines(self) -> None:
-        """The project, the mode and the week line, the cap if any, the three efforts, then the plan use from the probe."""
+        """The project, the mode and the week line, the cap if any, the plan tier, the four models and efforts, then the
+        plan use from the probe."""
         line = f"{self.week_line}%"
         if self.until == "week":
             mode = f"It runs until the weekly limit reaches {line}, and it waits for each reset of the 5-hour limit."
@@ -1304,9 +1353,16 @@ class Run:
             mode = f"It stops at the 5-hour limit, or when the weekly limit reaches {line}."
         cap = f" It starts at most {plural(self.limit, 'session')}." if self.limit else ""
         self.say(f"Run started in {Path.cwd().name}. {mode}{cap}")
+        so = "designs use Fable" if is_max(self.tier) else "all sessions use Opus"
+        self.say(f"Plan tier: {self.tier or 'unknown'}, so {so}.")
+        model = {**self.models, "review": self.models["design"]}
         self.say(
-            f"Builds use effort {self.efforts['build']}. Brainstorming sessions use effort {self.efforts['design']}."
-            f" Reviews use effort {self.efforts['review']}."
+            " ".join(
+                f"{label} {model[step].capitalize()} at effort {self.efforts[step]}."
+                for label, step in (
+                    ("Builds use", "build"), ("Triage uses", "triage"), ("Designs use", "design"), ("Reviews use", "review")
+                )
+            )
         )
         use = self.plan_use()
         self.say(f"Plan used now: {use}." if use else "Plan used now: unknown. The start probe found no plan numbers.")
@@ -1390,9 +1446,9 @@ def start(args: argparse.Namespace) -> Run:
         raise judge.BadInput(f"bad --week-line: {line} (use a whole number from 1 to 100)")
     if args.ask and not sys.stdin.isatty():
         raise judge.BadInput(NO_CONSOLE)
-    brainstorming, build = effort(args.b_effort, "--b-effort"), effort(args.g_effort, "--g-effort")
-    review = effort(args.r_effort, "--r-effort")
-    efforts = {"build": build, "triage": brainstorming, "design": brainstorming, "review": review}
+    efforts: dict[str, str | None] = {"build": effort(args.g_effort, "--g-effort")}
+    for name, text, option in (("brainstorming", args.b_effort, "--b-effort"), ("review", args.r_effort, "--r-effort")):
+        efforts[name] = None if text is None else effort(text, option)  # None: the plan's default
     pass_line = given(args.pass_line, "pass")
     review_line = given(args.review_line, "review") or f"{judge.DEFAULT_REVIEW:.2f}"
     claude = shutil.which("claude")
@@ -1441,18 +1497,17 @@ def main(argv: list[str] | None = None) -> int:
     levels = ", ".join(EFFORTS)
     parser.add_argument(
         "--b-effort",
-        default=B_EFFORT,
         metavar="LEVEL",
-        help=f"the effort of triage and design sessions: {levels} (default: {B_EFFORT})",
+        help=f"the effort of triage and design sessions: {levels} (default: triage medium; designs high, on a Max plan"
+        " medium)",
     )
     parser.add_argument(
         "--g-effort", default=G_EFFORT, metavar="LEVEL", help=f"the effort of builds: {levels} (default: {G_EFFORT})"
     )
     parser.add_argument(
         "--r-effort",
-        default=R_EFFORT,
         metavar="LEVEL",
-        help=f"the effort of the review in design sessions: {levels} (default: {R_EFFORT})",
+        help=f"the effort of the review in design sessions: {levels} (default: xhigh, on a Max plan high)",
     )
     parser.add_argument(
         "--pass",
@@ -1477,11 +1532,13 @@ def main(argv: list[str] | None = None) -> int:
     except judge.BadInput as problem:
         print(problem, file=sys.stderr)
         return 2
+    tier = read_tier(CONFIG)  # before the probe: no model call
     try:
         run.probe()
     except KeyboardInterrupt:
         print("stopped by Ctrl+C before the first session", file=sys.stderr)
         return 1
+    run.choose(tier)
     if not run.windows and run.limit is None:
         print(NO_PLAN, file=sys.stderr)
         return 2

@@ -2,23 +2,6 @@
 
 ## Now
 
-- [ ] [phase 10] Models and the plan tier in `auto_loop.py` — D152–D156 in
-  `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "What the owner
-  chose", "The plan", "Models and efforts", "Lines", "Testing".
-  1. `skills/brainstorming/auto_loop.py`: read the tier before the probe, and count it as unknown when the probe finds no
-     plan numbers; the default
-     model and effort of each step from the table of "What the owner chose";
-     `--b-effort` and `--r-effort` with no argparse default, so a given value wins on
-     any plan; their help texts; `--model` in every part of every session through
-     `session_command`; the run-start lines, the session start line and the review line
-     of "Lines"; the epic in the module's list of designs.
-  2. The unit tests of "Testing"; change the old tests that the new rules break (the
-     run-start line, the session start line, the review line, the triage effort).
-  Run no headless test: the tests use the stand-in for `claude` and a config file in a
-  scratch folder, never the real `~/.claude.json`.
-  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and `--help`
-  shows both new help texts.
-
 - [ ] [phase 10] The live check of Fable designs, and the manual — D152, D154, D156 in
   `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "The live check".
   After the item above. It needs the Max plan and the user variable

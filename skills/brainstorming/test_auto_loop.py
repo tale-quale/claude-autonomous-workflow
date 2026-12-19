@@ -1,5 +1,5 @@
 """Tests for auto_loop.py: the design's "Checks", part 3, and "Testing" of auto-loop-unattended.md,
-limit-resume.md, review-effort.md, short-report.md and waits-list.md. No network.
+limit-resume.md, review-effort.md, short-report.md, waits-list.md and fable-designs.md. No network.
 
 The sessions are a stand-in for `claude`; only the tests of start_session start a process, a small Python one.
 
@@ -32,8 +32,12 @@ DESIGN = f'/brainstorming auto design: read "{FOLDER}/auto-design.md" in your fi
 TIME = re.compile(r"\d\d:\d\d \|  ")
 MORE = "      |  "
 ID_LINE = re.compile(r"Session \d+ id: ")
+TIER_LINE = re.compile(r"Plan tier: ")
+PRO = "default_claude_pro"
+MAX = "default_claude_max_5x"
+NO_FILE = object()  # a run_loop with no config file
 START = "Run started in toy. It runs until the weekly limit reaches 100%, and it waits for each reset of the 5-hour limit."
-EFFORTS = "Builds use effort medium. Brainstorming sessions use effort high. Reviews use effort xhigh."
+EFFORTS = "Builds use Opus at effort medium. Triage uses Opus at effort medium. Designs use Opus at effort high. Reviews use Opus at effort xhigh."
 PLAN_NOW = "Plan used now: 5-hour 10%, week 30%."
 PLAN = " Plan used: 5-hour 10%, week 30%."  # the end of every end line, with the numbers of the probe
 TOTAL = "Tokens: 71,000 units, a weighted count of tokens." + PLAN
@@ -337,8 +341,17 @@ class LoopTest(unittest.TestCase):
         return session
 
     def run_loop(self, *args, sessions=(), key=KEY, claude=CLAUDE, environ=None, probe=probe(limits()), sleep=None,
-        answers=(), console=True):  # fmt: skip
-        """Run main() in the test project. A session that the test did not give is an error."""
+        answers=(), console=True, tier=PRO):  # fmt: skip
+        """Run main() in the test project. A session that the test did not give is an error.
+
+        The config file is a scratch one: with `tier` as its plan tier, a `bytes` text as its whole text, or none.
+        """
+        config = self.root.parent / ".claude.json"
+        config.unlink(missing_ok=True)
+        if isinstance(tier, bytes):
+            config.write_bytes(tier)
+        elif tier is not NO_FILE:
+            config.write_text(json.dumps({"oauthAccount": {"organizationRateLimitTier": tier}}), encoding="utf-8")
         self.claude = FakeClaude(probe, *sessions)
         self.clock = FakeClock()
         self.awake = []  # each call of keep_awake
@@ -360,6 +373,7 @@ class LoopTest(unittest.TestCase):
             mock.patch.object(auto_loop.shutil, "which", lambda name: claude),
             mock.patch.object(auto_loop, "SKILL_FILE", self.skill),
             mock.patch.object(auto_loop, "REPORTS", self.reports),
+            mock.patch.object(auto_loop, "CONFIG", config),
             mock.patch.object(auto_loop, "clock", self.clock),
             mock.patch.object(auto_loop, "sleep", sleep or self.clock.sleep),
             mock.patch.object(auto_loop, "keep_awake", self.awake.append),
@@ -377,7 +391,9 @@ class LoopTest(unittest.TestCase):
         out = self.out.getvalue()
         self.assertNotIn(KEY, out + err.getvalue())
         self.ids = [line for line in sentences(out) if ID_LINE.match(line)]  # test 23 checks them
-        self.said = [line for line in sentences(out) if not ID_LINE.match(line)]
+        self.lines = sentences(out)  # every line, the tier line and the id lines too
+        self.tiers = [line for line in self.lines if TIER_LINE.match(line)]  # the tests of fable-designs.md check it
+        self.said = [line for line in self.lines if not ID_LINE.match(line) and not TIER_LINE.match(line)]
         return code, out, err.getvalue()
 
     def five_sessions(self):
@@ -590,7 +606,7 @@ class LoopTest(unittest.TestCase):
             [
                 "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
                 f"- Removed item: {TITLE}",
-                "Session 2 started: build of 1 open item. Effort medium, no time limit.",
+                "Session 2 started: build of 1 open item. Opus, effort medium, no time limit.",
                 "Session 2 finished after 5 minutes: 1 item closed." + PLAN,
                 f"- Removed item: {TITLE_2}",
                 "Run stopped: it started 2 sessions, the most you allowed.",
@@ -838,7 +854,7 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(
                 self.said[3:7],
                 [
-                    "Session 1 started: triage of 1 new queue entry. Effort high, up to 30 minutes.",
+                    "Session 1 started: triage of 1 new queue entry. Opus, effort medium, up to 30 minutes.",
                     f"Entry 1: {shown(NEW)}",
                     "Session 1 finished after 5 minutes: no entry handled." + PLAN,
                     "Run stopped: no progress.",
@@ -854,7 +870,7 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(
                 self.said[3:7],
                 [
-                    "Session 1 started: triage of 2 new queue entries. Effort high, up to 30 minutes.",
+                    "Session 1 started: triage of 2 new queue entries. Opus, effort medium, up to 30 minutes.",
                     f"Entry 1: {shown(NEW)}",
                     f"Entry 2: {shown(later)}",
                     "Session 1 finished after 5 minutes: 2 entries handled." + PLAN,
@@ -864,7 +880,7 @@ class LoopTest(unittest.TestCase):
             many = [NEW.replace("no tests", f"no test {number}") for number in range(12)]
             self.write([], many)
             self.run_loop("1", sessions=[self.then(entries=[])])
-            self.assertEqual(self.said[3], "Session 1 started: triage of 10 new queue entries. Effort high, up to 30 minutes.")
+            self.assertEqual(self.said[3], "Session 1 started: triage of 10 new queue entries. Opus, effort medium, up to 30 minutes.")
             self.assertEqual(self.said[13], f"Entry 10: {shown(many[9])}")
             self.assertTrue(self.said[14].startswith("Session 1 finished"))
         with self.subTest("one design that leaves its entry unchanged is skipped, and the run goes on"):
@@ -876,11 +892,11 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(
                 ends,
                 [
-                    "Session 1 started: design of one queue entry. Effort high, up to 90 minutes.",
+                    "Session 1 started: design of one queue entry. Opus, effort high, up to 90 minutes.",
                     "Session 1 finished after 5 minutes: the entry is unchanged." + PLAN,
-                    "Session 2 started: design of one queue entry. Effort high, up to 90 minutes.",
+                    "Session 2 started: design of one queue entry. Opus, effort high, up to 90 minutes.",
                     "Session 2 finished after 5 minutes: decided." + PLAN,
-                    "Session 3 started: design of one queue entry. Effort high, up to 90 minutes.",
+                    "Session 3 started: design of one queue entry. Opus, effort high, up to 90 minutes.",
                     "Session 3 finished after 5 minutes: the entry is unchanged." + PLAN,
                     "Run stopped: only entries that wait for you are left.",
                 ],
@@ -946,6 +962,7 @@ class LoopTest(unittest.TestCase):
                 "--allowedTools", "Bash,PowerShell,Read",
                 "--add-dir", FOLDER,
                 "--add-dir", f"{Path.home().as_posix()}/.claude/skills-archive/multi-agent-brainstorming",
+                "--model", "opus",
                 "--effort", effort,
                 "--output-format", "stream-json", "--verbose",
                 "--append-system-prompt", auto_loop.PROGRESS_RULE,
@@ -965,7 +982,7 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(
             [given for given, _, _ in self.claude.calls],
             [
-                command("/brainstorming triage auto", "high"),
+                command("/brainstorming triage auto", "medium"),
                 command(GOAL, "medium"),
                 command(f"{DESIGN} Review line: 0.70. Review effort: xhigh. Entry: {entry}", "high"),
             ],
@@ -998,8 +1015,8 @@ class LoopTest(unittest.TestCase):
             )
             efforts = [given[given.index("--effort") + 1] for given, _, _ in self.claude.calls]
             self.assertEqual(efforts, ["low", "xhigh", "low"])
-            self.assertEqual(self.said[1], "Builds use effort xhigh. Brainstorming sessions use effort low. Reviews use effort xhigh.")
-            self.assertEqual(self.said[3], "Session 1 started: triage of 1 new queue entry. Effort low, up to 30 minutes.")
+            self.assertEqual(self.said[1], "Builds use Opus at effort xhigh. Triage uses Opus at effort low. Designs use Opus at effort low. Reviews use Opus at effort xhigh.")
+            self.assertEqual(self.said[3], "Session 1 started: triage of 1 new queue entry. Opus, effort low, up to 30 minutes.")
         with self.subTest("--help names the options and their defaults"):
             out = io.StringIO()
             with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as stopped:
@@ -1008,8 +1025,10 @@ class LoopTest(unittest.TestCase):
             shown_help = " ".join(out.getvalue().split())
             parts = (
                 "--until week|5h", "--week-line N", "--b-effort LEVEL", "--g-effort LEVEL", "--pass LINE",
-                "--review LINE", "(default: no cap", "(default: week)", "(default: 100)", "(default: high)",
-                "(default: medium)", "(default: 0.65", "(default: 0.70)", "--r-effort LEVEL", "(default: xhigh)",
+                "--review LINE", "(default: no cap", "(default: week)", "(default: 100)",
+                "(default: triage medium; designs high, on a Max plan medium)",
+                "(default: medium)", "(default: 0.65", "(default: 0.70)", "--r-effort LEVEL",
+                "(default: xhigh, on a Max plan high)",
                 "the effort of the review in design sessions: low, medium, high, xhigh, max",
             )  # fmt: skip
             for part in parts:
@@ -1031,23 +1050,23 @@ class LoopTest(unittest.TestCase):
                 f"{START} It starts at most 5 sessions.",
                 EFFORTS,
                 PLAN_NOW,
-                "Session 1 started: build of 1 open item. Effort medium, no time limit.",
+                "Session 1 started: build of 1 open item. Opus, effort medium, no time limit.",
                 "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
                 f"- Closed item: {TITLE}",
-                "Session 2 started: design of one queue entry. Effort high, up to 90 minutes.",
+                "Session 2 started: design of one queue entry. Opus, effort high, up to 90 minutes.",
                 f"Entry: {shown(SWEEP)}",
                 "Session 2 finished after 5 minutes: draft docs/epics/sweep-counts.md: wait lost 0.81." + PLAN,
-                "Session 3 started: design of one queue entry. Effort high, up to 90 minutes.",
+                "Session 3 started: design of one queue entry. Opus, effort high, up to 90 minutes.",
                 f"Entry: {shown(TAGS)}",
                 f"Session 3 finished after 5 minutes: {decided}{PLAN}",
                 f"- New item: {TITLE_70}",
                 "- New decision: D70 - The 18 candidates enter the seed vocabulary",
-                "Session 4 started: build of 1 open item. Effort medium, no time limit.",
+                "Session 4 started: build of 1 open item. Opus, effort medium, no time limit.",
                 "Session 4 finished after 5 minutes: 1 item closed." + PLAN,
                 f"- Closed item: {TITLE_70}",
                 "  Done: the seed vocabulary holds the 18 candidates.",
                 f"- New entry: {shown(NEW)}",
-                "Session 5 started: triage of 1 new queue entry. Effort high, up to 30 minutes.",
+                "Session 5 started: triage of 1 new queue entry. Opus, effort medium, up to 30 minutes.",
                 f"Entry 1: {shown(NEW)}",
                 "Session 5 finished after 5 minutes: 1 entry handled." + PLAN,
                 "Run stopped: it started 5 sessions, the most you allowed.",
@@ -1098,7 +1117,7 @@ class LoopTest(unittest.TestCase):
                 self.said[5:10],
                 [
                     f"- Removed item: {TITLE}",
-                    "Session 2 started: build of 1 open item. Effort medium, no time limit.",
+                    "Session 2 started: build of 1 open item. Opus, effort medium, no time limit.",
                     "Session 2 stopped by Ctrl+C after 2 minutes." + PLAN,
                     "Run stopped: you pressed Ctrl+C.",
                     f"Total: 2 sessions in 7 minutes. {TOTAL}",
@@ -1260,7 +1279,7 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(
             self.said[3:7],
             [
-                "Session 1 started: build of 1 open item. Effort medium, no time limit.",
+                "Session 1 started: build of 1 open item. Opus, effort medium, no time limit.",
                 "Generated 10 new images for World 1",
                 "Wrote the store epic",
                 "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
@@ -1405,7 +1424,7 @@ class LoopTest(unittest.TestCase):
                 [
                     "The 5-hour limit is 100% used. The run waits for its reset at 11:47.",
                     "The 5-hour limit is reset. The run goes on.",
-                    "Session 1 started: build of 1 open item. Effort medium, no time limit.",
+                    "Session 1 started: build of 1 open item. Opus, effort medium, no time limit.",
                 ],
             )
             lines = [line for line in out.splitlines() if "The 5-hour limit is" in line]
@@ -1808,9 +1827,9 @@ class LoopTest(unittest.TestCase):
                 [
                     EFFORTS,
                     PLAN_NOW,
-                    "Session 1 started: design of one queue entry. Effort high, up to 90 minutes.",
+                    "Session 1 started: design of one queue entry. Opus, effort high, up to 90 minutes.",
                     f"Entry: {shown(MAIN)}",
-                    "Session 1 starts its review at effort xhigh.",
+                    "Session 1 starts its review on Opus at effort xhigh.",
                     f"Session 1 finished after 15 minutes: {ended}",
                     "- New decision: D2 - The greeting moves",
                     "Run stopped: it started 1 session, the most you allowed.",
@@ -1818,7 +1837,7 @@ class LoopTest(unittest.TestCase):
             )
             # The units of both parts count.
             self.assertIn(f"Total: 1 session in 15 minutes. Tokens: 142,000 units, a weighted count of tokens.{PLAN}", self.said)
-            self.assertIn("Session 1 starts its review at effort xhigh.", self.report_file.read_text("utf-8"))
+            self.assertIn("Session 1 starts its review on Opus at effort xhigh.", self.report_file.read_text("utf-8"))
             self.assertEqual(warned(), [])
         with self.subTest("the review part resumes the id of the pause's result, else that of its init event"):
             begin([], [MAIN])
@@ -1835,8 +1854,8 @@ class LoopTest(unittest.TestCase):
             named = first_prompt.replace("Review effort: xhigh", "Review effort: high")
             self.assertEqual(parts(), [(named, "medium", None), ("review it", "high", "s1")])
             self.assertEqual([minutes for _, _, minutes in self.claude.calls], [90, 60])
-            self.assertEqual(self.said[1], "Builds use effort medium. Brainstorming sessions use effort medium. Reviews use effort high.")
-            self.assertIn("Session 1 starts its review at effort high.", self.said)
+            self.assertEqual(self.said[1], "Builds use Opus at effort medium. Triage uses Opus at effort medium. Designs use Opus at effort medium. Reviews use Opus at effort high.")
+            self.assertIn("Session 1 starts its review on Opus at effort high.", self.said)
             self.assertIn(f"Session 1 finished after 1 hour: {ended}", self.said)
         with self.subTest("equal efforts: the prompt names no review effort, and a helper start warns of nothing"):
             begin([], [MAIN])
@@ -1844,7 +1863,7 @@ class LoopTest(unittest.TestCase):
             code, _, _ = self.run_loop("1", "--r-effort", "high", sessions=[part])
             self.assertEqual(code, 0)
             self.assertEqual(self.claude.prompts(), [f"{DESIGN} Review line: 0.70. Entry: {entry}"])
-            self.assertEqual(self.said[1], "Builds use effort medium. Brainstorming sessions use effort high. Reviews use effort high.")
+            self.assertEqual(self.said[1], "Builds use Opus at effort medium. Triage uses Opus at effort medium. Designs use Opus at effort high. Reviews use Opus at effort high.")
             self.assertEqual(warned(), [])
         for level in auto_loop.EFFORTS:
             with self.subTest("each level is a review effort", level=level):
@@ -1852,7 +1871,7 @@ class LoopTest(unittest.TestCase):
                 code, _, _ = self.run_loop("1", f"--r-effort={level}", sessions=[paused(), reviewed()])
                 self.assertEqual(code, 0)
                 self.assertEqual(parts()[1][1], level)
-                self.assertTrue(self.said[1].endswith(f" Reviews use effort {level}."), self.said[1])
+                self.assertTrue(self.said[1].endswith(f" Reviews use Opus at effort {level}."), self.said[1])
         with self.subTest("a helper start before the pause warns once, and the session is judged as today"):
             begin([], [MAIN])
             part = self.then(decided, entries=[], commit="D2", events=[tool("Bash"), tool(), tool(parent="toolu_0"), tool()])
@@ -2027,7 +2046,7 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(
                 self.said[3:5],
                 [
-                    "Session 1 started: build of 2 open items. Effort medium, no time limit.",
+                    "Session 1 started: build of 2 open items. Opus, effort medium, no time limit.",
                     "Session 1 finished after 5 minutes: 1 item closed." + PLAN,
                 ],
             )
@@ -2050,7 +2069,7 @@ class LoopTest(unittest.TestCase):
             _, out, _ = self.run_loop("2", sessions=[self.then(items=[ITEM_2], started="a1"), self.then(items=[], started="b2")])
             self.assertEqual(self.ids, ["Session 1 id: a1", "Session 2 id: b2"])
             lines = sentences(out)
-            self.assertEqual(lines[lines.index("Session 1 id: a1") - 1], "Session 1 started: build of 2 open items. Effort medium, no time limit.")
+            self.assertEqual(lines[lines.index("Session 1 id: a1") - 1], "Session 1 started: build of 2 open items. Opus, effort medium, no time limit.")
             self.assertTrue(lines[lines.index("Session 1 id: a1") + 1].startswith("Session 1 finished after "), lines)
             with open(next(self.reports.glob("*.txt")), encoding="utf-8") as report:
                 self.assertIn("|  Session 2 id: b2\n", report.read())
@@ -2078,7 +2097,7 @@ class LoopTest(unittest.TestCase):
             self.run_loop("2", sessions=[self.then(said, items=[ITEM], moved=[ITEM_2]), self.then()])
             self.assertEqual(
                 after("Session 1 finished after ")[:3],
-                [closed, done, "Session 2 started: build of 1 open item. Effort medium, no time limit."],
+                [closed, done, "Session 2 started: build of 1 open item. Opus, effort medium, no time limit."],
             )
             self.assertEqual(after("What the run did:")[1:3], [closed, done])  # the run-end list stays
         with self.subTest("2. a session that changed nothing prints no line after its end line"):
@@ -2623,6 +2642,170 @@ class LoopTest(unittest.TestCase):
         summary = self.said[self.said.index("What the run did:") :]
         self.assertEqual(sum(line.startswith("Session 1 finished") for line in summary), 1)
 
+
+    # fable-designs.md, "Testing": the plan tier, and the model and the effort of every step.
+
+    def model_efforts(self):
+        """The model and the effort of each part of each session."""
+        return [
+            (command[command.index("--model") + 1], command[command.index("--effort") + 1]) for command, _, _ in self.claude.calls
+        ]
+
+    def three_steps(self):
+        """A triage, a build and a design session, in that order (as in test 11)."""
+        self.write([ITEM], [NEW, MAIN])
+        return [self.then(entries=[MAIN]), self.then(items=[]), self.then(entries=[])]
+
+    def test_61_the_tier_comes_from_the_config_file(self):
+        folder = Path(tempfile.mkdtemp(dir=self.root.parent))
+        cases = {
+            "Max 5x": (json.dumps({"oauthAccount": {"organizationRateLimitTier": MAX}}), MAX, True),
+            "Max 20x": (json.dumps({"oauthAccount": {"organizationRateLimitTier": "default_claude_MAX_20x"}}), "default_claude_MAX_20x", True),
+            "Pro": (json.dumps({"oauthAccount": {"organizationRateLimitTier": PRO}}), PRO, False),
+            "broken JSON": ('{"oauthAccount": {', None, False),
+            "no account": (json.dumps({"other": 1}), None, False),
+            "no key": (json.dumps({"oauthAccount": {"emailAddress": "x"}}), None, False),
+            "a number": (json.dumps({"oauthAccount": {"organizationRateLimitTier": 5}}), None, False),
+            "no JSON object": ("[1, 2]", None, False),
+        }
+        for name, (content, tier, big) in cases.items():
+            with self.subTest(name):
+                path = folder / f"{len(name)}-{name.replace(' ', '-')}.json"
+                path.write_text(content, encoding="utf-8")
+                self.assertEqual((auto_loop.read_tier(path), auto_loop.is_max(auto_loop.read_tier(path))), (tier, big))
+        with self.subTest("a missing file"):
+            self.assertIsNone(auto_loop.read_tier(folder / "none.json"))
+        lines = {
+            MAX: f"Plan tier: {MAX}, so designs use Fable.",
+            PRO: f"Plan tier: {PRO}, so all sessions use Opus.",
+            NO_FILE: "Plan tier: unknown, so all sessions use Opus.",
+            b"{broken": "Plan tier: unknown, so all sessions use Opus.",
+            7: "Plan tier: unknown, so all sessions use Opus.",
+        }
+        for tier, line in lines.items():
+            with self.subTest("the run-start lines", tier=tier):
+                self.write([ITEM])
+                code, _, _ = self.run_loop("1", sessions=[self.then(items=[])], tier=tier)
+                self.assertEqual(code, 0)
+                self.assertEqual(self.lines[:2], [f"{START} It starts at most 1 session.", line])
+                self.assertEqual(self.said[2], PLAN_NOW)
+
+    def test_62_no_plan_numbers_make_the_plan_unknown(self):
+        # A login with an API key has no plan numbers, and the file can hold the tier of an earlier login (D156).
+        sessions = self.three_steps()
+        code, _, _ = self.run_loop("3", sessions=sessions, tier=MAX, probe=probe())
+        self.assertEqual(code, 0)
+        self.assertEqual(self.lines[1:3], ["Plan tier: unknown, so all sessions use Opus.", EFFORTS])
+        self.assertEqual(self.model_efforts(), [("opus", "medium"), ("opus", "medium"), ("opus", "high")])
+
+    def test_63_the_defaults_by_plan_and_the_efforts_the_owner_gives(self):
+        line = "Builds use Opus at effort {}. Triage uses Opus at effort {}. Designs use {} at effort {}. Reviews use {} at effort {}."
+        cases = [
+            ("Max", MAX, (), ("medium", "medium", "Fable", "medium", "Fable", "high"), "high"),
+            ("Pro", PRO, (), ("medium", "medium", "Opus", "high", "Opus", "xhigh"), "xhigh"),
+            ("Max, given", MAX, ("--b-effort", "low", "--r-effort=max"), ("medium", "low", "Fable", "low", "Fable", "max"), "max"),
+            ("Pro, given", PRO, ("--b-effort=low", "--r-effort", "max"), ("medium", "low", "Opus", "low", "Opus", "max"), "max"),
+            ("Max, --b-effort high", MAX, ("--b-effort", "high"), ("medium", "high", "Fable", "high", "Fable", "high"), None),
+            ("Pro, --b-effort xhigh", PRO, ("--b-effort", "xhigh"), ("medium", "xhigh", "Opus", "xhigh", "Opus", "xhigh"), None),
+            ("Max, only --g-effort", MAX, ("--g-effort", "low"), ("low", "medium", "Fable", "medium", "Fable", "high"), "high"),
+        ]
+        entry = "`main.py` holds the greeting text, the reading of the arguments and the"
+        for name, tier, args, shown_line, review in cases:
+            with self.subTest(name):
+                code, _, _ = self.run_loop(*args, sessions=self.three_steps(), tier=tier)
+                self.assertEqual(code, 0)
+                build, triage, design_model, design, _, _ = shown_line
+                self.assertEqual(self.said[1], line.format(*shown_line))
+                model = design_model.lower()
+                self.assertEqual(self.model_efforts(), [("opus", triage), ("opus", build), (model, design)])
+                # The pause comes when the review effort differs from the design effort: the prompt names it.
+                named = f" Review effort: {review}." if review else ""
+                self.assertEqual(self.claude.prompts()[2], f"{DESIGN} Review line: 0.70.{named} Entry: {entry}")
+                self.assertIn(f"Session 1 started: triage of 1 new queue entry. Opus, effort {triage}, up to 30 minutes.", self.said)
+                self.assertIn(f"Session 2 started: build of 1 open item. Opus, effort {build}, no time limit.", self.said)
+                self.assertIn(f"Session 3 started: design of one queue entry. {design_model}, effort {design}, up to 90 minutes.", self.said)
+
+    def test_64_every_part_of_a_session_names_its_model(self):
+        pause = "The design is written.\n\nAUTO DESIGN review docs/epics/greeting.md\n"
+        decided = "AUTO DESIGN decided D2: the greeting moves to its own file."
+        hit = "You've hit your session limit - resets 11:47am (Europe/Berlin)"
+
+        def paused():
+            def part():
+                self.git.status = [" M docs/epics/greeting.md"]
+                return self.then(pause)()
+
+            return part
+
+        def reviewed():
+            def part():
+                self.git.status = []
+                return self.then(decided, entries=[], commit="D2", decision="D2 — The greeting moves", minutes=10)()
+
+            return part
+
+        def cut():
+            def part():
+                self.clock.now += 20 * 60
+                return stream(hit, code=1, events=[limits(five=1.0, five_status="rejected", resets=self.clock.now + 3600)])
+
+            return part
+
+        for tier, model in ((MAX, "fable"), (PRO, "opus")):
+            with self.subTest("a design: its part, a part after a cut and its review", tier=tier):
+                self.git.status = []
+                self.write([], [MAIN])
+                code, _, _ = self.run_loop("1", sessions=[paused(), cut(), reviewed()], tier=tier)
+                self.assertEqual(code, 0)
+                design, review = ("medium", "high") if tier == MAX else ("high", "xhigh")
+                self.assertEqual(self.model_efforts(), [(model, design), (model, review), (model, review)])
+                name = model.capitalize()
+                self.assertIn(f"Session 1 started: design of one queue entry. {name}, effort {design}, up to 90 minutes.", self.said)
+                self.assertIn(f"Session 1 starts its review on {name} at effort {review}.", self.said)
+            with self.subTest("a build: its part and a part after a cut", tier=tier):
+                self.git.status = []
+                self.write([ITEM])
+                code, _, _ = self.run_loop("1", sessions=[cut(), self.then(items=[])], tier=tier)
+                self.assertEqual(code, 0)
+                self.assertEqual(self.model_efforts(), [("opus", "medium"), ("opus", "medium")])
+            with self.subTest("a build: its part and a part with an --ask answer", tier=tier):
+                self.git.status = []
+                self.write([ITEM])
+                waiting = ITEM + "\n  Waits for the `[design]` entry: which README text is right."
+                hands_over = self.then(
+                    WAITS, items=[waiting], entries=[HANDED_OVER], commit="Hand-over: which README text", session_id="s9"
+                )
+                closes = self.then("Done: the README names python.\n", items=[], entries=[], moved=[waiting])
+                code, _, _ = self.run_loop("--ask", sessions=[hands_over, closes], answers=["the table, please"], tier=tier)
+                self.assertEqual(code, 0)
+                self.assertEqual(self.command(1)[1], "s9")
+                self.assertEqual(self.model_efforts(), [("opus", "medium"), ("opus", "medium")])
+        with self.subTest("--b-effort high on Max: no pause, and the review runs on Fable at high"):
+            self.git.status = []
+            self.write([], [MAIN])
+            code, _, _ = self.run_loop("1", "--b-effort", "high", sessions=[reviewed()], tier=MAX)
+            self.assertEqual(code, 0)
+            self.assertEqual(self.model_efforts(), [("fable", "high")])
+            self.assertNotIn("Review effort:", self.claude.prompts()[0])
+            self.assertTrue(self.said[1].endswith("Designs use Fable at effort high. Reviews use Fable at effort high."), self.said[1])
+
+    def test_65_the_lines_word_for_word(self):
+        # fable-designs.md, "Lines": the run-start lines, a session's start line and the review line.
+        self.write([], [NEW])
+        code, _, _ = self.run_loop("1", sessions=[self.then(entries=[])], tier=MAX)
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            self.lines[:4],
+            [
+                f"{START} It starts at most 1 session.",
+                "Plan tier: default_claude_max_5x, so designs use Fable.",
+                "Builds use Opus at effort medium. Triage uses Opus at effort medium. Designs use Fable at effort medium."
+                " Reviews use Fable at effort high.",
+                PLAN_NOW,
+            ],
+        )
+        self.assertEqual(self.said[3], "Session 1 started: triage of 1 new queue entry. Opus, effort medium, up to 30 minutes.")
+        self.assertIn("Plan tier: default_claude_max_5x, so designs use Fable.", self.report_file.read_text("utf-8"))
 
 class ReadAnswerTest(unittest.TestCase):
     """read_answer with a real child process."""
