@@ -1,0 +1,185 @@
+# Fable for design sessions on a Max plan
+
+Designed 2026-12-19. Decisions D152–D155 in [decision-log.md](decision-log.md).
+
+This file changes the effort options of [auto-loop-unattended](auto-loop-unattended.md)
+and the review effort of [review-effort](review-effort.md). Where they differ, this file
+wins.
+
+## Why
+
+- The owner now has a Max plan, and Fable is open to the owner's login.
+- Fable is the strongest model. Designs are where quality matters most and the work is
+  smallest: about a third of a loop run's plan use.
+- On Pro the plan is small, so the loop keeps Opus there.
+- Today every loop session runs on the owner's default model. `/model` saves its choice
+  as that default, so one `/model fable` by hand would quietly move all loop builds to
+  Fable.
+
+## What the owner chose
+
+| Step | Pro, or plan unknown | Max |
+|---|---|---|
+| Build (`/goal`) | Opus, `medium` | Opus, `medium` |
+| Triage | Opus, `medium` | Opus, `medium` |
+| Design | Opus, `high` | Fable, `medium` |
+| Review of a design | Opus, `xhigh` | Fable, `high` |
+
+- Triage moves from `high` to `medium` on every plan (D153).
+- On Pro everything else stays as before.
+- Every session names its model, whatever the owner's default is (D154).
+- Sessions the owner starts by hand do not change. The owner picks their model (D154).
+
+## The plan
+
+At its start, before the probe, the script reads the plan tier from Claude Code's own
+config file: `~/.claude.json`, key `oauthAccount` → `organizationRateLimitTier`. No model
+call, no tokens. On the owner's login on 2026-12-19 it reads `default_claude_max_5x`.
+
+- A tier whose text holds `max`, in any case, is a Max plan.
+- Any other text is not.
+- A missing file, broken JSON, a missing key, or a value that is not text: the plan is
+  unknown. The run goes on as on Pro.
+
+Not usable: `claude auth status`. On the same login, the same day, it reported
+`subscriptionType: pro` and `planTier: pro`, while the plan was Max 5x and Fable answered.
+
+## Models and efforts
+
+- The script passes `--model opus` or `--model fable` to every part of every session:
+  the start, the review part after the pause, a part resumed after a cut of the 5-hour
+  limit, and a part resumed with an `--ask` answer. A part never changes the model of its
+  session: a switch writes the whole context into the cache of the new model again, and
+  Fable's reasoning is lost to another model.
+- The start probe stays on `haiku`.
+- `--b-effort LEVEL`, when given, sets triage and designs, as before. When not given,
+  each takes its default from the table.
+- `--r-effort LEVEL`, when given, sets the review, as before. Default from the table.
+- `--g-effort` is unchanged.
+- The pause before a review works as before: it happens when the review effort differs
+  from the design effort. With the Max defaults, `medium` and `high`, it does.
+- No new option. No fallback model: when Fable is busy, the session fails, as an Opus
+  session does today.
+
+Help texts:
+
+- `--b-effort`: `the effort of triage and design sessions: <levels> (default: triage
+  medium; designs high, on a Max plan medium)`
+- `--r-effort`: `the effort of the review in design sessions: <levels> (default: xhigh,
+  on a Max plan high)`
+
+## Lines
+
+The run-start lines, Max plan:
+
+```
+Run started in MeshBowl. ...
+Plan tier: default_claude_max_5x, so designs use Fable.
+Builds use Opus at effort medium. Triage uses Opus at effort medium. Designs use Fable at effort medium. Reviews use Fable at effort high.
+Plan used now: 5-hour 12%, week 31%.
+```
+
+On Pro the second line is `Plan tier: default_claude_pro, so all sessions use Opus.`,
+and with no tier `Plan tier: unknown, so all sessions use Opus.`
+
+A session's start line names its model before its effort:
+`Session 1 started: triage of 2 new queue entries. Opus, effort medium, up to 30 minutes.`
+
+The review line names it too: `Session 2 starts its review on Fable at effort high.`
+The warning of a review without the pause stays as it is.
+
+The report's token units stay a count of tokens. They do not weigh the model: a Fable
+token costs the plan about twice an Opus token. The plan use in percent shows the real
+cost.
+
+## Sessions by hand
+
+No change in the workflow. Tested 2026-12-18 with a throwaway skill that named `haiku`
+and `low` in its front matter, run on Sonnet at `high`: its own turn ran on Haiku at
+`low`, and the next prompt in the same session ran on Sonnet at `high` again. A skill's
+model lasts one turn. A brainstorming session has many turns, and its real design work
+is in the later ones.
+
+The owner picks the model. `claude --model fable --effort medium` sets it for one
+session only; `/model` and `/effort` also save it as the default for new sessions. The
+loop no longer reads that default.
+
+## Effort levels
+
+Not measured here: almost every past session ran at `high` (designs, triage) or `medium`
+(builds). Anthropic's docs, read 2026-12-18:
+
+- `medium`: less thinking. On long multistep tasks Fable sometimes ends a turn before
+  the work is done, more often at `low` and `medium`.
+- `high`: Fable's default. Most of the gain in quality is already present there.
+- `xhigh`: for the hardest long-running work, with meaningfully more tokens than `high`.
+- `max`: slower and costlier than `xhigh`, often for only a small gain. Not used.
+
+## Cost
+
+Measured 2026-12-18 from the session logs of the loop on this machine, Opus 5.5, in
+dollars at API prices as a stand-in for plan use:
+
+| Session | Count | Median | Cache writes | Cache reads | Output |
+|---|---|---|---|---|---|
+| Design, `high` | 48 | $1.50 | 43% | 19% | 38% |
+| Triage, `high` | 28 | $0.40 | 61% | 15% | 24% |
+| Build, `medium` | 99 | $1.17 | 44% | 29% | 27% |
+
+- By share of a run: builds about 60%, designs about 34%, triage about 6%.
+- Prices per million tokens: Fable 5.2 input $8, 1-hour cache write $16, cache read
+  $0.20, output $40. Opus 5.5 is half of that, with the same cache read price. Sonnet 5.5
+  is half of Opus.
+- The same design work on Fable: about 1.8× Opus, because cache reads are a small share.
+- Estimate, not measured: at `medium` a Fable design uses 1.3–1.6× an Opus design at
+  `high`, and a whole run 10–20% more plan. Triage at `medium` saves a little of it back.
+
+## Ruled out
+
+- Fable in the skill's front matter (D154): it lasts one turn, the turn that only reads
+  files and asks the first question. Each switch writes the context into another
+  model's cache: about 50,000–100,000 tokens per session, an estimate. It also cannot
+  tell Pro from Max.
+- A launcher command for sessions by hand (D154): the owner keeps choosing by hand.
+- Sonnet for builds: the largest saving, about half of 60% of a run, but no measured
+  quality. The owner keeps Opus.
+- A Fable probe to test access (D155): it costs plan use on every run and does not tell
+  the plan size.
+
+## Risks
+
+1. Fable at `medium` can end a long turn early. A loop design session is one long turn;
+   ended without its `AUTO DESIGN` line, it fails. The live check tests it.
+2. The tier is an undocumented field. A new Claude Code version may rename it; then the
+   run says `Plan tier: unknown` and uses Opus, as on Pro.
+3. The cost numbers above for Fable are estimates until the live check.
+
+## Testing
+
+Unit tests in `skills/brainstorming/test_auto_loop.py`, with the stand-in for `claude`
+and a config file in a scratch folder:
+
+- The tier: Max 5x and Max 20x texts are Max; `default_claude_pro` is not; a missing
+  file, broken JSON, a missing key and a number are unknown.
+- The defaults of all four steps on Max and on Pro; `--b-effort` and `--r-effort` win
+  over them on both.
+- Every command has `--model`: a build, a triage, both parts of a design, a part
+  resumed after a cut, a part resumed with an `--ask` answer; all parts of one session
+  have the same model.
+- The pause: on with the Max defaults; off with `--b-effort high` on Max.
+- The lines of "Lines", word for word.
+
+## The live check
+
+One run on the toy project of [auto-loop](auto-loop.md), "Checks", part 5, on the Max
+plan: `auto_loop.py 1 --review 0.01`. It passes when:
+
+1. The run-start lines name the tier and the four models and efforts of "Lines".
+2. The design session's log names `claude-fable-5-2` in every reply. Its first part runs
+   at `medium` and its review part at `high`: the `effort` of `output_config` in the log.
+3. The session ends with its normal `AUTO DESIGN` line.
+4. The epic gets the session's tokens by type, its units, its plan use and the time of
+   each part, and the model that the Skeptic helper's own log names.
+
+If the session ends without its end line, change no code: stop and report it to the
+owner with the numbers.

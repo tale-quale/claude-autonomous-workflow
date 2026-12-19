@@ -1624,3 +1624,72 @@ the check compares with the start, and a second run after a fix is correct (10, 
 Rejected: a rule for a suite longer than the limit (3; the skill's Stop rule covers it); a
 selection that finds almost every test (4, in part; no worse than today); project wrapper
 commands (9; the project's own command wins while it fits the limit).
+
+## 2026-12-19 — Fable for design sessions on a Max plan
+
+Epic: [fable-designs](fable-designs.md)
+
+Understanding summary:
+
+- On a Max plan the loop runs design sessions and their reviews on Fable.
+- Why: designs are where quality matters most, and only about a third of a run's plan
+  use; the owner's Max plan has room for it.
+- Builds and triage run on Opus at `medium` on every plan.
+- On Pro, or when the plan is unknown, all else stays as before.
+- No model call and no step for the owner to choose the model.
+- Not in scope: sessions the owner starts by hand, Sonnet, `max` effort.
+
+Assumptions, confirmed by the owner:
+
+1. Max is a plan tier whose text holds `max`; any other text counts as Pro. No "Ultra"
+   plan is known; a new tier name shows in the run's first lines.
+2. The review on Fable runs at `high`, not `xhigh`.
+3. The Skeptic helper runs on the session's model; the live check records it.
+4. No fallback model.
+5. The report's token units stay a count of tokens; the plan use in percent shows the
+   cost.
+6. A new phase 10 in `PLAN.md`.
+7. One live check on the toy project: the probe and one design session with a review.
+
+### D152 — On a Max plan, designs and their reviews run on Fable
+
+**Short:** On a Max plan a design session runs on Fable at `medium`, and its review part
+on Fable at `high`; on Pro, or with no known plan, both stay on Opus at `high` and
+`xhigh`. `--b-effort` and `--r-effort` still win over these defaults. Rejected: Fable at
+`high` for designs (most of the gain, but more tokens than the owner asked for); the
+review on Opus (a model switch inside a session writes the whole context into a new cache
+and loses Fable's reasoning); the review on Fable at `xhigh` (meaningfully more tokens
+than `high` for a small gain, by Anthropic's docs).
+
+The owner asked for Fable at `medium` for brainstorming where the plan allows it. Cost,
+measured from 175 loop sessions and priced at API rates: the same design work costs
+about 1.8× on Fable; at `medium`, an estimate of 1.3–1.6× an Opus design at `high`, and
+10–20% more plan per run. Risk: at `medium` Fable sometimes ends a long turn early; the
+live check tests it.
+
+### D153 — Triage runs on Opus at `medium` on every plan
+
+**Short:** Triage moves from `high` to `medium`, on Opus, on Pro and Max alike; it keeps
+`--b-effort` as its option. The owner chose it after the design. Rejected: `high` as
+before (triage is about 6% of a run, and the owner judged `medium` enough); Sonnet (it
+would save only about 3% of a run).
+
+### D154 — The loop names the model of every session; sessions by hand stay the owner's choice
+
+**Short:** Every part of every loop session gets `--model`; the owner's default model no
+longer reaches the loop, and sessions started by hand do not change. Rejected: Fable in
+the brainstorming skill's front matter (refused for token cost: tested 2026-12-18, a
+skill's model lasts one turn, and each switch writes the context into another model's
+cache, about 50,000–100,000 tokens per session, estimate); a launcher command that reads
+the plan and starts Claude by hand (the owner keeps choosing by hand); the owner's
+default model in the loop, as before (one `/model fable` by hand would move every build
+to Fable).
+
+### D155 — The plan tier comes from Claude Code's config file
+
+**Short:** The loop reads `oauthAccount.organizationRateLimitTier` in `~/.claude.json`:
+no model call, no tokens. An unreadable or missing value counts as an unknown plan, and
+the run uses Opus as on Pro. Rejected: `claude auth status` (it reported `pro` on the
+owner's Max 5x login, 2026-12-18); a short Fable call at the start (plan use on every
+run, and it does not tell the plan size); an option the owner sets (the owner asked for
+the plan to decide).

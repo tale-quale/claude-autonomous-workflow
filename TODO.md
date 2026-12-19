@@ -2,6 +2,44 @@
 
 ## Now
 
+- [ ] [phase 10] Models and the plan tier in `auto_loop.py` — D152, D153, D154, D155 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "What the owner
+  chose", "The plan", "Models and efforts", "Lines", "Testing".
+  1. `skills/brainstorming/auto_loop.py`: read the tier before the probe; the default
+     model and effort of each step from the table of "What the owner chose";
+     `--b-effort` and `--r-effort` with no argparse default, so a given value wins on
+     any plan; their help texts; `--model` in every part of every session through
+     `session_command`; the run-start lines, the session start line and the review line
+     of "Lines"; the epic in the module's list of designs.
+  2. The unit tests of "Testing"; change the old tests that the new rules break (the
+     run-start line, the session start line, the review line, the triage effort).
+  Run no headless test: the tests use the stand-in for `claude` and a config file in a
+  scratch folder, never the real `~/.claude.json`.
+  **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and `--help`
+  shows both new help texts.
+
+- [ ] [phase 10] The live check of Fable designs, and the manual — D152, D154 in
+  `docs/epics/decision-log.md`. Design: `docs/epics/fable-designs.md`, "The live check".
+  After the item above. It needs the Max plan and the user variable
+  `OPENROUTER_API_KEY`. Expected cost: the probe and 1 headless design session with a
+  review, 150,000–500,000 units, at about twice the plan share of Opus tokens; one run.
+  1. Build the toy project of `docs/epics/auto-loop.md`, "Checks", part 5, in the
+     scratch directory.
+  2. From its root, run this repo's `skills/brainstorming/auto_loop.py` with
+     `1 --review 0.01`. Check the report file and the session logs with `grep`; never
+     read a session's output whole. Stop at once if the session reports the account's
+     limit, and count it as failed.
+  3. It passes when every condition of "The live check" holds. Write the numbers of its
+     condition 4 into the epic, under "The live check".
+  4. `docs/auto-loop-manual.md`: the defaults of `--b-effort` and `--r-effort`; a short
+     part on how the plan picks the models; the run-start lines, the session start line
+     and the review line in OUTPUT and its notes. `docs/epics/auto-loop-unattended.md`:
+     the defaults in its option list. `--help` and the manual name the same defaults.
+  5. A `CHANGELOG.md` entry.
+  If the session ends without its `AUTO DESIGN` line, change no code: stop and report.
+  **Done when:** every condition of "The live check" holds and the manual matches
+  `--help`.
+
 ## Discovered
 
 - [phase 7] `phase_number` in `auto_loop.py` reads `[phase 4b]` and `[phase 4c]` as 4, so
