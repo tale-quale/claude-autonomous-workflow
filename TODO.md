@@ -50,9 +50,3 @@
   counted at 0. Of 34 long builds, 23 closed an item (68%; normal builds 66%), 17 changed
   more than 4 code files, and 26 ran live tools 5 times or more. The split waits for the
   live check of D162, which adds here whether cache reads count toward the plan limit.
-- [phase 7] [owner] The loop counts a cache read at 0.1 (`WEIGHTS` in `auto_loop.py`), but the
-  5-hour points of 210 loop sessions fit best with a read weight of 0, in three groups:
-  Opus in November, Opus in December, Fable in December. Opus, December, 175 sessions:
-  the error of the fit is 2.7 points at 0 and 3.5 at 0.1. The weight of a cache write
-  cannot be told from the reports. `docs/epics/workflow-audit.md`, "What the plan limit
-  counts"; the live check of D162 measures both. Audit of 2026-12-20.

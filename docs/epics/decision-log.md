@@ -1981,3 +1981,24 @@ log files of Claude Code (exact for killed sessions too, but a private file layo
 more code); summing the `usage` of each message in the stream (it missed output tokens:
 55,538 against 56,998, and needs a rule for repeated messages); nothing changes (the
 total stays about 7% low, 20% and more for reviewed designs).
+
+## 2026-12-20 — Auto design: the weight of a cache read in the loop's units
+
+Epic: [workflow-audit](workflow-audit.md), "What the plan limit counts"
+
+### D177 — The loop's unit weights stay; a cache read counts 0.1: nothing changes
+
+**Short:** Decided by the model (plain 0.04): nothing changes in `auto_loop.py`, and the
+entry is dropped. The units are price weights by design
+([cheaper-sessions](cheaper-sessions.md)), not a model of the plan limit, and the report
+prints the plan numbers next to them. The fit of 210 old reports is weak evidence: an
+error of 2.7 points at a weight of 0 against 3.5 at 0.1. The live check of D162 measures
+reads directly and writes a `Reads:` line to the epic; the audit's confirmed design also
+left the unit weights alone. What is lost: if reads count nothing, the units show
+sessions with many cache reads, long builds most of all, as heavier on the plan than
+they are. Until the check runs, compare costs with the "without reads" numbers of the
+audit as well. The fact stays in the epic. Assumption: a clear `Reads:` line is the
+moment to ask again about the weights; nothing starts that by itself. Rejected: a read
+weight of 0 now (one fit decides, and every older unit number stops matching new ones);
+a second total without reads in the report (a longer report line before the check
+says it is needed).
