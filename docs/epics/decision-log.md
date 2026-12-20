@@ -1902,23 +1902,6 @@ one's question.
 
 ## 2026-12-20 — Auto design: a late answer in a long `/goal` session
 
-**Understanding.**
-
-- The finding: a `/goal` session that waits more than an hour for the owner writes its
-  whole context to the cache again on the next turn. MeshBowl session 16da9ecb,
-  2026-10-14: about 390,000 and 409,000 tokens, after gaps of 2 and 4.5 hours.
-- The cache keeps a context for about an hour; no setting makes it longer.
-- Since the finding, three decisions made the cost small: one item per session keeps a
-  build near 100,000 tokens of context (D126); a hand-over reply asks for `/clear`
-  (D105); the loop's `--ask` waits at most 50 minutes (D145).
-- Nothing may add text to every session without a measured gain.
-- Not wanted: a new stop rule, a size stop, a background process.
-
-**Assumptions,** made by the model: the owner answers a by-hand `/goal` session late
-only now and then; a new session start costs about as much as the cache write of a
-normal build, up to about 100,000 units (`one-item-sessions.md`, an estimate); the
-long builds of the `[phase 8]` entry are handled there, not here.
-
 ### D172 — A late answer in a by-hand `/goal` session: nothing changes
 
 **Short:** Decided by the model (plain 0.38): nothing changes and the entry is dropped.
@@ -1935,22 +1918,6 @@ removed it).
 
 Epic: [skill-library-update](skill-library-update.md), "Failed folders after the run"
 
-**Understanding.**
-
-- The finding: after a run with `failed` folders, the state file holds the new
-  release. A second run on that release prints `up to date`, tries nothing again and
-  names no failed folder.
-- The only failure seen is `pentest-tools`: Defender blocks one of its files in every
-  run. Defender stays on (D78).
-- The owner starts each update himself (D76). The update calls no model (D77).
-- Measured 2026-12-20: the collection published 12 releases in 15 days.
-- Not wanted: an update that downloads by itself again and again; new text in
-  `SKILL.md`.
-
-**Assumptions,** made by the model: the collection keeps releasing about daily; a
-failure that passes by itself is rare (none seen); the owner reads the report of the
-run in which a folder fails.
-
 ### D173 — Failed folders after an update: nothing changes
 
 **Short:** Decided by the model (plain 0.09): nothing changes in `skill_update.py` and
@@ -1963,48 +1930,9 @@ it; for `pentest-tools` a 135 MB download that fails again); an automatic retry 
 every update (an endless download while one folder always fails); keeping the old
 release in the state file (the same).
 
-The first draft held the list, the second line and `--retry`. The check answered
-`review` for it (it changed D76's state file). The review, one Skeptic helper,
-verdict REVISE:
-
-1. `--retry` is not needed: the only failure seen is permanent. **Accepted**; the
-   flag is gone.
-2. The real library's state file has no list, so the fix shows nothing before the
-   next full run. **Accepted**; one reason the list is gone too.
-3. A session could run `--retry` by itself, and each try makes Defender report the
-   file again. **Accepted** with 1.
-4. A retry without `--edited-since` skips a folder with no record. **Void** after 1.
-5. `--retry` is a full update, so deleted folders come back. **Void** after 1.
-6. "A retry of the failed folders only saves nothing" was not measured. **Void**
-   after 1.
-7. `up to date` followed by `failed` contradicts itself, and the line never leaves.
-   **Accepted**; the line is gone.
-8. "Releases often" was not measured. **Accepted**: measured, 12 releases in 15 days.
-   That made the gap about one day, and the whole build not worth its cost.
-
 ## 2026-12-20 — Auto design: tiny apps among the search winners
 
 Epic: [genre-research](genre-research.md), "The marks and the set (D94)"
-
-**Understanding.**
-
-- The finding: in the test set, 2 of the 6 search winners are tiny apps at a first
-  search place, with 27 and 824 ratings and 29 and 93 reviews. The counts put them in
-  one group with the chart apps.
-- A winner is a chart app, or an app that the search shows and that is no loser (D94).
-- The owner wants no filter by the number of ratings (D94). His words on 2026-10-11:
-  "Search winners (at first places) should be included in the analysis" (D97).
-- The owner confirms the list before anything paid runs (D86). Each line shows the
-  number of ratings and `search #N`.
-- Measured in the second real run: the two apps give 122 of about 2,960 winners'
-  reviews, about 4%. The facts of a group are medians, so 2 of 17 apps move them
-  little. The digest is 39,922 of its 40,000 characters.
-- Not wanted: more reading for Claude in a run; a rule that goes against the owner's
-  words.
-
-**Assumptions,** made by the model: the owner reads the ratings in the list when he
-confirms it; other genres show about as few tiny search winners as the test genre; a
-share of about 4% of the reviews does not change a finding.
 
 ### D174 — Tiny apps among the search winners: nothing changes
 
@@ -2023,28 +1951,6 @@ shows the ratings and the search place).
 
 Epic: [one-item-sessions](one-item-sessions.md), "The safety stop, removed (D126)"
 
-**Understanding.**
-
-- The finding: a headless build met an unclear rule and did not hand it over as D103
-  says. It wrote the question into the `## Now` item, added no `[design]` entry and
-  committed nothing. The loop failed the session for uncommitted changes. Toy of the
-  phase 8 live check, session 3471cd12, 2026-10-26.
-- The cause is in the entry itself: the settings rejected the build skill three times,
-  so the session ran without the hand-over rule.
-- The skill was rejected because it declared a hook in its frontmatter. D126 removed
-  that hook the same day. Without the hook, the same options load the skill.
-- A later headless build handed over correctly: session 93a038b1, 2026-11-06, commit
-  70eb789 of its toy holds the `[design]` entry and the waiting note (`waits-list.md`,
-  "Measured 2026-11-06 (D148)").
-- The loop already stops such a run: it fails a session that leaves uncommitted
-  changes, and it does not start on such a tree.
-- Not wanted: text that every build session loads, or code for a failure with no
-  known cause left.
-
-**Assumptions,** made by the model: the rejected skill was the only cause of the failed
-hand-over; nobody adds a hook to the build skill's frontmatter again without a headless
-check; one correct headless hand-over is enough evidence at this cost.
-
 ### D175 — A headless build that did not hand over: nothing changes
 
 **Short:** Decided by the model (plain 0.05): nothing changes in `auto_loop.py` or the
@@ -2061,41 +1967,6 @@ build session pays for).
 ## 2026-12-20 — Auto design: the run total of units is too low
 
 Epic: [auto-loop](auto-loop.md), the line "The units come from…" under the report's format
-
-**Understanding.**
-
-- The finding: the `Total:` line of a loop report showed 13.0 million units for a run
-  whose session logs held 16.9 million (23% missing). A second entry found one cause in
-  one session: the count leaves out the calls of helpers.
-- The number is for the owner. It says how much a run cost. Nothing in the loop reads
-  it; the plan percent comes from other numbers.
-- Measured 2026-12-20 on the 18 runs whose logs still exist, 94.0 million reported
-  units: the report matches the main agents' logs (95.6 million), and the helpers' logs
-  hold 6.6 million more, about 7%. The logs of the October run are gone, so its 23% is
-  not explained in full.
-- Measured in one Haiku test session with one helper, then one resume: the session
-  printed two `result` events. `usage` held one turn each (25,651 and 3,941 units).
-  `modelUsage` held 56,998 units in both, the main agent and the helper together (the
-  stream: 28,132 and 27,406). After the resume `modelUsage` held 59,820, so it runs on
-  over the whole session, and `usage` held only the new part (2,821).
-- So the count loses two things: every helper call, and each `result` event before the
-  last one of a part. The loop keeps only the last event.
-- Success: the total holds helpers and every `result` event, and no part of a resumed
-  session counts twice.
-- Not a goal: the weights (D162 measures them), the plan percent, units per session in
-  the report, and old reports.
-
-**Assumptions.**
-
-- `modelUsage` keeps its field names: `inputTokens`, `cacheReadInputTokens`,
-  `cacheCreationInputTokens`, `outputTokens`, one object per model.
-- A helper's tokens get the same weights as the main agent's, whatever its model.
-  `WEIGHTS` knows no model today.
-- A session with no `result` event at all stays uncounted: a kill by the time limit, by
-  Ctrl+C, or a crash. 2 of about 270 sessions in the measured runs.
-- New totals are about 7% higher than old ones for the same work, more in runs with
-  many design reviews. Old reports are not corrected.
-- No live run is needed in the build: the test session above measured the numbers.
 
 ### D176 — The run's units come from `modelUsage`, with helpers, counted once per session
 

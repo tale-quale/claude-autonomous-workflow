@@ -153,6 +153,14 @@ NONO_ITEMS = [
 ]
 NONO_ENTRY = '- [phase 6] [owner] When the store screenshots and videos are made — item "Screenshots and videos". Blocking question: make them now, or after the content of phase 4b.'
 
+# `modelUsage` of a session with a helper (D176). Main: 500 + 300,000 x 0.1 + 2,000 x 2 + 1,000 x 5 = 39,500 units;
+# helper: 498 + 100,000 x 0.1 + 1,000 x 2 + 1,000 x 5 = 17,498 units; together 56,998.
+MAIN_MODEL = {"inputTokens": 500, "cacheReadInputTokens": 300000, "cacheCreationInputTokens": 2000, "outputTokens": 1000}
+HELPER_MODEL = {"inputTokens": 498, "cacheReadInputTokens": 100000, "cacheCreationInputTokens": 1000, "outputTokens": 1000}
+MODEL_USAGE = {"claude-opus-5-5": MAIN_MODEL, "claude-haiku-5-5": HELPER_MODEL}
+# The same session resumed: the main model read 2,822 more input tokens, so the total is 59,820.
+RESUMED_USAGE = {"claude-opus-5-5": {**MAIN_MODEL, "inputTokens": 3322}, "claude-haiku-5-5": HELPER_MODEL}
+
 # 1,000 + 100,000 x 0.1 + 20,000 x 2 + 4,000 x 5 = 71,000 units
 USAGE = {
     "input_tokens": 1000,
@@ -1864,6 +1872,13 @@ class LoopTest(unittest.TestCase):
             self.assertIn(f"Total: 1 session in 15 minutes. Tokens: 142,000 units, a weighted count of tokens.{PLAN}", self.said)
             self.assertIn("Session 1 starts its review on Opus at effort xhigh.", self.report_file.read_text("utf-8"))
             self.assertEqual(warned(), [])
+        with self.subTest("with modelUsage, the resumed review part adds only its growth: 56,998, then 59,820 (D176)"):
+            begin([], [MAIN])
+            self.run_loop(
+                "1",
+                sessions=[paused(modelUsage=MODEL_USAGE, session_id="s1"), reviewed(modelUsage=RESUMED_USAGE, session_id="s1")],
+            )
+            self.assertIn(f"Total: 1 session in 15 minutes. Tokens: 59,820 units, a weighted count of tokens.{PLAN}", self.said)
         with self.subTest("the review part resumes the id of the pause's result, else that of its init event"):
             begin([], [MAIN])
             self.run_loop("1", sessions=[paused(started="s2", session_id="r1"), reviewed()])
@@ -3125,6 +3140,53 @@ class StartSessionTest(unittest.TestCase):
         result = auto_loop.start_session(command, dict(os.environ), 1, lambda line: None, lambda: ticks.append(1))
         self.assertEqual(result, (0, ""))
         self.assertGreaterEqual(len(ticks), 1)
+
+
+class UnitsTest(unittest.TestCase):
+    """The run's units count helpers and every `result` event, once (D176)."""
+
+    def setUp(self):
+        self.run = auto_loop.Run.__new__(auto_loop.Run)
+        self.run.units, self.run.totals, self.run.started_id = 0, {}, None
+
+    def result(self, models=None, session="s1", usage=None):
+        event = {"type": "result", "session_id": session, "usage": USAGE if usage is None else usage}
+        return {**event, "modelUsage": models} if models is not None else event
+
+    def test_a_model_usage_counts_main_and_helper_of_two_models(self):
+        self.assertEqual(auto_loop.units(self.result(MODEL_USAGE)), 56998)
+        self.assertEqual(auto_loop.units(self.result({"claude-opus-5-5": MAIN_MODEL})), 39500)
+        self.assertEqual(auto_loop.units(self.result({"claude-opus-5-5": {"inputTokens": 7, "outputTokens": "many"}})), 7)
+
+    def test_b_two_results_of_one_session_with_one_total_add_it_once(self):
+        self.run.count(self.result(MODEL_USAGE))
+        self.run.count(self.result(MODEL_USAGE))
+        self.assertEqual(self.run.units, 56998)
+
+    def test_c_a_resumed_part_adds_its_growth(self):
+        self.run.count(self.result(MODEL_USAGE))
+        self.run.count(self.result(RESUMED_USAGE))
+        self.assertEqual(self.run.units, 59820)
+
+    def test_d_a_lower_total_after_a_higher_one_adds_in_full(self):
+        self.run.count(self.result(RESUMED_USAGE))
+        self.run.count(self.result(MODEL_USAGE))
+        self.assertEqual(self.run.units, 59820 + 56998)
+        self.run.count(self.result(RESUMED_USAGE))  # the growth over the kept lower total
+        self.assertEqual(self.run.units, 59820 + 56998 + 2822)
+
+    def test_e_a_result_without_model_usage_counts_its_usage_once_per_event(self):
+        self.run.count(self.result())
+        self.run.count(self.result(models={}))  # a modelUsage with no model counts as none
+        self.assertEqual(self.run.units, 2 * 71000)
+        self.assertEqual(self.run.totals, {})
+
+    def test_sessions_keep_their_own_totals_and_a_missing_id_uses_the_started_one(self):
+        self.run.count(self.result(MODEL_USAGE, session="s1"))
+        self.run.count(self.result(MODEL_USAGE, session="s2"))
+        self.run.started_id = "s1"
+        self.run.count(self.result(RESUMED_USAGE, session=None))
+        self.assertEqual(self.run.units, 2 * 56998 + 2822)
 
 
 if __name__ == "__main__":

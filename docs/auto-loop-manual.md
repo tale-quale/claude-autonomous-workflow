@@ -413,7 +413,8 @@ Example:
   as removed and new.
 
 **Units** are a weighted count of tokens: input 1, cache read 0.1, cache write 2,
-output 5. They show how much of your plan the run used.
+output 5. They show how much of your plan the run used. Helpers count too, so totals
+from before 2026-12-20 are about 7% lower.
 
 **Jev's cost** shows only when Jev ran: `Jev on OpenRouter: $0.04 for 6 checks.` This
 is real money on your OpenRouter account. One check costs about $0.00002, so the line

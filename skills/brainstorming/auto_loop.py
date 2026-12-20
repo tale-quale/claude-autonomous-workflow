@@ -84,6 +84,8 @@ ASK_MINUTES = 50  # how long `--ask` waits for an answer: it stays inside the ho
 READ_LINE = [sys.executable, "-I", "-X", "utf8", "-c", "print(input())"]  # reads one line of the console
 # One unit is one input token: the weights of docs/epics/cheaper-sessions.md.
 WEIGHTS = {"input_tokens": 1, "cache_read_input_tokens": 0.1, "cache_creation_input_tokens": 2, "output_tokens": 5}
+# The same weights by the names of `modelUsage`, which holds the main agent and its helpers (D176).
+MODEL_WEIGHTS = {"inputTokens": 1, "cacheReadInputTokens": 0.1, "cacheCreationInputTokens": 2, "outputTokens": 5}
 
 WIDTH = 100  # of a printed line, its time included
 MORE = "      |  "  # the start of a line that goes on with the text of the line above
@@ -345,8 +347,18 @@ def amount(value) -> float:
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
+def model_usage(result: dict) -> list[dict]:
+    """The numbers per model of a result's `modelUsage`; empty when it holds no model."""
+    models = result.get("modelUsage")
+    return [numbers for numbers in models.values() if isinstance(numbers, dict)] if isinstance(models, dict) else []
+
+
 def units(result: dict) -> int:
-    """What a session cost in units, from the `usage` numbers of its result."""
+    """What a session cost in units. With `modelUsage`: the session's running total over all models, helpers
+    included (D176). Without it: the `usage` numbers of this result alone."""
+    models = model_usage(result)
+    if models:
+        return round(sum(weight * amount(numbers.get(name)) for numbers in models for name, weight in MODEL_WEIGHTS.items()))
     usage = result.get("usage")
     usage = usage if isinstance(usage, dict) else {}
     return round(sum(weight * amount(usage.get(name)) for name, weight in WEIGHTS.items()))
@@ -770,6 +782,7 @@ class Run:
         self.lines: list[str] = []  # every line the run printed
         self.done: list[tuple[str, list[str]]] = []  # each session's end sentence, and what the session changed
         self.units = 0
+        self.totals: dict[str, int] = {}  # per session id, the last `modelUsage` total that counted (D176)
         self.skipped: set[str] = set()  # the entries that a design session left as they were
         self.blocked: set[str] = set()  # the full texts of the open items that a build of this run could not do
         self.handover: list[str] = []  # the entries, without marks, that such builds added for the owner
@@ -959,6 +972,7 @@ class Run:
             return
         if event.get("type") == "result":
             self.result = event
+            self.count(event)
         elif event.get("type") == "system" and event.get("subtype") == "init":
             self.started_id = str(event.get("session_id") or "") or None
             if self.started_id and self.started_id != self.shown_id:  # a resumed part prints only a new id
@@ -980,6 +994,18 @@ class Run:
                         self.say(self.early)
                         self.early = ""
 
+    def count(self, result: dict) -> None:
+        """Add the units of one `result` event, once. A `modelUsage` total runs on over a session and its resumes:
+        only its growth over the last total of the same session id adds; a lower total adds in full (D176)."""
+        total = units(result)
+        if not model_usage(result):
+            self.units += total
+            return
+        key = str(result.get("session_id") or self.started_id or "")
+        kept = self.totals.get(key, 0)
+        self.units += total - kept if total >= kept else total
+        self.totals[key] = total
+
     def probe(self) -> None:
         """One tiny session on haiku before session 1: its `rate_limit_event` lines bring the first plan numbers."""
 
@@ -991,7 +1017,7 @@ class Run:
             if isinstance(event, dict) and event.get("type") == "rate_limit_event":
                 self.limits(event, live=False)
             elif isinstance(event, dict) and event.get("type") == "result":
-                self.units += units(event)
+                self.count(event)
 
         env = dict(os.environ)
         env.pop(judge.KEY_VAR, None)
@@ -1060,12 +1086,10 @@ class Run:
         result: dict | None = None,
         cuts: int = 0,
     ) -> None:
-        """Print a session's end sentence with the plan use, add its units and rises, keep what the session changed.
+        """Print a session's end sentence with the plan use, add its rises, keep what the session changed.
 
-        `seconds` is the time of its parts, without the waits of its cuts.
+        `seconds` is the time of its parts, without the waits of its cuts. Its units counted as its events came.
         """
-        if result is not None:
-            self.units += units(result)
         self.keep_rises(step, cuts)
         line = sentence(f"Session {number} finished after {duration(seconds)}{cut_words(cuts)}: {outcome}")
         line += self.plan_part()
@@ -1160,7 +1184,6 @@ class Run:
                 if why:
                     self.finish(number, step, spent, why, before, result, cuts)
                     return "failed"
-                self.units += units(result)
                 paused, effort, prompt, self.early = True, self.efforts["review"], REVIEW_PROMPT, ""
                 self.say(f"Session {number} starts its review on {self.model(step)} at effort {effort}.")
                 continue
@@ -1177,8 +1200,6 @@ class Run:
                 self.say(f"Session {number} goes on with your answer.")
                 continue
             # The 5-hour limit cut this part: wait for its reset, then resume the latest session id.
-            if result is not None:
-                self.units += units(result)
             resume = str((result or {}).get("session_id") or self.started_id or "")
             resets = self.windows[FIVE_HOUR].resets
             is_late = resets is not None and resets <= clock()

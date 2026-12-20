@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — The run's units count helpers
+
+`skills/brainstorming/auto_loop.py` (D176). The report's units now come from the
+`modelUsage` numbers of each `result` event, so helpers count too. A session and its
+resumes add only the growth of their total, so nothing counts twice. Totals are about 7%
+higher than before. Seven new unit tests; the old ones pass unchanged.
+
 ## 2026-12-20 — The phase order reads the letter
 
 `skills/brainstorming/auto_loop.py` (D169). The loop sorts queue entries by the letter of

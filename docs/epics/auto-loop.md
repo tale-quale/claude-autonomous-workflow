@@ -122,9 +122,13 @@ waits for you:
 ```
 
 - The dollars are `total_cost_usd` of the session's result.
-- The units come from the `usage` numbers of the result, with the weights of
+- The units come from the `modelUsage` numbers of every `result` event, which hold
+  the main agent and its helpers, with the weights of
   [cheaper-sessions](cheaper-sessions.md): input 1, cache read 0.1, cache write 2,
-  output 5. A missing number counts as 0.
+  output 5. A missing number counts as 0. These totals run on over a session and its
+  resumes, so the run keeps the last total per session id and adds only its growth; a
+  lower total adds in full. A `result` with no `modelUsage` adds its `usage` numbers
+  once per event (D176).
 - A design whose decision changes nothing prints `parked` in place of `decided`.
 - A failed session prints `failed:` and the first 200 characters of its result text. A
   session that ran over its time limit prints `failed: time limit, cost unknown`, and

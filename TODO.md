@@ -2,31 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] The run's units count helpers and every `result` event — D176.
-  In `skills/brainstorming/auto_loop.py`:
-  1. `units()` reads `modelUsage` of a `result` event when it holds at least one model:
-     the sum over all models of `inputTokens` x 1, `cacheReadInputTokens` x 0.1,
-     `cacheCreationInputTokens` x 2, `outputTokens` x 5 (the weights of `WEIGHTS`). A
-     missing number counts as 0.
-  2. The run keeps the last such total per session id (`session_id` of the event, else
-     the started id). Each `result` event adds the new total minus the kept one; a new
-     total lower than the kept one adds in full. Then the new total is kept.
-  3. A `result` event with no `modelUsage` adds its `usage` units, as today, once per
-     event.
-  4. The count happens where the events are read, for every `result` event, also in
-     the probe. The three later adds go: at a session's end, at the pause before a
-     review, at a cut by the 5-hour limit. Nothing counts twice.
-  5. `docs/epics/auto-loop.md`: the line "The units come from…" says the new rule.
-     `docs/auto-loop-manual.md`, "Units": one sentence, that helpers count, and that
-     totals before this change are about 7% lower. `CHANGELOG.md` gets its line.
-  6. Delete the `## Discovered` entry "The report's units leave out the calls of
-     helpers"; this item builds its fix.
-  No live run. Closed when: unit tests show (a) a result with `modelUsage` counts main
-  and helper numbers of two models; (b) two `result` events of one session with totals
-  56,998 and 56,998 add 56,998; (c) a resumed part with total 59,820 after 56,998 adds
-  2,822 more; (d) a lower
-  total after a higher one adds in full; (e) a result without `modelUsage` counts as
-  before, and the old tests pass unchanged; the full test suite passes.
 - [ ] [phase 11] The live check of the cache — D162, D163. Design:
   `docs/epics/workflow-audit.md`, Part 3, "The check". Run it exactly as written there:
   five Opus runs and six Haiku probes, in the fixed order, with a throwaway script in a
@@ -75,13 +50,6 @@
   counted at 0. Of 34 long builds, 23 closed an item (68%; normal builds 66%), 17 changed
   more than 4 code files, and 26 ran live tools 5 times or more. The split waits for the
   live check of D162, which adds here whether cache reads count toward the plan limit.
-- [phase 7] [owner] The report's units leave out the calls of helpers. Live check of the review
-  effort, 2026-10-27, session f02facd7: the report says 165,899 units, which is the probe
-  (17,824) plus the session's two parts (82,485 and 65,591) from their logs. The
-  Skeptic helper's own log, `subagents/agent-ac7d28e4608faa8c6.jsonl`, holds 39,639 more
-  units, so the true total is about 205,500 (19% missing). `units()` reads only the
-  `usage` of the `result` event. D176 (2026-12-20) counts helpers; its `## Now` item
-  deletes this entry.
 - [phase 7] [owner] The loop counts a cache read at 0.1 (`WEIGHTS` in `auto_loop.py`), but the
   5-hour points of 210 loop sessions fit best with a read weight of 0, in three groups:
   Opus in November, Opus in December, Fable in December. Opus, December, 175 sessions:

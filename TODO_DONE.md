@@ -1470,3 +1470,28 @@ Search it by keyword and read only the matching item. Never read it whole.
   entry without a phase number still goes last; `[phase 999]` keeps its meaning. Closed
   when: a unit test shows that order for both `fresh` and the waiting pick; the full test
   suites pass; `CHANGELOG.md` has its line.
+- [x] [phase 7] The run's units count helpers and every `result` event — D176.
+  In `skills/brainstorming/auto_loop.py`:
+  1. `units()` reads `modelUsage` of a `result` event when it holds at least one model:
+     the sum over all models of `inputTokens` x 1, `cacheReadInputTokens` x 0.1,
+     `cacheCreationInputTokens` x 2, `outputTokens` x 5 (the weights of `WEIGHTS`). A
+     missing number counts as 0.
+  2. The run keeps the last such total per session id (`session_id` of the event, else
+     the started id). Each `result` event adds the new total minus the kept one; a new
+     total lower than the kept one adds in full. Then the new total is kept.
+  3. A `result` event with no `modelUsage` adds its `usage` units, as today, once per
+     event.
+  4. The count happens where the events are read, for every `result` event, also in
+     the probe. The three later adds go: at a session's end, at the pause before a
+     review, at a cut by the 5-hour limit. Nothing counts twice.
+  5. `docs/epics/auto-loop.md`: the line "The units come from…" says the new rule.
+     `docs/auto-loop-manual.md`, "Units": one sentence, that helpers count, and that
+     totals before this change are about 7% lower. `CHANGELOG.md` gets its line.
+  6. Delete the `## Discovered` entry "The report's units leave out the calls of
+     helpers"; this item builds its fix.
+  No live run. Closed when: unit tests show (a) a result with `modelUsage` counts main
+  and helper numbers of two models; (b) two `result` events of one session with totals
+  56,998 and 56,998 add 56,998; (c) a resumed part with total 59,820 after 56,998 adds
+  2,822 more; (d) a lower
+  total after a higher one adds in full; (e) a result without `modelUsage` counts as
+  before, and the old tests pass unchanged; the full test suite passes.
