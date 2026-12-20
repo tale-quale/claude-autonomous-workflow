@@ -2018,3 +2018,42 @@ number of ratings for a search winner (the owner wants no filter by ratings, D94
 third group for search winners in the counts (the digest is at its size limit, and
 Claude would read more in every run); a warning line in the skill (the list already
 shows the ratings and the search place).
+
+## 2026-12-20 — Auto design: a headless build that did not hand over
+
+Epic: [one-item-sessions](one-item-sessions.md), "The safety stop, removed (D126)"
+
+**Understanding.**
+
+- The finding: a headless build met an unclear rule and did not hand it over as D103
+  says. It wrote the question into the `## Now` item, added no `[design]` entry and
+  committed nothing. The loop failed the session for uncommitted changes. Toy of the
+  phase 8 live check, session 3471cd12, 2026-10-26.
+- The cause is in the entry itself: the settings rejected the build skill three times,
+  so the session ran without the hand-over rule.
+- The skill was rejected because it declared a hook in its frontmatter. D126 removed
+  that hook the same day. Without the hook, the same options load the skill.
+- A later headless build handed over correctly: session 93a038b1, 2026-11-06, commit
+  70eb789 of its toy holds the `[design]` entry and the waiting note (`waits-list.md`,
+  "Measured 2026-11-06 (D148)").
+- The loop already stops such a run: it fails a session that leaves uncommitted
+  changes, and it does not start on such a tree.
+- Not wanted: text that every build session loads, or code for a failure with no
+  known cause left.
+
+**Assumptions,** made by the model: the rejected skill was the only cause of the failed
+hand-over; nobody adds a hook to the build skill's frontmatter again without a headless
+check; one correct headless hand-over is enough evidence at this cost.
+
+### D175 — A headless build that did not hand over: nothing changes
+
+**Short:** Decided by the model (plain 0.05): nothing changes in `auto_loop.py` or the
+build skill, and the entry is dropped. The failure had one cause: the settings rejected
+a skill with a hook in its frontmatter, so the build ran without the hand-over rule.
+D126 removed the hook, and a later headless build handed over as D103 says (session
+93a038b1, 2026-11-06). What is lost: if a build runs without its skill again, it can
+repeat this. The loop then fails the session for uncommitted changes and names the
+files, but it does not say that the skill did not load. The owner cleans the tree by
+hand. Rejected: a loop check that the build skill loaded (code for a failure not seen
+since its cause went); the hand-over rule copied into the `/goal` line (text that every
+build session pays for).

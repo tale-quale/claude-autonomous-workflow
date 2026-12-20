@@ -41,14 +41,6 @@
 
 ## Discovered
 
-- [phase 7] [owner] A headless build that met an unclear rule did not hand it over as D103
-  says. It wrote its question into the `## Now` item, added no `[design]` entry and
-  committed nothing: not `TODO.md`, and not the 2 modules it had finished with passing
-  tests. Its reply ended with `AWAITING USER DECISION`. The loop then failed the
-  session ("it left uncommitted changes in TODO.md"), and the next run would refuse to
-  start on that tree. Toy of the phase 8 live check, session 3471cd12, 2026-10-26.
-  The same session's three `Skill` calls for `autonomous-development` were rejected by
-  the settings, so it ran without the skill (`one-item-sessions.md`, "The safety stop, removed", run 1).
 - [phase 7] [owner] The run total of units in the report is too low. Report
   `nono-grid-20261026-2149.txt`: 13,042,237 units for 50 sessions. The 51 headless
   session logs of that run (2026-10-26 21:49 to 2026-10-27 12:06, PDT), summed by a
