@@ -1930,3 +1930,54 @@ start costs about the same as the write, and the line would load in every build 
 with no measured gain); a keep-alive call every 50 minutes (it needs a running process,
 reads the whole context each time, and loses on an overnight wait); a size stop (D126
 removed it).
+
+## 2026-12-20 — Auto design: failed folders after a library update
+
+Epic: [skill-library-update](skill-library-update.md), "Failed folders after the run"
+
+**Understanding.**
+
+- The finding: after a run with `failed` folders, the state file holds the new
+  release. A second run on that release prints `up to date`, tries nothing again and
+  names no failed folder.
+- The only failure seen is `pentest-tools`: Defender blocks one of its files in every
+  run. Defender stays on (D78).
+- The owner starts each update himself (D76). The update calls no model (D77).
+- Measured 2026-12-20: the collection published 12 releases in 15 days.
+- Not wanted: an update that downloads by itself again and again; new text in
+  `SKILL.md`.
+
+**Assumptions,** made by the model: the collection keeps releasing about daily; a
+failure that passes by itself is rare (none seen); the owner reads the report of the
+run in which a folder fails.
+
+### D173 — Failed folders after an update: nothing changes
+
+**Short:** Decided by the model (plain 0.09): nothing changes in `skill_update.py` and
+the entry is dropped. What is lost: for about one day, until the collection's next
+release, a second run prints `up to date` without naming the folders that failed, and
+a folder that failed for a passing reason waits for that release. Rejected: a list of
+failed folders in the state file with a second line after `up to date` (a build of
+about 100,000 tokens for a gap of about one day); a flag `--retry` (no seen case needs
+it; for `pentest-tools` a 135 MB download that fails again); an automatic retry on
+every update (an endless download while one folder always fails); keeping the old
+release in the state file (the same).
+
+The first draft held the list, the second line and `--retry`. The check answered
+`review` for it (it changed D76's state file). The review, one Skeptic helper,
+verdict REVISE:
+
+1. `--retry` is not needed: the only failure seen is permanent. **Accepted**; the
+   flag is gone.
+2. The real library's state file has no list, so the fix shows nothing before the
+   next full run. **Accepted**; one reason the list is gone too.
+3. A session could run `--retry` by itself, and each try makes Defender report the
+   file again. **Accepted** with 1.
+4. A retry without `--edited-since` skips a folder with no record. **Void** after 1.
+5. `--retry` is a full update, so deleted folders come back. **Void** after 1.
+6. "A retry of the failed folders only saves nothing" was not measured. **Void**
+   after 1.
+7. `up to date` followed by `failed` contradicts itself, and the line never leaves.
+   **Accepted**; the line is gone.
+8. "Releases often" was not measured. **Accepted**: measured, 12 releases in 15 days.
+   That made the gap about one day, and the whole build not worth its cost.

@@ -41,10 +41,6 @@
 
 ## Discovered
 
-- [phase 5] [owner] After a run with `failed` folders, `UPSTREAM.json` holds the new release,
-  so the next run prints `up to date` and does not try those folders again before
-  the collection's next release — skill_update.py, `update()`. Read from the code
-  2026-10-08; not yet seen on the real library.
 - [phase 6] [owner] 2 of the 6 search winners of the test set are tiny apps with a first
   search place: 27 and 824 ratings, 29 and 93 reviews. The winner group counts them
   like the chart apps. Seen in the second real run, 2026-10-11.

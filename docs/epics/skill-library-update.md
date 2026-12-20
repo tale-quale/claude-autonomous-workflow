@@ -184,6 +184,41 @@ Three details the build settled, inside the rules above:
   back either, the run stops, keeps the temporary folder and names the place of the
   old folder. No state file is written.
 
+### Failed folders after the run (D173)
+
+Status: decided by the model, 2026-12-20. Nothing changes.
+
+**The finding.** A real run writes the new release into the state file, also when
+folders are `failed`. A second run on the same release prints `up to date` and stops
+before the download. It does not try the failed folders again and does not name
+them. Read from `update()` on 2026-10-08.
+
+**The decision.** The script, the state file and the skill text stay as they are.
+
+**Why.** Measured 2026-12-20: the collection published 12 releases in the 15 days
+before (v21.11.0 on 2026-12-06 to v22.9.0 on 2026-12-20). So a run after a failure
+nearly always meets a new release. It then runs in full, tries the failed folders
+again and names them in its report. The only failure seen is permanent: Defender
+blocks one file of `pentest-tools` in every run (3 of 3, all on 2026-10-08).
+
+**What is lost.** For about one day after a run with failed folders, a second run
+prints `up to date` and does not name them. A folder that failed for a passing
+reason, such as a locked file, waits for the next release.
+
+**Not picked.**
+
+- **A list of the failed folders in the state file, and a second line after `up to
+  date`.** The first draft. A build session of about 100,000 tokens (an estimate)
+  for a gap of about one day. The real library's state file has no list, so it
+  would show nothing before the next full run, which names the folder anyway.
+- **A flag `--retry`.** No seen case needs it. For `pentest-tools` it downloads
+  135 MB, takes about 3.5 minutes, fails again and makes Defender report the same
+  file once more. It is a full update, so folders the owner deleted come back.
+- **Every update tries the failed folders again by itself.** An endless download
+  while one folder fails every time.
+- **The state file keeps the old release after a failure.** The same endless
+  download.
+
 ## The skill's text
 
 `skills/find-skill/SKILL.md` gets one section after "The keywords". The frontmatter
