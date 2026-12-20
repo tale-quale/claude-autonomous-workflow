@@ -1899,3 +1899,34 @@ hook that turns a pasted `/goal` line into a goal.
 audit of 2026-12-20 already weighed these stops; D161 and D166 decided no new rule and no
 change to the blocked set. Rejected: a check whether the second build could see the first
 one's question.
+
+## 2026-12-20 — Auto design: a late answer in a long `/goal` session
+
+**Understanding.**
+
+- The finding: a `/goal` session that waits more than an hour for the owner writes its
+  whole context to the cache again on the next turn. MeshBowl session 16da9ecb,
+  2026-10-14: about 390,000 and 409,000 tokens, after gaps of 2 and 4.5 hours.
+- The cache keeps a context for about an hour; no setting makes it longer.
+- Since the finding, three decisions made the cost small: one item per session keeps a
+  build near 100,000 tokens of context (D126); a hand-over reply asks for `/clear`
+  (D105); the loop's `--ask` waits at most 50 minutes (D145).
+- Nothing may add text to every session without a measured gain.
+- Not wanted: a new stop rule, a size stop, a background process.
+
+**Assumptions,** made by the model: the owner answers a by-hand `/goal` session late
+only now and then; a new session start costs about as much as the cache write of a
+normal build, up to about 100,000 units (`one-item-sessions.md`, an estimate); the
+long builds of the `[phase 8]` entry are handled there, not here.
+
+### D172 — A late answer in a by-hand `/goal` session: nothing changes
+
+**Short:** Decided by the model (plain 0.38): nothing changes and the entry is dropped.
+What is lost: an answer that comes more than an hour late in a by-hand `/goal` session
+writes that session's context to the cache once more, about 100,000 tokens for a normal
+build and up to about 200,000 for a long one; it was 408,000 before D126. Rejected: a
+line in the build skill that tells the owner to start a new session after an hour (a new
+start costs about the same as the write, and the line would load in every build session
+with no measured gain); a keep-alive call every 50 minutes (it needs a running process,
+reads the whole context each time, and loses on an overnight wait); a size stop (D126
+removed it).
