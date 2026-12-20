@@ -2,6 +2,31 @@
 
 ## Now
 
+- [ ] [phase 7] The run's units count helpers and every `result` event — D176.
+  In `skills/brainstorming/auto_loop.py`:
+  1. `units()` reads `modelUsage` of a `result` event when it holds at least one model:
+     the sum over all models of `inputTokens` x 1, `cacheReadInputTokens` x 0.1,
+     `cacheCreationInputTokens` x 2, `outputTokens` x 5 (the weights of `WEIGHTS`). A
+     missing number counts as 0.
+  2. The run keeps the last such total per session id (`session_id` of the event, else
+     the started id). Each `result` event adds the new total minus the kept one; a new
+     total lower than the kept one adds in full. Then the new total is kept.
+  3. A `result` event with no `modelUsage` adds its `usage` units, as today, once per
+     event.
+  4. The count happens where the events are read, for every `result` event, also in
+     the probe. The three later adds go: at a session's end, at the pause before a
+     review, at a cut by the 5-hour limit. Nothing counts twice.
+  5. `docs/epics/auto-loop.md`: the line "The units come from…" says the new rule.
+     `docs/auto-loop-manual.md`, "Units": one sentence, that helpers count, and that
+     totals before this change are about 7% lower. `CHANGELOG.md` gets its line.
+  6. Delete the `## Discovered` entry "The report's units leave out the calls of
+     helpers"; this item builds its fix.
+  No live run. Closed when: unit tests show (a) a result with `modelUsage` counts main
+  and helper numbers of two models; (b) two `result` events of one session with totals
+  56,998 and 56,998 add 56,998; (c) a resumed part with total 59,820 after 56,998 adds
+  2,822 more; (d) a lower
+  total after a higher one adds in full; (e) a result without `modelUsage` counts as
+  before, and the old tests pass unchanged; the full test suite passes.
 - [ ] [phase 11] The live check of the cache — D162, D163. Design:
   `docs/epics/workflow-audit.md`, Part 3, "The check". Run it exactly as written there:
   five Opus runs and six Haiku probes, in the fixed order, with a throwaway script in a
@@ -41,13 +66,6 @@
 
 ## Discovered
 
-- [phase 7] [owner] The run total of units in the report is too low. Report
-  `nono-grid-20261026-2149.txt`: 13,042,237 units for 50 sessions. The 51 headless
-  session logs of that run (2026-10-26 21:49 to 2026-10-27 12:06, PDT), summed by a
-  script with the same weights: 16,922,954 units, so about 3.9 million (23%) are
-  missing. The sessions that the 5-hour limit cut (2, 19, 34) and the one that Ctrl+C
-  stopped (50) cost 2.2 million units in their logs; whether the count misses them is
-  not checked.
 - [phase 8] [owner] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
@@ -62,8 +80,8 @@
   (17,824) plus the session's two parts (82,485 and 65,591) from their logs. The
   Skeptic helper's own log, `subagents/agent-ac7d28e4608faa8c6.jsonl`, holds 39,639 more
   units, so the true total is about 205,500 (19% missing). `units()` reads only the
-  `usage` of the `result` event. Whether this explains the nono-grid gap above is not
-  checked.
+  `usage` of the `result` event. D176 (2026-12-20) counts helpers; its `## Now` item
+  deletes this entry.
 - [phase 7] [owner] The loop counts a cache read at 0.1 (`WEIGHTS` in `auto_loop.py`), but the
   5-hour points of 210 loop sessions fit best with a read weight of 0, in three groups:
   Opus in November, Opus in December, Fable in December. Opus, December, 175 sessions:

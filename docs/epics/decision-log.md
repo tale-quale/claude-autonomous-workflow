@@ -2057,3 +2057,56 @@ files, but it does not say that the skill did not load. The owner cleans the tre
 hand. Rejected: a loop check that the build skill loaded (code for a failure not seen
 since its cause went); the hand-over rule copied into the `/goal` line (text that every
 build session pays for).
+
+## 2026-12-20 — Auto design: the run total of units is too low
+
+Epic: [auto-loop](auto-loop.md), the line "The units come from…" under the report's format
+
+**Understanding.**
+
+- The finding: the `Total:` line of a loop report showed 13.0 million units for a run
+  whose session logs held 16.9 million (23% missing). A second entry found one cause in
+  one session: the count leaves out the calls of helpers.
+- The number is for the owner. It says how much a run cost. Nothing in the loop reads
+  it; the plan percent comes from other numbers.
+- Measured 2026-12-20 on the 18 runs whose logs still exist, 94.0 million reported
+  units: the report matches the main agents' logs (95.6 million), and the helpers' logs
+  hold 6.6 million more, about 7%. The logs of the October run are gone, so its 23% is
+  not explained in full.
+- Measured in one Haiku test session with one helper, then one resume: the session
+  printed two `result` events. `usage` held one turn each (25,651 and 3,941 units).
+  `modelUsage` held 56,998 units in both, the main agent and the helper together (the
+  stream: 28,132 and 27,406). After the resume `modelUsage` held 59,820, so it runs on
+  over the whole session, and `usage` held only the new part (2,821).
+- So the count loses two things: every helper call, and each `result` event before the
+  last one of a part. The loop keeps only the last event.
+- Success: the total holds helpers and every `result` event, and no part of a resumed
+  session counts twice.
+- Not a goal: the weights (D162 measures them), the plan percent, units per session in
+  the report, and old reports.
+
+**Assumptions.**
+
+- `modelUsage` keeps its field names: `inputTokens`, `cacheReadInputTokens`,
+  `cacheCreationInputTokens`, `outputTokens`, one object per model.
+- A helper's tokens get the same weights as the main agent's, whatever its model.
+  `WEIGHTS` knows no model today.
+- A session with no `result` event at all stays uncounted: a kill by the time limit, by
+  Ctrl+C, or a crash. 2 of about 270 sessions in the measured runs.
+- New totals are about 7% higher than old ones for the same work, more in runs with
+  many design reviews. Old reports are not corrected.
+- No live run is needed in the build: the test session above measured the numbers.
+
+### D176 — The run's units come from `modelUsage`, with helpers, counted once per session
+
+**Short:** Decided by the model (plain 0.58): `auto_loop.py` counts units from the
+`modelUsage` numbers of every `result` event, which hold the main agent and its
+helpers. These numbers run on over a session and its resumes, so the loop keeps the
+last total per session id and adds only the growth; a total lower than the kept one
+counts in full. A `result` with no `modelUsage` counts from `usage`, as before, once per
+event. This also answers the entry "The report's units leave out the calls of helpers".
+Still lost: a session killed before any `result` event. Rejected: reading the session
+log files of Claude Code (exact for killed sessions too, but a private file layout, and
+more code); summing the `usage` of each message in the stream (it missed output tokens:
+55,538 against 56,998, and needs a rule for repeated messages); nothing changes (the
+total stays about 7% low, 20% and more for reviewed designs).
