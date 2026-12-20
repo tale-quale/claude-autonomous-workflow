@@ -1753,3 +1753,127 @@ Linux and macOS (another terminal mode for the whole run, and the owner does not
 them); a second press that takes the request back (a held key repeats itself, so the
 result would be a matter of luck); a key check during the question (it would take keys
 from the answer); an option to turn the key off (no need known).
+
+## 2026-12-20 — Audit of the workflow: three changes after its review
+
+Epic: [workflow-audit](workflow-audit.md)
+
+**Understanding.**
+
+- A full audit of the workflow: faster development, fewer tokens with no loss of quality,
+  and the most exact designs.
+- It measured 306 sessions since 2026-10-26 and found one new fact: cache reads seem to
+  count almost nothing toward the plan limit.
+- Three parts get built: a live check of the cache with the loop's cache switch, nine
+  skills that leave the start-up text, and a small roles file for the design review.
+- Two parts of the first design were dropped in its review: a rule for outside tools in
+  designs, and a narrower unblock in the loop. The split of long builds waits.
+- Nothing may add tokens to every session without a measured gain.
+- It works when the check gives a clear yes or no, every unit test passes and the text
+  checks pass.
+- Not wanted: changes to effort levels, models, the size guide, the `/goal` question or
+  the loop's unit weights.
+
+**Assumptions,** confirmed with the design and its review: the plan counts the two caches
+alike for every model, so a check on Opus also decides for Fable sessions; a run with
+`--ask` keeps the 1-hour cache; if the 5-minute switch has no effect on the owner's plan,
+the cache part ends there; `claude-approvals` stays in the skill list; text changes get
+text checks only, with no headless test run; one new epic, phase 11, four `## Now` items;
+the read weight of the old reports goes to `## Discovered` as a fact.
+
+### D161 — Designs get no new rule for outside tools
+
+**Short:** Brainstorming gets no rule to check how an outside tool behaves before a
+design is written; nothing changes. Of 17 long builds that ended waiting, 8 stopped on an
+outside tool's behavior, and a check at design time could have caught 2 or 3. Rejected:
+the rule of the first design (dropped in the review, D168: it saves about as many tokens
+as it costs, and an unattended design session would judge by itself which targets it may
+run a tool against); a narrower rule, the same tool against the same target and the
+expected result in the item (still no measured gain).
+
+### D162 — One live check measures what cache writes and reads count toward the plan limit
+
+**Short:** Five headless Opus runs and six Haiku probes, in a fixed order and with fixed
+rules, measure the 5-hour points of a 1-hour cache write, a 5-minute cache write and
+cache reads; about 25–35% of one 5-hour window, once. The owner chose this after the
+options. Rejected: drop the cache question (a possible 14–27% by session type stays
+unused); turn the 5-minute cache on without a check (up to 13% more use on builds if both
+writes count the same, and nobody would know); a fit of old reports alone (done: it
+cannot tell the weight of a write); smaller prompts when the plan number has decimals (a
+second way to run a check that runs once); runs in turn, A B A B (more rounding error).
+
+### D163 — The loop gets the 5-minute cache only after a clear yes of the check
+
+**Short:** After `Writes: yes` from the check of D162, `auto_loop.py` sets
+`FORCE_PROMPT_CACHING_5M=1` for every session it starts; a run with `--ask` keeps the
+1-hour cache, so D145 holds. `yes` needs a ratio of 1.3 or more, two runs of each type
+within 2 points, at most 10% of the B runs' writes in the 1-hour cache, and a start-up
+text that B2 reads from the cache like A2; every other case is `no`, and nothing is
+built. The line is 1.3: the price list gives 1.6, equal counting 1.0, and the break-even
+is 1.22 for builds, 1.09 for designs and 1.02 for triage. Rejected: a line of 1.5 (one
+percent of rounding could turn a true 1.6 into a no); the 5-minute cache with `--ask`
+too (an answer after 50 minutes would write the whole context again); a second check on
+Fable (the cost again; a named risk in its place).
+
+### D164 — Nine new skills become slash-only
+
+**Short:** Nine skills that joined the skill list after D38 get `"user-invocable-only"`
+in `skillOverrides`: six `anthropic-skills` ones (two widget builders, two browser
+skills, computer use, deep research), `ship-local`, `steward` and `eval-builder`. About
+1,400 tokens leave every session's start-up text (an estimate; two Haiku runs measure
+it). The rules of D38 hold. Rejected: `claude-approvals` too (its description guards
+edits to a Claude Approvals policy file); removing unused tools from loop sessions as
+well (under 1%, and a changed tool list loses the shared cache).
+
+### D165 — The design review reads its roles from a small file, not from the library skill
+
+**Short:** The four roles of a design review move to
+`skills/brainstorming/review-roles.md`, about 300 tokens; step 1 of "Design review" reads
+that file, and the loop no longer adds the library skill's folder. The review of D26 and
+D61 is unchanged, and `auto-design.md` is not touched. Reason: the 73 auto designs read
+the library skill's 1,729 tokens 56 times for the roles alone, about 0.3% of all units.
+Rejected: the whole "Design review" section in a side file (the first design: six files
+for the same gain); the roles inside `SKILL.md` (text in every session for a rare step);
+moving "Queue triage" and "Choosing project skills" too (under 1%, edits in four files);
+moving "Goal condition" (the loop reads the `/goal` line there).
+
+### D166 — The blocked set stays as D141 set it
+
+**Short:** A decided hand-over still empties the whole blocked set; nothing changes.
+About 30 builds since November started later in a run and found every item waiting,
+about 55,000 units each; why each one started was not counted. Rejected: a decided
+hand-over unblocks only the items that name its entry (dropped in the review, D168: an
+item that names the entry in other words would stay blocked, and an unattended run would
+end early); a `[waits]` mark on items (D141 ruled it out).
+
+### D167 — The split of long builds waits for the live check
+
+**Short:** Nothing changes in the size guide of D119 now; the `[phase 8]` entry stays in
+`## Discovered` with the new numbers, and the check of D162 adds whether cache reads
+count. The owner chose this after the options. Reason: long builds close an item as often
+as normal ones (68% against 66%), and if reads count nothing a split only adds session
+starts. Rejected: drop the entry now (long builds use 51% of build cost even without
+reads); a live run of an outside tool as its own item now (more sessions, and maybe more
+cost in all).
+
+### D168 — The review of the workflow audit: REVISE, twelve objections
+
+**Short:** A Skeptic review (58,941 tokens) brought 12 objections before the commit, and
+the designer corrected 3 of his own numbers (13–15); the owner agreed with every proposed
+verdict. Accepted: the check runs in block order, each type's two runs must agree within
+2 points, and the odds of a wrong result are worked out (1); the break-even by session
+type is in the epic and Fable is a named risk (2, in part); run C has chained steps, a
+line that scales with the tokens read, and `Reads: unclear` (3); the check's rules are
+exact: 10% for "no effect", no smaller prompts, output in the reads rule (4); the rule
+for outside tools is dropped: it can run a tool against a host the owner does not own,
+and its cost and gain are unproven (5 in part, 6, 9); the narrower unblock is dropped: it
+can keep a buildable item blocked, and its need is unproven (7, 10); every share is given
+without reads too (8); the review's file shrinks to the roles, with `auto-design.md`
+untouched (11, in part); `claude-approvals` stays listed and two Haiku runs measure the
+skills' saving (12); 8 of the 17 long waiting builds stopped on an outside tool, not
+"nearly all" (13); 30 empty builds since November, not 38 (14); the start-up growth is
+partly the projects' own files (15). Rejected: a higher line than 1.3 (2, in part; the
+two likely results are 1.0 and 1.6); "a headless session may not find the roles file"
+(11, in part; the loop adds that folder, and `auto-design.md` is read from it in every
+design); "the `skillOverrides` value is unverified" (12, in part; 27 such keys work
+today).
