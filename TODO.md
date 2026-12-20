@@ -2,12 +2,6 @@
 
 ## Now
 
-- [ ] [phase 7] The phase order reads the letter — D169. In `skills/brainstorming/auto_loop.py`,
-  the sort key of `phase_number` reads a letter after the number: `[phase 4]` before
-  `[phase 4b]`, `[phase 4b]` before `[phase 4c]`, `[phase 4c]` before `[phase 5]`; an
-  entry without a phase number still goes last; `[phase 999]` keeps its meaning. Closed
-  when: a unit test shows that order for both `fresh` and the waiting pick; the full test
-  suites pass; `CHANGELOG.md` has its line.
 - [ ] [phase 11] The live check of the cache — D162, D163. Design:
   `docs/epics/workflow-audit.md`, Part 3, "The check". Run it exactly as written there:
   five Opus runs and six Haiku probes, in the fixed order, with a throwaway script in a

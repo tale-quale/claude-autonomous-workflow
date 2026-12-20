@@ -1464,3 +1464,9 @@ Search it by keyword and read only the matching item. Never read it whole.
   where it tells how to start a `/goal` session: a pasted `/goal` line sets no goal, so
   type `/goal` as a command. Closed when: the line is in `README.md`; `CHANGELOG.md` has
   its line. Text check only, no headless run.
+- [x] [phase 7] The phase order reads the letter — D169. In `skills/brainstorming/auto_loop.py`,
+  the sort key of `phase_number` reads a letter after the number: `[phase 4]` before
+  `[phase 4b]`, `[phase 4b]` before `[phase 4c]`, `[phase 4c]` before `[phase 5]`; an
+  entry without a phase number still goes last; `[phase 999]` keeps its meaning. Closed
+  when: a unit test shows that order for both `fresh` and the waiting pick; the full test
+  suites pass; `CHANGELOG.md` has its line.

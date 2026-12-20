@@ -485,6 +485,17 @@ class LoopTest(unittest.TestCase):
             twin = SWEEP.replace("Every sweep", "Each sweep")
             self.assertEqual(choose([], [TAGS, twin, SWEEP]), ("design", twin[2:]))
             self.assertEqual(choose([], [TAGS, SWEEP, twin]), ("design", SWEEP[2:]))
+        with self.subTest("the letter of a phase counts: 4, 4b, 4c, 5, then no number (D169)"):
+            later = [f"- [phase {mark}] A finding of sub-phase {mark}." for mark in ("5", "4c", "4b", "4")]
+            later.insert(2, "- A finding without a phase.")
+            order = [later[4], later[3], later[1], later[0], later[2]]
+            self.assertEqual(auto_loop.fresh([entry[2:] for entry in later]), [entry[2:] for entry in order])
+            seen = [entry.replace("] A", "] [owner] A").replace("- A", "- [owner] A") for entry in order]
+            for count, entry in enumerate(seen):
+                queue = [seen[order.index(fresh_entry)] for fresh_entry in later]
+                self.assertEqual(choose([], queue, [text(done) for done in seen[:count]]), ("design", entry[2:]))
+            self.assertLess(auto_loop.phase_number("[phase 4c] x"), auto_loop.phase_number("[phase 999] x"))
+            self.assertLess(auto_loop.phase_number("[phase 999] x"), auto_loop.phase_number("x"))
         with self.subTest("a [draft] entry is never chosen"):
             self.assertEqual(choose([], [DRAFT, SWEEP]), ("design", SWEEP[2:]))
             self.assertEqual(choose([], [SWEEP_DRAFT, DRAFT]), only_drafts)

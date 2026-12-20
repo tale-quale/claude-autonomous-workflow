@@ -129,7 +129,7 @@ REVIEW_PROMPT = "review it"  # what resumes it at the review effort, as the owne
 HELPER_TOOL = "Agent"  # the tool that starts a helper, such as the Skeptic of a review
 NO_CONSOLE = "--ask needs a console for your answers, and standard input is not a terminal"
 NO_PLAN_WORK = "The loop starts no new plan work: that needs your /brainstorming."  # under the stop line of lines 5-7
-PHASE_NUMBER = re.compile(r"\[phase (\d+)")
+PHASE_NUMBER = re.compile(r"\[phase (\d+)([a-zA-Z]?)")
 NOT_YET = re.compile(r"(?:\*\*)?\[phase 999\]")  # an item that waits until the owner says so
 TODO_DONE = "TODO_DONE.md"
 BOXES = {"- [ ]": False, "- [x]": True, "- [X]": True}  # whether an item with this box is ticked
@@ -462,10 +462,12 @@ def fresh(entries: list[str]) -> list[str]:
     return sorted((entry for entry in entries if "[owner]" not in marks(entry)), key=phase_number)
 
 
-def phase_number(entry: str) -> float:
-    """The number in an entry's `[phase N]` mark. An entry without such a number goes last."""
+def phase_number(entry: str) -> tuple[float, str]:
+    """The number and letter in an entry's `[phase N]` mark: 4, then 4b, then 4c, then 5 (D169).
+
+    An entry without such a number goes last."""
     found = PHASE_NUMBER.search(marks(entry))
-    return int(found.group(1)) if found else float("inf")
+    return (int(found.group(1)), found.group(2).lower()) if found else (float("inf"), "")
 
 
 def first_words(text: str, texts: list[str]) -> str:

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — The phase order reads the letter
+
+`skills/brainstorming/auto_loop.py` (D169). The loop sorts queue entries by the letter of
+a phase too: `[phase 4]`, then `4b`, then `4c`, then `5`. Before, `4b` and `4c` counted as
+4, and the file order decided. An entry without a phase number still goes last. One new
+unit test covers the triage order and the design pick.
+
 ## 2026-12-20 — The README says to type `/goal`
 
 `README.md` (D170). One line: a pasted `/goal` line sets no goal, so type `/goal` as a
