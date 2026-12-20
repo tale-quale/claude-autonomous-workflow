@@ -41,7 +41,7 @@
 
 ## Discovered
 
-- [phase 8] [owner] 4 of the 28 builds of that nono-grid run grew past the item size guide of
+- [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
   39% of one 5-hour window, and left the item waiting for the owner's look at its
@@ -50,3 +50,5 @@
   counted at 0. Of 34 long builds, 23 closed an item (68%; normal builds 66%), 17 changed
   more than 4 code files, and 26 ran live tools 5 times or more. The split waits for the
   live check of D162, which adds here whether cache reads count toward the plan limit.
+  Draft design: `docs/epics/long-builds-entry.md`. A session on this entry starts from
+  that file.
