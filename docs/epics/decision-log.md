@@ -1877,3 +1877,25 @@ two likely results are 1.0 and 1.6); "a headless session may not find the roles 
 (11, in part; the loop adds that folder, and `auto-design.md` is read from it in every
 design); "the `skillOverrides` value is unverified" (12, in part; 27 such keys work
 today).
+
+## 2026-12-20 — Auto triage: eight findings of phases 2, 7 and 8
+
+### D169 — The phase order reads the letter of a phase mark
+
+**Short:** Decided by the model: fixed. `phase_number` in `auto_loop.py` reads
+`[phase 4b]` and `[phase 4c]` as 4, so the file order decided between them (nono-grid,
+2026-10-26). The sort now reads the letter too: `4` before `4b`, `4b` before `4c`, `4c`
+before `5`. Rejected: leaving it (a later sub-phase can run before an earlier one).
+
+### D170 — A pasted `/goal` line: the README says to type it
+
+**Short:** Decided by the model (Jev 0.83): nothing in the tools changes; the README gets
+one line: a pasted `/goal` line sets no goal, so type `/goal` as a command. Rejected: a
+hook that turns a pasted `/goal` line into a goal.
+
+### D171 — The two questions that ended long builds: dropped
+
+**Short:** Decided by the model (Jev 0.78): nothing changes and the entry is dropped. The
+audit of 2026-12-20 already weighed these stops; D161 and D166 decided no new rule and no
+change to the blocked set. Rejected: a check whether the second build could see the first
+one's question.
