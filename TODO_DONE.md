@@ -1460,3 +1460,7 @@ Search it by keyword and read only the matching item. Never read it whole.
   **Done when:** `python skills/brainstorming/test_auto_loop.py` passes, and the manual
   names Ctrl+X in the four places of step 3.
 
+- [x] [phase 2] The README says to type `/goal` — D170. Add one line to `README.md`,
+  where it tells how to start a `/goal` session: a pasted `/goal` line sets no goal, so
+  type `/goal` as a command. Closed when: the line is in `README.md`; `CHANGELOG.md` has
+  its line. Text check only, no headless run.

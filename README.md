@@ -26,6 +26,9 @@ store reviews of about 20 apps to OpenRouter, for about $0.40 (measured). Design
 
 Design: [docs/epics/workflow-repo.md](docs/epics/workflow-repo.md).
 
+A build by hand starts with the `/goal` line of `skills/autonomous-development/SKILL.md`,
+"Goal condition". A pasted `/goal` line sets no goal, so type `/goal` as a command.
+
 ## The auto loop
 
 A script runs the loop without me: a build, a triage or a design, each in a new

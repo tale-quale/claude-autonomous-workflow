@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-20 — The README says to type `/goal`
+
+`README.md` (D170). One line: a pasted `/goal` line sets no goal, so type `/goal` as a
+command. Nothing in the tools changes.
+
 ## 2026-12-19 — Ctrl+X stops the loop after the current session
 
 `skills/brainstorming/auto_loop.py` (D158–D160, `docs/epics/soft-stop.md`). On Windows
