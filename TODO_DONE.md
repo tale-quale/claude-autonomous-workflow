@@ -1495,3 +1495,12 @@ Search it by keyword and read only the matching item. Never read it whole.
   2,822 more; (d) a lower
   total after a higher one adds in full; (e) a result without `modelUsage` counts as
   before, and the old tests pass unchanged; the full test suite passes.
+- [x] [phase 11] The live check of the cache — D162, D163. Design:
+  `docs/epics/workflow-audit.md`, Part 3, "The check". Run it exactly as written there:
+  five Opus runs and six Haiku probes, in the fixed order, with a throwaway script in a
+  temporary folder, from PowerShell. The owner agreed to these runs and to about 25–35%
+  of one 5-hour window. Start only when nothing else uses the plan. Stop at the first run
+  that reports the session limit; then the lines are `Writes: no` and `Reads: unclear`.
+  Closed when: "The check's result" in the epic holds every number, the ratio, one
+  `Writes:` line and one `Reads:` line; the `[phase 8]` entry in `## Discovered` holds
+  the `Reads:` line; no script and no file of the check is left in the repo.

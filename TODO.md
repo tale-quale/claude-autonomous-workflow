@@ -2,15 +2,6 @@
 
 ## Now
 
-- [ ] [phase 11] The live check of the cache — D162, D163. Design:
-  `docs/epics/workflow-audit.md`, Part 3, "The check". Run it exactly as written there:
-  five Opus runs and six Haiku probes, in the fixed order, with a throwaway script in a
-  temporary folder, from PowerShell. The owner agreed to these runs and to about 25–35%
-  of one 5-hour window. Start only when nothing else uses the plan. Stop at the first run
-  that reports the session limit; then the lines are `Writes: no` and `Reads: unclear`.
-  Closed when: "The check's result" in the epic holds every number, the ratio, one
-  `Writes:` line and one `Reads:` line; the `[phase 8]` entry in `## Discovered` holds
-  the `Reads:` line; no script and no file of the check is left in the repo.
 - [ ] [phase 11] The 5-minute cache in the loop — D163. Design:
   `docs/epics/workflow-audit.md`, Part 3, "The switch". After the item above. With
   `Writes: no` in the epic: change nothing, tick this item and add the note "not built:
@@ -50,5 +41,8 @@
   counted at 0. Of 34 long builds, 23 closed an item (68%; normal builds 66%), 17 changed
   more than 4 code files, and 26 ran live tools 5 times or more. The split waits for the
   live check of D162, which adds here whether cache reads count toward the plan limit.
+  Live check of 2026-12-20: Reads: unclear — E1 is 1.94 points, under 4. Run C read
+  5.1 million tokens and cost 1 point (whole percents); `workflow-audit.md`, "The check's
+  result".
   Draft design: `docs/epics/long-builds-entry.md`. A session on this entry starts from
   that file.

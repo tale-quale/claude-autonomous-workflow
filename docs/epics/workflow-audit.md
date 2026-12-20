@@ -322,7 +322,39 @@ his own numbers (13–15). Verdict: REVISE. The owner agreed with every proposed
 
 ## The check's result
 
-Not run yet.
+Run 2026-12-20 on Opus 5.5 (`claude-opus-5-5`), in the fixed order, inside one 5-hour
+window (the reset time stayed the same in all six probes). The word list held 92,175 words
+and 530,003 characters. The probes give the 5-hour use in whole percents.
+
+| Probe | P0 | P1 | P2 | P3 | P4 | P5 |
+|---|---|---|---|---|---|---|
+| 5-hour use | 36% | 37% | 39% | 40% | 42% | 43% |
+
+| Run | Points | Written, 1-hour | Written, 5-minute | Read | Output | Calls | First call read / wrote |
+|---|---|---|---|---|---|---|---|
+| A1 | 1 | 198,676 | 0 | 15,351 | 4 | 1 | 15,351 / 198,676 |
+| A2 | 2 | 196,507 | 0 | 17,492 | 4 | 1 | 17,492 / 196,507 |
+| B1 | 1 | 0 | 214,139 | 0 | 4 | 1 | 0 / 214,139 |
+| B2 | 2 | 0 | 196,489 | 17,617 | 4 | 1 | 17,617 / 196,489 |
+| C | 1 | 106,258 | 0 | 5,121,091 | 3,529 | 43 | 17,492 / 101,797 |
+
+All runs ended normally and replied "ok". Run C took all 40 steps in 43 calls.
+
+**Writes.** p(A) = 3 points ÷ 395,183 tokens = 0.76 points per 100,000 written tokens.
+p(B) = 3 ÷ 410,628 = 0.73 points per 100,000. The ratio is 1.04.
+
+- Rule 1 failed: the ratio is 1.04, not 1.3 or more.
+- Rules 2 to 5 held: A1 and A2 differ by 1 point, B1 and B2 too; B wrote nothing to the
+  1-hour cache; B2's first call read 17,617 against A2's 17,492; no run met the limit.
+
+Writes: no — rule 1 failed (ratio 1.04). The plan counts a 5-minute write about the same
+as a 1-hour write.
+
+**Reads.** E0 = (106,258 + 2.5 × 3,529) × p(A) = 0.87 points. E1 = 5,121,091 × 0.05 ×
+p(A) = 1.94 points. The points of C less E0 are 0.13, below E1 ÷ 2 = 0.97, which would
+point to "do not count". But E1 is under 4 points, so whole-percent probes cannot tell.
+
+Reads: unclear — E1 is 1.94 points, under 4.
 
 ## The skills' result
 
