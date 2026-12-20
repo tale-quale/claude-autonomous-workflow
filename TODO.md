@@ -41,9 +41,6 @@
 
 ## Discovered
 
-- [phase 6] [owner] 2 of the 6 search winners of the test set are tiny apps with a first
-  search place: 27 and 824 ratings, 29 and 93 reviews. The winner group counts them
-  like the chart apps. Seen in the second real run, 2026-10-11.
 - [phase 7] [owner] A headless build that met an unclear rule did not hand it over as D103
   says. It wrote its question into the `## Now` item, added no `[design]` entry and
   committed nothing: not `TODO.md`, and not the 2 modules it had finished with passing

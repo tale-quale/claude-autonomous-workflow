@@ -1981,3 +1981,40 @@ verdict REVISE:
    **Accepted**; the line is gone.
 8. "Releases often" was not measured. **Accepted**: measured, 12 releases in 15 days.
    That made the gap about one day, and the whole build not worth its cost.
+
+## 2026-12-20 — Auto design: tiny apps among the search winners
+
+Epic: [genre-research](genre-research.md), "The marks and the set (D94)"
+
+**Understanding.**
+
+- The finding: in the test set, 2 of the 6 search winners are tiny apps at a first
+  search place, with 27 and 824 ratings and 29 and 93 reviews. The counts put them in
+  one group with the chart apps.
+- A winner is a chart app, or an app that the search shows and that is no loser (D94).
+- The owner wants no filter by the number of ratings (D94). His words on 2026-10-11:
+  "Search winners (at first places) should be included in the analysis" (D97).
+- The owner confirms the list before anything paid runs (D86). Each line shows the
+  number of ratings and `search #N`.
+- Measured in the second real run: the two apps give 122 of about 2,960 winners'
+  reviews, about 4%. The facts of a group are medians, so 2 of 17 apps move them
+  little. The digest is 39,922 of its 40,000 characters.
+- Not wanted: more reading for Claude in a run; a rule that goes against the owner's
+  words.
+
+**Assumptions,** made by the model: the owner reads the ratings in the list when he
+confirms it; other genres show about as few tiny search winners as the test genre; a
+share of about 4% of the reviews does not change a finding.
+
+### D174 — Tiny apps among the search winners: nothing changes
+
+**Short:** Decided by the model (plain 0.08): nothing changes in `genre_research.py`
+or its skill, and the entry is dropped. A tiny app at a first search place stays a
+winner, in one group with the chart apps (D94, D97). What is lost: such apps took 2 of
+the 20 places of the test set and about 12 of its 140 pictures, gave about 4% of the
+winners' reviews, and count as winners in "Must-haves", "Can a small team compete" and
+"Store words". The owner can remove them when he confirms the list. Rejected: a lowest
+number of ratings for a search winner (the owner wants no filter by ratings, D94); a
+third group for search winners in the counts (the digest is at its size limit, and
+Claude would read more in every run); a warning line in the skill (the list already
+shows the ratings and the search place).
