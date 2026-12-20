@@ -2,14 +2,6 @@
 
 ## Now
 
-- [ ] [phase 11] The 5-minute cache in the loop — D163. Design:
-  `docs/epics/workflow-audit.md`, Part 3, "The switch". After the item above. With
-  `Writes: no` in the epic: change nothing, tick this item and add the note "not built:
-  the rule of D163 did not hold". With `Writes: yes`: `auto_loop.py` sets
-  `FORCE_PROMPT_CACHING_5M=1` in the environment of every session it starts and resumes,
-  but not in a run with `--ask`; `docs/auto-loop-manual.md` gets one line. Closed when:
-  unit tests show the variable without `--ask` and its absence with `--ask`; the full test
-  suites pass; `CHANGELOG.md` has its line.
 - [ ] [phase 11] Nine skills become slash-only — D164. Design:
   `docs/epics/workflow-audit.md`, Part 4. Run the first Haiku run; add the nine keys to
   `skillOverrides` in `~/.claude/settings.json`; run the second Haiku run; add the nine

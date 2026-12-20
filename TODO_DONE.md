@@ -1504,3 +1504,12 @@ Search it by keyword and read only the matching item. Never read it whole.
   Closed when: "The check's result" in the epic holds every number, the ratio, one
   `Writes:` line and one `Reads:` line; the `[phase 8]` entry in `## Discovered` holds
   the `Reads:` line; no script and no file of the check is left in the repo.
+- [x] [phase 11] The 5-minute cache in the loop — D163. Not built: the rule of D163 did
+  not hold (`Writes: no`, ratio 1.04). Design:
+  `docs/epics/workflow-audit.md`, Part 3, "The switch". After the item above. With
+  `Writes: no` in the epic: change nothing, tick this item and add the note "not built:
+  the rule of D163 did not hold". With `Writes: yes`: `auto_loop.py` sets
+  `FORCE_PROMPT_CACHING_5M=1` in the environment of every session it starts and resumes,
+  but not in a run with `--ask`; `docs/auto-loop-manual.md` gets one line. Closed when:
+  unit tests show the variable without `--ask` and its absence with `--ask`; the full test
+  suites pass; `CHANGELOG.md` has its line.
