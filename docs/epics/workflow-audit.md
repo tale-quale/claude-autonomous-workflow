@@ -358,4 +358,12 @@ Reads: unclear — E1 is 1.94 points, under 4.
 
 ## The skills' result
 
-Not run yet.
+First run, 2026-12-20, before the change, on Haiku 5.5 in an empty temporary folder. The
+first call read 15,351 tokens from the cache and wrote 9,448: start-up 24,801 tokens.
+
+It listed 11 names: `autonomous-development`, `brainstorming`, `find-skill`,
+`claude-approvals`, `eval-builder` and the six `anthropic-skills:` names of Part 4.
+`ship-local` and `steward` did not show in the empty folder.
+
+Second run: not run yet. The write to `~/.claude/settings.json` waits for the owner's
+permission.

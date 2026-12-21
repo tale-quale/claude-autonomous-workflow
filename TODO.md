@@ -9,6 +9,8 @@
   no key. Closed when: the second run lists none of the nine, and a name it still lists
   stays and is named in the report, with no second try; "The skills' result" in the epic
   holds the start-up tokens of both runs; `CHANGELOG.md` has its line.
+  First run done (2026-12-20). Waits for the owner: the permission system refused the
+  write to `~/.claude/settings.json`.
 - [ ] [phase 11] The review reads its roles file — D165. Design:
   `docs/epics/workflow-audit.md`, Part 5. Write `skills/brainstorming/review-roles.md`
   and step 1 of "Design review" in `skills/brainstorming/SKILL.md` word for word from the
