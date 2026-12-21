@@ -11,14 +11,6 @@
   holds the start-up tokens of both runs; `CHANGELOG.md` has its line.
   First run done (2026-12-20). Waits for the owner: the permission system refused the
   write to `~/.claude/settings.json`.
-- [ ] [phase 11] The review reads its roles file — D165. Design:
-  `docs/epics/workflow-audit.md`, Part 5. Write `skills/brainstorming/review-roles.md`
-  and step 1 of "Design review" in `skills/brainstorming/SKILL.md` word for word from the
-  epic; take `REVIEW_SKILL` and its `--add-dir` pair out of `auto_loop.py` and its test;
-  add the one line to `docs/epics/design-review.md`. Do not touch `auto-design.md`.
-  Closed when: no tracked file under `skills/` holds `multi-agent-brainstorming`;
-  `review-roles.md` holds the four role names; the full test suites pass; `CHANGELOG.md`
-  has its line. Text checks only, no headless run.
 - [ ] [phase 999] The owner's check of Ctrl+X in a real console — D158, D160. Design:
   `docs/epics/soft-stop.md`, "The owner's check". It waits for the owner: only he can
   press a key in a real run. After the item above. Closed when he says that the three

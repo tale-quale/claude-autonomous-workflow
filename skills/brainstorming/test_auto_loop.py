@@ -994,7 +994,6 @@ class LoopTest(unittest.TestCase):
                 "--permission-mode", "acceptEdits",
                 "--allowedTools", "Bash,PowerShell,Read",
                 "--add-dir", FOLDER,
-                "--add-dir", f"{Path.home().as_posix()}/.claude/skills-archive/multi-agent-brainstorming",
                 "--model", "opus",
                 "--effort", effort,
                 "--output-format", "stream-json", "--verbose",

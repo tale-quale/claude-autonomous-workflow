@@ -1513,3 +1513,11 @@ Search it by keyword and read only the matching item. Never read it whole.
   but not in a run with `--ask`; `docs/auto-loop-manual.md` gets one line. Closed when:
   unit tests show the variable without `--ask` and its absence with `--ask`; the full test
   suites pass; `CHANGELOG.md` has its line.
+- [x] [phase 11] The review reads its roles file — D165. Design:
+  `docs/epics/workflow-audit.md`, Part 5. Write `skills/brainstorming/review-roles.md`
+  and step 1 of "Design review" in `skills/brainstorming/SKILL.md` word for word from the
+  epic; take `REVIEW_SKILL` and its `--add-dir` pair out of `auto_loop.py` and its test;
+  add the one line to `docs/epics/design-review.md`. Do not touch `auto-design.md`.
+  Closed when: no tracked file under `skills/` holds `multi-agent-brainstorming`;
+  `review-roles.md` holds the four role names; the full test suites pass; `CHANGELOG.md`
+  has its line. Text checks only, no headless run.

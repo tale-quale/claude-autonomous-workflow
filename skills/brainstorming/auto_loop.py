@@ -96,7 +96,6 @@ SIGNS = str.maketrans(
 
 FOLDER = Path(__file__).absolute().parent
 SKILL_FILE = FOLDER.parent / "autonomous-development" / "SKILL.md"  # it holds the /goal line
-REVIEW_SKILL = ".claude/skills-archive/multi-agent-brainstorming"  # in the home folder; a design review reads it
 REPORTS = Path.home() / ".claude" / "auto-loop-reports"
 DECISION_LOG = "docs/epics/decision-log.md"
 STATUS = ("status", "--short", "--untracked-files=all")
@@ -605,8 +604,6 @@ def session_command(claude: str, prompt: str, model: str, effort: str, warn: Cal
         ",".join([TOOLS, *rules]),
         "--add-dir",
         FOLDER.as_posix(),
-        "--add-dir",
-        f"{Path.home().as_posix()}/{REVIEW_SKILL}",
         "--model",
         model,
         "--effort",

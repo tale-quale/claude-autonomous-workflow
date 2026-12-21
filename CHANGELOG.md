@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — The design review reads a small roles file
+
+`skills/brainstorming/review-roles.md` (D165). A design review reads the four roles from
+this new file, not from the archived `multi-agent-brainstorming` skill. The loop no longer
+adds that skill's folder to a session. `SKILL.md`, "Design review", step 1 and one unit
+test follow.
+
 ## 2026-12-20 — The run's units count helpers
 
 `skills/brainstorming/auto_loop.py` (D176). The report's units now come from the

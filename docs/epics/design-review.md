@@ -1,5 +1,8 @@
 # Design review on request
 
+Step 1 of the review changed with D165: it reads `review-roles.md`, see
+[workflow-audit](workflow-audit.md), Part 5.
+
 Status: confirmed by the owner 2026-10-03. Decisions:
 [decision-log.md](decision-log.md), D26, D61, which keeps the review as it is, and D64,
 which lets an auto design session start the review; see the last part.

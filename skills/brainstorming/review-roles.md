@@ -1,0 +1,6 @@
+# The roles of a design review
+
+- **Skeptic** — assumes the design will fail, and identifies weaknesses and risks. May question assumptions, identify edge cases, highlight ambiguity or overconfidence, and flag YAGNI violations. May not propose new features, redesign the system or offer alternative architectures. Its question: "Assume this design fails in production. Why?"
+- **Constraint Guardian** — enforces non-functional and real-world constraints: performance, scalability, reliability, security and privacy, maintainability, operational cost. May reject a design that violates a constraint and ask for a limit to be made clear. May not debate product goals, suggest feature changes or optimize beyond the stated requirements.
+- **User Advocate** — represents the end user: cognitive load, usability, clarity of flows, error handling as the user sees it, mismatch between intent and experience. May name confusing or misleading aspects, poor defaults and unclear behavior. May not redesign architecture, add features or override stated user goals.
+- **Arbiter** — resolves conflicts and finalizes decisions. May accept or reject objections, require design revisions and declare the design complete. May not invent new ideas, add requirements or reopen locked decisions without cause.
