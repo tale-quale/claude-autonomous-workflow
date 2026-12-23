@@ -365,5 +365,11 @@ It listed 11 names: `autonomous-development`, `brainstorming`, `find-skill`,
 `claude-approvals`, `eval-builder` and the six `anthropic-skills:` names of Part 4.
 `ship-local` and `steward` did not show in the empty folder.
 
-Second run: not run yet. The write to `~/.claude/settings.json` waits for the owner's
-permission.
+Second run, 2026-12-22, after the owner added the nine keys himself. The first call read
+15,416 tokens from the cache and wrote 7,738: start-up 23,156 tokens, 1,645 fewer.
+
+It listed 4 names: `autonomous-development`, `brainstorming`, `find-skill` and
+`claude-approvals`. None of the nine is left.
+
+One run before it does not count: a comma was missing in `settings.json`. The file was not
+valid JSON, and the skills hidden since D38 were listed again.

@@ -2,15 +2,6 @@
 
 ## Now
 
-- [ ] [phase 11] Nine skills become slash-only — D164. Design:
-  `docs/epics/workflow-audit.md`, Part 4. Run the first Haiku run; add the nine keys to
-  `skillOverrides` in `~/.claude/settings.json`; run the second Haiku run; add the nine
-  names to the list in `docs/epics/cheaper-sessions.md`, Part 1. `claude-approvals` gets
-  no key. Closed when: the second run lists none of the nine, and a name it still lists
-  stays and is named in the report, with no second try; "The skills' result" in the epic
-  holds the start-up tokens of both runs; `CHANGELOG.md` has its line.
-  First run done (2026-12-20). Waits for the owner: the permission system refused the
-  write to `~/.claude/settings.json`.
 - [ ] [phase 999] The owner's check of Ctrl+X in a real console — D158, D160. Design:
   `docs/epics/soft-stop.md`, "The owner's check". It waits for the owner: only he can
   press a key in a real run. After the item above. Closed when he says that the three

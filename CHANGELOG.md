@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 — Nine more skills are slash-only
+
+`~/.claude/settings.json` (D164). Nine skills left the start-up text of every session; the
+owner can still type each one. An empty session starts at 23,156 tokens, 1,645 fewer. The
+names are in `docs/epics/cheaper-sessions.md`, Part 1.
+
 ## 2026-12-22 — An edited item stays blocked; the list shows only the latest idle build
 
 `skills/brainstorming/auto_loop.py` (D180, D181, D182). A new text under the old title no

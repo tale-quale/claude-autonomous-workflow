@@ -87,6 +87,11 @@ Skills that become slash-only, 27 names:
   `simplify`, `fewer-permission-prompts`, `loop`, `schedule`, `claude-api`,
   `claude-in-chrome`, `run`, `plugin-authoring`, `init`, `security-review`.
 - the owner's own, 1: `clean-code`. No agent started it; the owner typed it once.
+- added 2026-12-22 (D164), 9 more: `anthropic-skills:android-widget-builder`,
+  `anthropic-skills:built-in-browser`, `anthropic-skills:chrome-browser`,
+  `anthropic-skills:computer-use`, `anthropic-skills:deep-research`,
+  `anthropic-skills:iphone-widget-builder`, `ship-local`, `steward`, `eval-builder`.
+  These are the exact keys.
 
 Write each key the way the session's skill list prints the name: the nine office
 skills with `anthropic-skills:` in front, the other 18 bare. Never write an office

@@ -138,13 +138,13 @@ On a Max plan the loop designs with the strongest model. On Pro it stays as it w
 **Done when:** the unit tests pass, and one live design session on the Max plan runs on
 Fable at `medium`, reviews at `high`, and ends with its normal end line.
 
-## Phase 11 — Checked facts, less waste
+## Phase 11 — Checked facts, less waste · done 2026-12-22
 
 The loop spends its tokens by what the plan limit really counts.
 
 - A live check measures what the plan limit counts, and the loop's cache follows it; nine
   new skills leave the start-up text; the design review reads a small roles file —
-  [workflow-audit](docs/epics/workflow-audit.md)
+  [workflow-audit](docs/epics/workflow-audit.md) · done 2026-12-22
 
 **Done when:** the unit tests pass, the epic holds a clear result of the live check, and
 a new session's skill list holds none of the nine skills.

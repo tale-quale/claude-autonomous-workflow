@@ -1573,3 +1573,11 @@ Search it by keyword and read only the matching item. Never read it whole.
   Run no headless test: the tests use a stand-in for `claude`.
   Done when `python skills/brainstorming/test_auto_loop.py` passes, and test 1 of D180
   and test 1 of D181 fail without the changes of steps 1 and 2.
+- [x] [phase 11] Nine skills become slash-only — D164. Design:
+  `docs/epics/workflow-audit.md`, Part 4. Run the first Haiku run; add the nine keys to
+  `skillOverrides` in `~/.claude/settings.json`; run the second Haiku run; add the nine
+  names to the list in `docs/epics/cheaper-sessions.md`, Part 1. `claude-approvals` gets
+  no key. Closed when: the second run lists none of the nine, and a name it still lists
+  stays and is named in the report, with no second try; "The skills' result" in the epic
+  holds the start-up tokens of both runs; `CHANGELOG.md` has its line.
+  First run done (2026-12-20). The owner added the keys; second run done (2026-12-22).
