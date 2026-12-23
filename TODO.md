@@ -7,6 +7,14 @@
   press a key in a real run. After the item above. Closed when he says that the three
   conditions held; a key line that does not come is a finding for `## Discovered`.
 
+- [ ] [phase 12] The role proposal at the end of a brainstorming session — D184. Design:
+  `docs/epics/role-proposal.md`. In `skills/brainstorming/SKILL.md`, step 5, after the
+  three report lines and before "Then stop": add the rule of the epic, "The rule", in at
+  most 80 words. In `skills/brainstorming/auto-design.md` add one line: make no role
+  proposal. Change nothing else. Closed when the four text checks of the epic,
+  "Testing", pass, the full test suites pass, `CHANGELOG.md` has its line and `PLAN.md`
+  marks phase 12 done.
+
 ## Discovered
 
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of

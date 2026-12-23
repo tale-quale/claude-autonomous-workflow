@@ -2123,3 +2123,31 @@ added an entry, and no clear case of a triage that decided a build's blocking qu
 next run starts with an empty blocked set. Rejected: `settle` also counts a hand-over
 entry that a triage decided as answered, for the blocked set and the list (a few lines,
 but no seen case; it can be added later).
+
+## 2026-12-23 — Role skills are proposed after a brainstorming session
+
+Understanding: the owner gets role skills in `checkup` (its D177 to D183): slash-only
+skills that give a business view, such as `/lawyer` or `/cmo`. After a brainstorming
+session with him, the agent names the roles worth a second look at the new design, or
+none. It is for the owner; the roles run only at his command. Limits: no helper agent,
+nothing that runs on its own, almost no new text in every session. Success: a session
+in a project with a roles list ends with at most three fitting commands, and a project
+without the list pays nothing. Not included: a proposal in a triage or in the auto
+loop. Epic: `role-proposal.md`.
+
+Assumptions: the roles list is `docs/business/roles.md` in the project; sessions that
+follow `auto-design.md` or `auto-triage.md` make no proposal; the agent never runs a
+role itself.
+
+### D184 — At its end, a brainstorming session with the owner names up to three role skills
+
+**Short:** Decided by the owner, 2026-12-23: at step 5, when the project has
+`docs/business/roles.md`, the agent reads it and names at most three role commands with
+the epic's path and a reason, or none when no line fits. Not in a triage, not in an
+auto design or auto triage session. The agent never runs a role. Cost: about 90 tokens
+of skill text per brainstorming session, about 300 more in a project with the list
+(estimates). Rejected: a helper agent per role (15,000 to 30,000 tokens of start-up
+text each; refused for token cost); running the fitting roles at once (costly work
+that starts on its own); role skills in the session's skill list so the model picks
+them (text in every session's start); a proposal after a triage (the owner ruled it
+out).
