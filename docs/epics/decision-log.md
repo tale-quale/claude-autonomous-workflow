@@ -2150,4 +2150,37 @@ of skill text per brainstorming session, about 300 more in a project with the li
 text each; refused for token cost); running the fitting roles at once (costly work
 that starts on its own); role skills in the session's skill list so the model picks
 them (text in every session's start); a proposal after a triage (the owner ruled it
-out).
+out). Changed by D186: the proposal stands in the summary message of step 3, before the
+owner confirms, and the roles list is read with the step 1 reads.
+
+## 2026-12-23 — The review of the role proposal
+
+### D185 — The review of the role proposal and the business roles: REVISE
+
+**Short:** Decided by the owner, 2026-12-23: the design is revised after one review of
+both epics, this one and `business-roles.md` in `outer_audit_tool`; the full list of the
+24 objections and their outcome is that project's D184. Accepted, of the points on this
+epic: a role looked at a design only after its commit (D186); the triggers of three
+roles overlapped and the rule was about twice its own word limit (the eight trigger
+lines stand in that project's epic, and the rule's exact words stand in
+`role-proposal.md`); one more model step at the end of every brainstorming session to
+find the roles list (D186: the list is read with the step 1 reads). Rejected: the rule
+is global while the roles serve one business (the owner confirmed it; about 100 tokens
+per brainstorming session, and the project's own rules file would load in every session
+of that project); text checks do not prove the agent's behavior (a headless session
+cannot reach the summary step with no owner; the first real session is the check); a
+line for `auto-triage.md` (a triage replaces steps 1 to 3, which hold the read and the
+proposal). The Skeptic helper used 30,916 tokens (measured).
+
+### D186 — The role proposal stands in the summary message, before the owner confirms
+
+**Short:** Decided by the owner, 2026-12-23: in a session with the owner, the roles
+list is read with the step 1 reads, and the step 3 message names at most three role
+commands with a reason each, or none. The owner may run a role before he confirms; it
+reads the design from the session, and the agent then asks the confirmation question
+again. Nothing happens at step 5. Changes D184 in its place and time. The owner asked
+whether the design review can come as early: it already can; asked for at step 3, the
+epic file is written first, because the Skeptic is a separate helper and reads a file.
+No change there. Rejected: the proposal after the commit (the build items are queued
+before a role has looked, a finding needs a new design session, and every project pays
+one more model step at the session's end).

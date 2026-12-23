@@ -151,9 +151,10 @@ a new session's skill list holds none of the nine skills.
 
 ## Phase 12 — Roles look at a new design
 
-After a design is written down, the owner hears which role skills are worth a second look.
+Before a design is written down, the owner hears which role skills are worth a look.
 
-- A brainstorming session with the owner ends with up to three role commands from the
-  project's roles list, or none — [role-proposal](docs/epics/role-proposal.md)
+- The summary message of a brainstorming session with the owner names up to three role
+  commands from the project's roles list, or none —
+  [role-proposal](docs/epics/role-proposal.md)
 
 **Done when:** the text checks of the epic pass.

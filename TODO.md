@@ -7,13 +7,13 @@
   press a key in a real run. After the item above. Closed when he says that the three
   conditions held; a key line that does not come is a finding for `## Discovered`.
 
-- [ ] [phase 12] The role proposal at the end of a brainstorming session — D184. Design:
-  `docs/epics/role-proposal.md`. In `skills/brainstorming/SKILL.md`, step 5, after the
-  three report lines and before "Then stop": add the rule of the epic, "The rule", in at
-  most 80 words. In `skills/brainstorming/auto-design.md` add one line: make no role
-  proposal. Change nothing else. Closed when the four text checks of the epic,
-  "Testing", pass, the full test suites pass, `CHANGELOG.md` has its line and `PLAN.md`
-  marks phase 12 done.
+- [ ] [phase 12] The role proposal in the summary message of a brainstorming session —
+  D184, D186. Design: `docs/epics/role-proposal.md`. Add the three texts of the epic,
+  "The exact words", word for word and at the places it names: the sentence in step 1
+  and the bullet in step 3 of `skills/brainstorming/SKILL.md`, and the sentence in
+  `skills/brainstorming/auto-design.md`. Change nothing else. Closed when the text
+  checks of the epic, "Testing", pass, the full test suites pass, `CHANGELOG.md` has its
+  line and `PLAN.md` marks phase 12 done.
 
 ## Discovered
 
@@ -31,3 +31,11 @@
   result".
   Draft design: `docs/epics/long-builds-entry.md`. A session on this entry starts from
   that file.
+- [phase 5] `/find-skill --update` (`skills/find-skill/skill_update.py`) downloads the
+  community collection into the library with no check of the skill texts for hidden
+  instructions: a search of the script for scan, inject, unicode, hidden and malicious
+  found only its checksum code (2026-12-23). "Choosing project skills" copies a chosen
+  folder whole into a project; `outer_audit_tool` has four such folders. A study
+  confirmed 157 malicious skills among 98,380 community skills (arXiv 2602.06547).
+  `outer_audit_tool` gets a scan script for single source files (its D188,
+  `scripts/skill_source_scan.py`), not built yet.
