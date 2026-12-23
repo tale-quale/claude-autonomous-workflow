@@ -2036,3 +2036,31 @@ questions in the same session (D166 decided their cause; the list side needs its
 design, and the owner chose the small fix); the line kept with a mark "answered" (still
 a line to read); leaving when the entry is gone for any reason (a parked entry is no
 answer); keeping the build until a later build ran (more code for a rare case).
+Changed in part by D179: the reply stays in `Full replies:`, and the line says "decided
+what it handed over".
+
+### D179 — The review of the answered-build rule: REVISE, twelve objections
+
+**Short:** A Skeptic review (40,244 tokens) brought 10 objections after the commit of
+D178, and the designer added 2 of his own (11–12); the owner agreed with every proposed
+verdict, and chose that only a design session's `decided` counts as an answer. Accepted:
+the answered build's reply stays in `Full replies:`, in the file only, under a head line
+that says it no longer waits (2; 1 in part); the line says "decided what it handed
+over", is a change line of the deciding session, and so stands in "What the run did"
+too (8; 1 in part); an entry with no text after its marks is not kept (3, in part);
+`decided` is the word the loop reports today, and a failed or cut design session answers
+nothing (4); a text with more words at its end still matches, and a rewritten start
+leaves the build listed (5, in part); two more tests, a grown text and `--ask` after
+Enter, and test 1 also checks the file, the reply and the old line (6, in part); the
+cost part names the build that asks again in the next run, an estimated 55,000–68,000
+units (7); only the end list and `Full replies:` read the run's waits (9); the sentence
+"only a design session can answer a `[design]` entry" was false: an auto triage can
+decide one by a passed proposal, and a later build can by an `--ask` answer, and in
+both cases the build stays listed (10, 11); `parked` is explained in the epic and stays
+no answer (12). Rejected: "a short entry can be the start of another build's entry" (3,
+in part; that entry would have to repeat the first one whole, and the blocked set uses
+the same comparison); a warning when no text matches (5, in part; the dead line is the
+sign, and it is the safe side); new tests for the blocked set and the hand-over list (6,
+in part; the tests of D141 guard them and must still pass); a triage decision or
+`parked` as an answer (the owner's choice: the item stays blocked then (D141), so a run
+could say "only work that waits for you is left" and then "Nothing waits for you.").
