@@ -2115,7 +2115,9 @@ design frees the items that hold the first 4 words of its entry (measured: it wo
 have started none of the 13 builds); only edits by a design or a triage keep the block
 (the 2 useful builds were also edits by a design); a line from the editing session that
 says the item is free (new text in every design session); reading "waits for" in items
-and a `[waits]` mark (D141 ruled both out).
+and a `[waits]` mark (D141 ruled both out). Changed in part by D182: a decided design
+frees the items that hold the first 4 words of its entry after all, as a guard for the
+case of D142.
 
 ### D181 — Of the waiting builds that found nothing to do, only the latest is listed
 
@@ -2126,4 +2128,35 @@ reply. It narrows D144, rule 2. The owner chose this after the options. Reason: 
 run `outer_audit_tool-20261222-1728` 10 of 14 lines asked one thing, and with D180 5 of
 7 still would. Rejected: keeping every waiting build listed (5 lines with one question);
 merging lines with the same question (the script cannot compare meanings: the builds
-word one question in many ways).
+word one question in many ways). Changed in part by D182: such a build is one that made
+no commit; the line names the hidden sessions and stands under the listed build; and 7
+lines are left only with D178 and D180 together.
+
+### D182 — The review of the blocked-title and latest-idle-build rules: REVISE, ten objections
+
+**Short:** A Skeptic review (55,858 tokens) brought 10 objections after the commit of
+D180 and D181; the owner agreed with every proposed verdict. Accepted: "found nothing to
+do" means that the build made no commit, so a build that closed an item or worked in the
+code and then asks stays listed (1); a decided design frees the items that hold the
+first 4 words of its entry, the rule that D180 had dropped, because the replay holds no
+run of nono-grid, where the case of D142 comes from (2 in part, 7); the text no longer
+says that the latest build's question covers everything that waits (3); the `--ask` edge
+case says what the owner sees, and triage is named as a session that edits items (5, in
+part); the text says that the replay sorted builds by title and that its numbers are no
+re-run under the new rule (6, in part), and it states the sample's limits: 14 of 16 runs
+from one project, 6 of the 11 idle builds from one run (7); the line names the hidden
+sessions and stands under the listed build, `Sessions 13, 28, 32 and 49 also found
+nothing to do. Their replies are in the report.`, with a test for its place (9, in
+part); the counts are corrected: D180 removes 5 of the 10 repeated lines and session 23,
+and 7 lines are left only with D178 and D180 together (10). Rejected: an old line that
+stays on the list after a later session settled its question (2, in part; it happens
+before D181 too: D178's edge cases); two items with one title as a real risk (4;
+measured: 0 of 552 versions of `TODO.md` in 5 projects since 2026-11-01, and rule 3 now
+says so); a new rule for an `--ask` answer that edits a blocked item (5, in part; it
+needs `--ask`, an earlier unanswered wait on that item and a later answer, and it was
+not counted); keeping the replay script (6, in part; brainstorming leaves no tools
+behind, and the text gives the method); preferring a listed build with an `Asks:` line
+(8; measured: 88 of 100 waiting builds since 2026-11-02 have the line, the fallback is
+the reply's last line, and the rule would add code and blur "latest"); tests for a build
+with no session ID and for `--ask` with Enter (9, in part; the rule does not branch on
+them).

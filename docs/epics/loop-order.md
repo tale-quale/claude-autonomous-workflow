@@ -5,7 +5,7 @@ Status: confirmed by the owner, 2026-11-01.
 This file changes parts of [auto-loop](auto-loop.md) and
 [auto-loop-unattended](auto-loop-unattended.md): the step choice, the stop rules and the
 blocked items. Decisions: D139–D143 in [decision-log](decision-log.md). D180, confirmed
-2026-12-22, changes how an item leaves the blocked set.
+2026-12-22, changes how an item leaves the blocked set; D182 is its review.
 
 ## Why
 
@@ -81,11 +81,12 @@ The new rule. When a build's reply ends with `AWAITING USER DECISION`:
   found nothing to do.
 - The entries this build added are its hand-over, as before.
 
-A blocked item leaves the set in two ways. Its title changes: the set holds the titles
+A blocked item leaves the set in three ways. Its title changes: the set holds the titles
 of the items, so a new title no longer matches (D180, below; before D180 the set held
 full texts, and any new text freed the item). Or a design decides a hand-over entry
-(`decided`, not `parked` or `draft`): the whole set empties, as before. A new item is
-free at once. The set lives for one run, as before (D114).
+(`decided`, not `parked` or `draft`): the whole set empties, as before. Or a design
+decides an entry that the item names: that item leaves (D182; rule 4 below). A new item
+is free at once. The set lives for one run, as before (D114).
 
 An item that starts with `[phase 999]`, with or without `**` in front, never starts a
 build. It is still an open item, so line 6 counts it. The owner's convention in both
@@ -96,7 +97,8 @@ waits for a tap", and a core item skipped by mistake costs far more than an idle
 
 ### A new text no longer frees a blocked item (D180)
 
-Confirmed by the owner, 2026-12-22.
+Confirmed by the owner, 2026-12-22. Reviewed the same day (D182); the text below holds
+the changes of the review.
 
 **Why.** A design session often edits a waiting item: it adds its new decision to the
 item. Under D141 the item then had a new text and left the set. A build started, found
@@ -109,6 +111,16 @@ start costs about 68,000 units (`waits-list.md`, "The cache, measured").
 one, and ran the blocked set with the loop's own functions. 30 more reports of these
 projects, of nono-grid and of walkbing had no session IDs or no logs, and were skipped.
 The script was a throwaway and is not kept.
+
+The replay sorts a build by titles, as D180 does. A build started "only by a changed
+text" when every free item had a title that an earlier wait of the run had blocked.
+These are the builds that the rule of D180 does not start. The numbers say what happened
+in these runs. They are not a re-run under the new rule: with fewer builds, the later
+sessions of a run would differ.
+
+The sample is narrow. 14 of the 16 runs are one project, and 6 of the 11 idle builds
+below are one run. No run of nono-grid is in it, and the case of D142 comes from
+nono-grid.
 
 The 16 runs hold 64 waiting builds and 123 builds that closed an item. Why each waiting
 build started:
@@ -136,27 +148,43 @@ item (28, 47, 49, 53) and 1 by an emptied set (32).
 2. What a waiting build blocks does not change: the open items whose text it changed,
    or every open item if it changed none. The loop stores their titles.
 3. An open item is free when its title is not in the set. So an edit that keeps the
-   title keeps the item blocked.
-4. Three things still start a build: a new item, an item with a new title, and a
-   decided hand-over, which empties the set (D166).
-5. `[phase 999]`, the hand-over list, `--ask` and the step choice's order stay as they
+   title keeps the item blocked. A new item with the title of a blocked item would be
+   blocked too. Measured 2026-12-22: no version of `TODO.md` since 2026-11-01 held two
+   open items with one title, in 552 versions of 5 projects.
+4. A decided design frees the items that name its entry (D182). When a design session
+   ends as `decided`, the open items whose text held the first 4 words of its entry
+   before the session leave the set. This is the match of D142. It reads only the text,
+   so it works for an entry of an earlier run. `parked` and a draft free nothing. An
+   entry of this run's hand-over still empties the whole set (D166).
+5. So four things still start a build: a new item, an item with a new title, a decided
+   hand-over, and a decided design for the items that name its entry.
+6. `[phase 999]`, the hand-over list, `--ask` and the step choice's order stay as they
    are.
 
-**Edge cases.** Each one keeps an item blocked until the next run; no question is lost,
-and the next run tries the item again.
+**Edge cases.** The first three keep an item blocked that could go on. No question is
+lost. The run can then end with `only work that waits for you is left` though that item
+is free, and the next run builds it. A later build of the same run can still take the
+item: a build chooses its item itself, and the set only decides whether a build starts.
 
-- **An edit really frees the item.** A design rewrites the item so that it no longer
-  needs the owner, and keeps the title. In the 16 runs this was 2 of the 13 builds.
+- **An edit really frees the item.** A design or a triage rewrites the item so that it
+  no longer needs the owner and keeps the title, and the item does not name a decided
+  entry. In the 16 runs a changed text started 2 useful builds of 13.
 - **An `--ask` answer.** A later build gets an answer and replaces the waiting note in
   another item with the new ID (D148, rule 5). If an earlier wait of the run blocked
-  that item, it stays blocked.
-- **Two items with one title** are blocked together.
+  that item, it stays blocked, and the run can end right after the owner's answer. Not
+  counted in the replay.
+- **Two items with one title** are blocked together (rule 3: not seen in 552 versions).
+- **An entry's first 4 words stand in an item by accident** (rule 4): the item leaves
+  the set, and one idle build can start.
 - **A design rewrites the first sentence** of a waiting item: the title is new, and an
   idle build starts as before D180. Not counted.
 
-**Tested and dropped.** A finer rule: a decided design frees the items that hold the
-first 4 words of its entry (the match of D142). In the replay it would have started
-none of the 13 builds, so it adds nothing.
+**Rule 4 and the replay.** The first design dropped rule 4: in the replay it would have
+started none of the 13 builds. The review brought it back (D182). The replay holds no
+run of nono-grid, where the case of D142 comes from: an item waits for an entry of an
+earlier run, the design of that entry goes first, and its decision must let the item go
+on in the same run. In the replay the rule starts none of the 11 idle builds, so it
+costs nothing there.
 
 **Testing.** In `skills/brainstorming/test_auto_loop.py`, with the stand-in for
 `claude`:
@@ -167,7 +195,11 @@ none of the 13 builds, so it adds nothing.
 2. The same, but the design changes the item's title: the next step is a build.
 3. A build waits and changes one item. A later session changes that item's text again
    and keeps its title: that item stays blocked, and the other items are free.
-4. The other tests "For D141–D143" still pass: a new item is free, and a decided
+4. A build waits and changes nothing. An open item holds the first 4 words of an
+   `[owner]` entry that no build of this run added. A design decides that entry, changes
+   the item's text and keeps its title: the next step is a build. When the design parks
+   the entry, no build starts.
+5. The other tests "For D141–D143" still pass: a new item is free, and a decided
    hand-over empties the set.
 
 **Cost.** No tokens: only the script changes, and no session gets new text. Expected

@@ -2,9 +2,9 @@
 
 Decisions: D144 (the list), D145 (`--ask`), D148 (an answer to a hand-over), D149 (its
 review), D178 (a build that the run answered leaves the list), D179 (its review), D181
-(only the latest build that found nothing to do is listed).
+(only the latest build that found nothing to do is listed), D182 (its review).
 Phase 7.
-Confirmed by the owner, 2026-11-01; D148 on 2026-11-06; D178, D179 and D181 on
+Confirmed by the owner, 2026-11-01; D148 on 2026-11-06; D178, D179, D181 and D182 on
 2026-12-22.
 
 ## Why
@@ -108,8 +108,9 @@ The rules below hold the changes of the review (D179).
    "What the run did". A build whose entries were decided by two sessions gets the line
    once, with the session that decided the last one. One line for each answered build.
 7. **What stays.** A build that added no `[design]` entry stays listed whatever the run
-   decides. A build with two such entries stays until both are decided. The blocked set
-   and the hand-over list work as before (D141, D166). The old line of the build in
+   decides; D181 can still hide it behind a later build that found nothing to do. A
+   build with two such entries stays until both are decided. The blocked set and the
+   hand-over list work as before (D141, D166). The old line of the build in
    "What the run did" stays, "it waits for you" included; the line of rule 6 stands
    further down in the same part.
 8. With no build to list, no draft and no `[phase 999]` item, the run ends with `Nothing
@@ -193,39 +194,53 @@ No live check: the change reads nothing new from a reply of `claude`. `decided` 
 
 Seen in the run `outer_audit_tool-20261222-1728`: 10 of the 14 lines of the list asked
 the same thing, "allow web access, or OK the server script". D180 (`loop-order.md`)
-removes the cause of 6 of them. In the same run with D180, the list would still hold 7
-lines, and 5 would ask that one thing (sessions 28, 32, 47, 49, 53).
+removes the cause of 5 of them (sessions 20, 26, 39, 45, 61) and of session 23, which
+asked for web access alone. With D178 and D180 the list would hold 7 lines (sessions
+12, 13, 28, 32, 47, 49, 53), and 5 would ask that one thing (28, 32, 47, 49, 53). These
+counts read what happened in that run: under the new rules its later sessions would
+differ.
 
 The script cannot compare questions by their meaning: the builds word one question in
-many ways. It does know which builds found nothing to do.
+many ways. It does know which builds found nothing to do. The rules below hold the
+changes of the review (D182).
 
-1. **Found nothing to do.** A waiting build that changed the text of no open item and
-   added no entry to `## Discovered`, with or without marks. The loop already checks the
-   first part: after such a build it blocks every open item (D141). Such a build read
-   every open item, so its question covers everything that waits.
+1. **Found nothing to do.** A waiting build that made no commit: the commit after the
+   session is the commit before it, and the loop reads both today. Such a build changed
+   no item, added no entry, closed no item and wrote no code: it found no item that it
+   could work on. A build that did any work and then asks is not one of these, also
+   when it wrote no note in its item. Nothing checks that the question of such a build
+   names everything that waits: see the edge cases.
 2. **The list.** Of these builds, only the one with the highest session number gives its
-   two lines, in its place among the session lines. A waiting build that changed an item
-   or added an entry is listed as before.
-3. **The count line.** With at least one hidden build, one line follows the last session
-   line, before the drafts, with no bullet:
-   `4 earlier builds found nothing to do. Their replies are in the report.`
-   For one build: `1 earlier build found nothing to do. Its reply is in the report.`
+   two lines, in its place among the session lines. A waiting build that made a commit
+   is listed as before.
+3. **The line that names the others.** With at least one hidden build, a third line
+   stands under the `claude --resume` line of the listed build, with the same indent:
+   `Sessions 13, 28, 32 and 49 also found nothing to do. Their replies are in the report.`
+   For one build: `Session 13 also found nothing to do. Its reply is in the report.`
+   The numbers rise. They are the words to search for in the file: the head lines of
+   `Full replies:` and the live lines `Session N id: …` hold them.
 4. **The file does not change.** `Full replies:` keeps every hidden build in its place,
    under the old head line `Build in session N waits for you. Its reply:`. Its session
    ID stands in its live line `Session N id: …`.
 5. **What stays.** "What the run did", the live lines, the blocked set and the stop
-   reasons. A build that the run answered (D178) added a `[design]` entry, so it is
-   never one of these builds.
+   reasons. A build that the run answered (D178) added a `[design]` entry, so it made
+   a commit and is never one of these builds.
 
 ### Edge cases (D181)
 
 - **An older build asked something that the latest does not ask.** The question is only
-  in the file. The owner accepted this. Checked on that run: session 53 asks for all
-  that sessions 13, 28, 32 and 49 asked.
+  in the file. The owner accepted this. Checked on that run by its 14 `Asks:` lines:
+  session 53 asks for web access or the OK of the script; session 13 asked for web
+  access, and sessions 28, 32 and 49 for the same two things as session 53.
+- **The listed build has no `Asks:` line.** The list shows the last line of its reply
+  (rule 3 of the list), also when a hidden build had a clear `Asks:` line. Measured
+  2026-12-22: 88 of 100 waiting builds in the reports since 2026-11-02 have the line.
+  The review kept the rule simple: the latest build is listed (D182).
 - **`--ask`.** An answered build is already off the waits (D145, rule 6). A build that
   got Enter or the time limit follows rules 1–3 like any other.
 - **The latest such build is not the last waiting build of the run.** It is still the
-  one listed; later builds that changed an item or added an entry have their own lines.
+  one listed, with its third line under it; a later build that made a commit has its
+  own lines below.
 - **A build with no session ID** that found nothing to do: when it is the latest, it is
   listed with `its session id is unknown`, as in rule 2 of the list.
 
@@ -233,21 +248,26 @@ many ways. It does know which builds found nothing to do.
 
 Unit tests in `skills/brainstorming/test_auto_loop.py`, with the stand-in for `claude`:
 
-1. Three builds wait and change nothing: the list holds only the third, then the line
-   `2 earlier builds found nothing to do. Their replies are in the report.`
-   `Full replies:` in the file holds all three under the old head line.
-2. Two builds wait and change nothing: the count line is the one for one build.
-3. A build waits and changes an item, then two builds wait and change nothing: the list
-   holds the first and the third, and the count line says 1.
-4. A build waits and adds an entry with no marks, and changes no item: it is listed,
-   and no count line follows.
-5. One build waits and changes nothing: it is listed, and no count line follows.
-6. The count line stands above a draft line and above the `[phase 999]` line.
+1. Three builds wait with no commit: the list holds only the third, and under its
+   `claude --resume` line the line `Sessions N and M also found nothing to do. Their
+   replies are in the report.`, with the numbers of the first two. `Full replies:` in
+   the file holds all three under the old head line.
+2. Two builds wait with no commit: the line is the one for one session.
+3. A build waits and changes an item, then two builds wait with no commit: the list
+   holds the first and the third, and the line names the second.
+4. Two builds wait with no commit, then a build waits and changes an item: the line
+   stands under the second build's `claude --resume` line, above the third build.
+5. A build closes an item and waits, then a build waits with no commit: both are
+   listed, and no such line follows.
+6. A build waits and adds an entry with no marks, and changes no item: it is listed,
+   and no such line follows.
+7. One build waits with no commit: it is listed, and no such line follows.
 
 ### Cost (D181)
 
-No tokens: only the script changes. In that run, with D180, the list would end with 3
-session lines (12, 47, 53) and the count line, not 7 session lines.
+No tokens: only the script changes. In that run, with D178 and D180, the list would end
+with 3 listed sessions (12, 47, 53), the last with the line that names sessions 13, 28,
+32 and 49, not with 7.
 
 ## The build skill
 
