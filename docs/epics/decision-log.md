@@ -2002,3 +2002,37 @@ moment to ask again about the weights; nothing starts that by itself. Rejected: 
 weight of 0 now (one fit decides, and every older unit number stops matching new ones);
 a second total without reads in the report (a longer report line before the check
 says it is needed).
+
+## 2026-12-22 — A build that the run answered leaves the list
+
+Epic: [waits-list](waits-list.md), "A build that the run answered leaves the list (D178)"
+
+**Understanding,** confirmed by the owner:
+
+- A waiting build leaves the end list of a run when the same run answers its question.
+- It exists because of the run `outer_audit_tool-20261222-1728`: session 8 asked for a
+  design decision, session 31 made it, and the list still showed session 8.
+- It is for the owner, who reads the end of a run.
+- Script work only: no tokens, and no new text in any session.
+- It works when a run like that one lists 13 builds, not 14.
+- Not wanted here: a change to the repeated questions of the list, or to why the loop
+  starts those builds (D166).
+
+**Assumptions,** confirmed with the design: only entries added with the `[design]` mark
+count, not plain findings; entry texts are compared as the hand-over is compared today;
+`parked` and a draft are no answer; "What the run did" keeps the build's old line; the
+design is a new part of `waits-list.md`, with no new epic; one `## Now` item with unit
+tests and no live run; the repeated questions go to `## Discovered` as a fact, phase 7.
+
+### D178 — A waiting build leaves the list when a design session of the run decides what it handed over
+
+**Short:** The loop keeps, for each waiting build, the `[design]` entries it added. When
+a design session of the run decides the last of them, the build leaves "Waits for you:"
+and `Full replies:`, and the loop says `Session N no longer waits: session M decided
+what it asked.` The blocked set stays as it is (D141, D166). Known loss: a question with
+a second part, such as "and allow web access", leaves the list with its build; a later
+build asks again, and the item's text keeps it. Rejected: a design for the repeated
+questions in the same session (D166 decided their cause; the list side needs its own
+design, and the owner chose the small fix); the line kept with a mark "answered" (still
+a line to read); leaving when the entry is gone for any reason (a parked entry is no
+answer); keeping the build until a later build ran (more code for a rare case).

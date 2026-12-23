@@ -1,8 +1,8 @@
 # What waits for the owner: a short list, and answers during the run
 
 Decisions: D144 (the list), D145 (`--ask`), D148 (an answer to a hand-over), D149 (its
-review). Phase 7.
-Confirmed by the owner, 2026-11-01; D148 on 2026-11-06.
+review), D178 (a build that the run answered leaves the list). Phase 7.
+Confirmed by the owner, 2026-11-01; D148 on 2026-11-06; D178 on 2026-12-22.
 
 ## Why
 
@@ -59,6 +59,75 @@ With nothing to list, the last line is `Nothing waits for you.`
    then "Nothing waits for you."
 7. A failed or cut session is not listed. It keeps its "To go on by hand" line.
 8. The list holds only this run. "What the run did" stays as it is, D135 included.
+9. A waiting build that the run answered is not listed: see the next part (D178). It
+   narrows "every waiting build" of rule 2.
+
+## A build that the run answered leaves the list (D178)
+
+Seen in the run `outer_audit_tool-20261222-1728`: session 8 handed over the `[design]`
+entry "When does the CISA lookup stop after repeated errors?". Session 31, a design
+session of the same run, decided it (D161 of that project). The end list still showed
+session 8 with its old question. Of the 14 waiting builds of that run, only session 8
+had handed over an entry.
+
+1. **What the loop keeps.** For each waiting build: the entries that this build added to
+   `## Discovered` with the `[design]` mark (D103), without their marks. An entry it
+   added with no `[design]` mark is a plain finding and does not count here.
+2. **When it checks.** A design session of the run ends as `decided` — not `parked`, not
+   a draft — on an entry. The loop takes that entry off every waiting build that keeps
+   it. Texts are compared as the hand-over is compared today: one text starts with the
+   other.
+3. **When a build leaves.** A build that kept at least one entry and now keeps none
+   leaves the run's waits. So it is in neither the list nor `Full replies:`.
+4. **The line.** After the design session's end line and its change lines the loop says,
+   on the console and in the file:
+   `Session 8 no longer waits: session 31 decided what it asked.`
+   One line for each build that leaves.
+5. **What stays.** A build that added no `[design]` entry stays listed whatever the run
+   decides. A build with two such entries stays until both are decided. The blocked set
+   and the hand-over list work as before (D141, D166). The old line of the build in
+   "What the run did" stays, "it waits for you" included; the line of point 4 explains it.
+6. With no build left, no draft and no `[phase 999]` item, the run ends with `Nothing
+   waits for you.`
+
+### Edge cases (D178)
+
+- **A question with two parts.** Session 8 also asked for web access. Only the design
+  part was decided, and the build left the list. A decided hand-over empties the blocked
+  set (D141), so a later build takes the item again and asks for what is still missing:
+  in that run 12 later builds asked for web access. If the run ends right after the
+  decision, the rest of the question is not on the list. The item's text in `TODO.md`
+  keeps it, and the next run asks again.
+- **A hand-over with no `[design]` mark:** the build stays listed, as before D178.
+- **A second build that waits for the same entry** and wrote none itself: it stays
+  listed after the decision. Not seen in the report.
+- **`--ask`:** an answered build is already off the waits (D145, rule 6). A build that
+  got Enter or the time limit keeps its entries and leaves by rule 3 like any other.
+- **Auto triage** never fixes or drops a `[design]` entry (`auto-triage.md`, step 2), so
+  only a design session can answer one.
+
+### Testing (D178)
+
+Unit tests in `skills/brainstorming/test_auto_loop.py`, with the stand-in for `claude`:
+
+1. A build waits and adds a `[design]` entry; a design session decides the entry: the
+   line of point 4 is said; the run ends with `Nothing waits for you.`; the report file
+   holds no `Full replies:`.
+2. Two builds wait; a design decides the entry of the first: the list and `Full
+   replies:` hold only the second.
+3. The design parks the entry, or leaves a draft: the build stays listed.
+4. A build waits and adds no entry; a design decides another entry: the build stays
+   listed.
+5. A build adds two `[design]` entries: after the first decision it stays listed, after
+   the second it leaves.
+6. A build waits and adds an entry with no `[design]` mark; a design decides it: the
+   build stays listed.
+
+No live check: the change reads no reply of `claude`.
+
+### Cost (D178)
+
+The script's work costs no tokens. No session gets new text, and no session starts.
 
 ## The build skill
 
