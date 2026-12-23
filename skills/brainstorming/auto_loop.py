@@ -399,6 +399,7 @@ class Wait(NamedTuple):
     question: str
     reply: list[str]  # its final reply, without the last line
     handed: list[str]  # the `[design]` entries it added, without marks, that no design session has decided yet (D178)
+    idle: bool  # it made no commit: it found nothing that it could do (D181)
     answered: int = 0  # the design session that decided the last of them; 0 while the build waits
 
 
@@ -536,7 +537,7 @@ def choose_step(
 ) -> tuple[str, str]:
     """The next step, and for a design its entry: the first line of the step choice that holds.
 
-    `blocked` holds the full texts of the items that a build of this run could not do, `held` the entries, without
+    `blocked` holds the keys of the items that a build of this run could not do, `held` the entries, without
     marks, that a design session of this run added. ("end", why) when nothing is left that the run may do.
     """
     entries = judge.read_marked_entries(todo)
@@ -544,7 +545,7 @@ def choose_step(
     free = [entry for entry in entries if unmarked(entry) not in held]
     if fresh(free):
         return "triage", ""
-    if any(item.text not in blocked and not NOT_YET.match(item.text) for item in items):
+    if any(item.key not in blocked and not NOT_YET.match(item.text) for item in items):
         return "build", ""
     entry = next_design(free, items, skipped)
     if entry:
@@ -705,6 +706,14 @@ def resume_line(session_id: str) -> str:
     return f"claude --resume {session_id}" if session_id else "its session id is unknown"
 
 
+def also_idle(numbers: list[int]) -> str:
+    """The line on the builds that found nothing to do and are not listed: their session numbers rise."""
+    if len(numbers) == 1:
+        return f"Session {numbers[0]} also found nothing to do. Its reply is in the report."
+    first = ", ".join(str(number) for number in numbers[:-1])
+    return f"Sessions {first} and {numbers[-1]} also found nothing to do. Their replies are in the report."
+
+
 def changes(before: State, after: State, result: dict | None = None) -> list[str]:
     """What a session changed, for the summary: its items by title, matched by key and counted, a closed item's
     `Done:` lines, its new decisions and its new entries in full."""
@@ -788,7 +797,7 @@ class Run:
         self.units = 0
         self.totals: dict[str, int] = {}  # per session id, the last `modelUsage` total that counted (D176)
         self.skipped: set[str] = set()  # the entries that a design session left as they were
-        self.blocked: set[str] = set()  # the full texts of the open items that a build of this run could not do
+        self.blocked: set[str] = set()  # the keys of the open items that a build of this run could not do (D180)
         self.handover: list[str] = []  # the entries, without marks, that such builds added for the owner
         self.held: set[str] = set()  # the entries, without marks, that a design session of this run added
         self.waits: list[Wait] = []  # the builds of this run that wait for the owner
@@ -1292,7 +1301,7 @@ class Run:
                 outcome, verdict = "it waits for you", "waits"
                 resume = str(result.get("session_id") or self.started_id or "")
                 handed = [unmarked(one) for one in added if "[design]" in marks(one) and unmarked(one)]
-                self.waits.append(Wait(number, resume, question(reply[:-1]), reply[:-1], handed))
+                self.waits.append(Wait(number, resume, question(reply[:-1]), reply[:-1], handed, before.head == after.head))
             elif closed > 0:
                 outcome = f"{plural(closed, 'item')} closed"
             else:
@@ -1324,11 +1333,13 @@ class Run:
             self.held.update(texts_added)
         if verdict == "waits":
             old = {item.text for item in before.items}
-            texts = {item.text for item in after.items}
-            self.blocked |= texts - old or texts  # the items it changed; if none, it found nothing to do in any of them
+            changed = {item.key for item in after.items if item.text not in old}
+            self.blocked |= changed or {item.key for item in after.items}  # if none, it could do nothing in any of them
             self.handover += texts_added
         elif word == "decided" and any(same_entry(mine, text) for text in self.handover):
             self.blocked, self.handover = set(), []
+        elif word == "decided":  # the items that name the entry can go on (D182)
+            self.blocked -= {item.key for item in before.items if waited_for(entry, [item])}
         return verdict
 
     def answer_waits(self, number: int, entry: str) -> list[str]:
@@ -1401,22 +1412,30 @@ class Run:
         return sentence(f"The next step would be {step}")
 
     def say_waiting(self) -> None:
-        """The list at the very end of the run: the builds that wait, the drafts, then the items that wait for his word."""
+        """The list at the very end of the run: the builds that wait, the drafts, then the items that wait for his word.
+
+        Of the builds that found nothing to do, only the latest is listed, with a line that names the others (D181)."""
         todo = judge.read_text("TODO.md")
+        waits = [wait for wait in self.waits if not wait.answered]
+        *hidden, latest = [wait.number for wait in waits if wait.idle] or [0]
         waiting = [
-            (f"Session {wait.number}: {wait.question}", resume_line(wait.session_id))
-            for wait in self.waits
-            if not wait.answered
+            (
+                f"Session {wait.number}: {wait.question}",
+                [resume_line(wait.session_id)] + ([also_idle(hidden)] if hidden and wait.number == latest else []),
+            )
+            for wait in waits
+            if wait.number not in hidden
         ] + [
-            (f"Draft: {first_sentence(unmarked(entry))}", "/brainstorming")
+            (f"Draft: {first_sentence(unmarked(entry))}", ["/brainstorming"])
             for entry in judge.read_marked_entries(todo)
             if "[draft]" in marks(entry)
         ]
         later = sum(1 for found in open_items(todo) if NOT_YET.match(found.text))
         self.say("Waits for you:" if waiting or later else "Nothing waits for you.")
-        for head, line in waiting:
+        for head, lines in waiting:
             self.say(f"- {head}", hang="  ")
-            self.say(line, indent="  ")
+            for line in lines:
+                self.say(line, indent="  ")
         if later:
             self.say(f"{plural(later, 'item waits', 'items wait')} until you say so. No session asks about them.")
 

@@ -53,7 +53,10 @@ items whose text it changed now count as blocked. If it changed none, every open
 counts as blocked. A new item is free at once, and the run builds it. A blocked item is
 free again when:
 
-- a later session changes its text (this frees that item alone); or
+- a later session gives it a new title (this frees that item alone). A new text under the
+  old title does not free it;
+- a design session decides an entry that the item names, by the first 4 words of the entry
+  (this frees the items that name it); or
 - a design session decides a question that a build handed over (this frees all of them).
 
 The build's question goes to the list "Waits for you" at the very end of the run. The
@@ -405,6 +408,9 @@ Example:
   hand" line. A build is not listed either when design sessions of the run decided every
   `[design]` entry that it added. Its reply stays in the report file, and the last such
   session prints `Session 8 no longer waits: session 31 decided what it handed over.`
+  Of the builds that found nothing to do (they made no commit), only the latest is listed.
+  A line under it names the others: `Sessions 13 and 28 also found nothing to do. Their
+  replies are in the report.`
 - **Full replies:** the report file holds the full reply of each build that waits, in a
   part above "What the run did". The console does not show this part.
 - **What the run did:** under each session's end, again, its closed, new, changed and removed

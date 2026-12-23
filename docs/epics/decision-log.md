@@ -2010,23 +2010,6 @@ says it is needed).
 
 Epic: [waits-list](waits-list.md), "A build that the run answered leaves the list (D178)"
 
-**Understanding,** confirmed by the owner:
-
-- A waiting build leaves the end list of a run when the same run answers its question.
-- It exists because of the run `outer_audit_tool-20261222-1728`: session 8 asked for a
-  design decision, session 31 made it, and the list still showed session 8.
-- It is for the owner, who reads the end of a run.
-- Script work only: no tokens, and no new text in any session.
-- It works when a run like that one lists 13 builds, not 14.
-- Not wanted here: a change to the repeated questions of the list, or to why the loop
-  starts those builds (D166).
-
-**Assumptions,** confirmed with the design: only entries added with the `[design]` mark
-count, not plain findings; entry texts are compared as the hand-over is compared today;
-`parked` and a draft are no answer; "What the run did" keeps the build's old line; the
-design is a new part of `waits-list.md`, with no new epic; one `## Now` item with unit
-tests and no live run; the repeated questions go to `## Discovered` as a fact, phase 7.
-
 ### D178 — A waiting build leaves the list when a design session of the run decides what it handed over
 
 **Short:** The loop keeps, for each waiting build, the `[design]` entries it added. When
@@ -2069,39 +2052,6 @@ in part; the tests of D141 guard them and must still pass); a triage decision or
 could say "only work that waits for you is left" and then "Nothing waits for you.").
 
 ## 2026-12-22 — Idle builds after an edited item, and one line for builds that found nothing to do
-
-Epics: [loop-order](loop-order.md), "A new text no longer frees a blocked item (D180)";
-[waits-list](waits-list.md), "Only the latest build that found nothing to do is listed
-(D181)"
-
-**Understanding,** confirmed by the owner:
-
-- Two script changes in the auto loop; no session gets new text.
-- They exist because a build that finds only waiting items costs about 68,000 units, and
-  11 of 51 repeated waits in 16 replayed runs started only by an edited item text; the
-  end list then repeats one question many times.
-- They are for the owner, who runs the loop unattended and reads the end list.
-- Zero tokens per session: only `auto_loop.py`, its tests and the docs change. D166
-  stays.
-- It works when an edited waiting item starts no build, and the end list shows one line
-  pair for all builds that found nothing to do.
-- Not wanted here: the waits that a new item starts (16), the waits on an older item not
-  tried yet (17), and merging questions by their meaning.
-
-**Assumptions,** confirmed with the design: the title is the item key that the script
-already has; a waiting build blocks the same items as before, only the stored form
-changes; two items with one title are blocked together; `--ask` and `[phase 999]` work
-as before; "added no entry" means any new `## Discovered` entry, with or without marks;
-the count line stands after the session lines and before the drafts; the report file
-does not change; a build answered by D178 is never hidden; "What the run did" stays;
-one `## Now` item holds both changes, after the D178 item; no new epic file; unit tests
-with the stand-in, no headless run.
-
-**Risks,** acknowledged: an edit that really frees a blocked item leaves it for the next
-run (2 of 13 builds in 16 runs; an `--ask` answer that replaces a note in an item
-blocked earlier in the run is one such case, found while writing the epic); an older
-build's question that the latest does not repeat is only in the file; a design that
-rewrites an item's first sentence gives a new title and still starts an idle build.
 
 ### D180 — A blocked item leaves the set by a new title, not by a new text
 

@@ -181,9 +181,9 @@ def text(entry):
     return auto_loop.unmarked(entry[2:])
 
 
-def full(item):
-    """An item's full text, as the script keeps it."""
-    return auto_loop.open_items(todo([item]))[0].text
+def key(item):
+    """An item's key, as the script keeps it."""
+    return auto_loop.open_items(todo([item]))[0].key
 
 
 def shown(entry):
@@ -479,11 +479,11 @@ class LoopTest(unittest.TestCase):
             self.assertEqual(choose([ITEM.replace("[ ]", "[x]")], [NEW, MAIN]), ("triage", ""))
             self.assertEqual(choose([], [MAIN, NEW]), ("triage", ""))
         with self.subTest("a blocked item is no build; open items that are all blocked end the run"):
-            self.assertEqual(choose([ITEM], [MAIN], blocked=[full(ITEM)]), ("design", MAIN[2:]))
-            self.assertEqual(choose([ITEM, ITEM_2], [MAIN], blocked=[full(ITEM)]), ("build", ""))
-            self.assertEqual(choose([ITEM], [], blocked=[full(ITEM)]), ("end", "only work that waits for you is left"))
-            self.assertEqual(choose([ITEM], [DRAFT], blocked=[full(ITEM)]), only_drafts)
-            self.assertEqual(choose([ITEM], [NEW], blocked=[full(ITEM)]), ("triage", ""))
+            self.assertEqual(choose([ITEM], [MAIN], blocked=[key(ITEM)]), ("design", MAIN[2:]))
+            self.assertEqual(choose([ITEM, ITEM_2], [MAIN], blocked=[key(ITEM)]), ("build", ""))
+            self.assertEqual(choose([ITEM], [], blocked=[key(ITEM)]), ("end", "only work that waits for you is left"))
+            self.assertEqual(choose([ITEM], [DRAFT], blocked=[key(ITEM)]), only_drafts)
+            self.assertEqual(choose([ITEM], [NEW], blocked=[key(ITEM)]), ("triage", ""))
         with self.subTest("the earliest phase first, an entry without a phase number last, then the order in the file"):
             queue = [LICENCE, TAGS, SWEEP, MAIN, DRAFT]
             self.assertEqual(choose([], queue), ("design", MAIN[2:]))
@@ -2283,17 +2283,50 @@ class LoopTest(unittest.TestCase):
         self.assertEqual((code, self.kinds()), (0, ["build", "`main.py`", "build"]))
         self.assertIn("Run stopped: only work that waits for you is left.", self.said)
 
-    def test_34_a_changed_text_frees_that_item_alone(self):
+    # loop-order.md, "A new text no longer frees a blocked item (D180)", tests 1-4.
+    def test_34_a_changed_text_with_the_old_title_frees_no_item(self):
         changed = ITEM + " The long text is right (D2)."
-        self.write([ITEM, ITEM_2], [MAIN])
+        self.assertEqual(key(changed), key(ITEM))
+        design = self.then("AUTO DESIGN decided D2: the long text.", items=[changed, ITEM_2], entries=[])
+        self.run_new(items=[ITEM, ITEM_2], entries=[MAIN], sessions=[self.then(WAITS), design])
+        self.assertEqual(self.kinds(), ["build", "`main.py`"])
+        self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+
+    def test_34b_a_new_title_frees_that_item_alone(self):
+        renamed = ITEM.replace("names the right command", "names both commands")
         sessions = [
             self.then(WAITS),
-            self.then("AUTO DESIGN decided D2: the long text.", items=[changed, ITEM_2], entries=[]),
+            self.then("AUTO DESIGN decided D2: both commands.", items=[renamed, ITEM_2], entries=[]),
             self.then(items=[ITEM_2]),
         ]
-        code, _, _ = self.run_loop(sessions=sessions)
-        self.assertEqual((code, self.kinds()), (0, ["build", "`main.py`", "build"]))
+        self.run_new(items=[ITEM, ITEM_2], entries=[MAIN], sessions=sessions)
+        self.assertEqual(self.kinds(), ["build", "`main.py`", "build"])
         self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+
+    def test_34c_a_blocked_item_that_is_edited_again_stays_blocked_and_the_others_are_free(self):
+        waited = ITEM + " It waits for the owner."
+        sessions = [
+            self.then(WAITS, items=[waited, ITEM_2, ITEM_70]),
+            self.then(items=[waited + " The test of D2 is there.", ITEM_70]),
+            self.then(items=[waited + " The test of D2 is there."]),
+        ]
+        self.run_new(items=[ITEM, ITEM_2, ITEM_70], sessions=sessions)
+        self.assertEqual(self.kinds(), ["build", "build", "build"])
+        self.assertIn("Run stopped: only work that waits for you is left.", self.said)
+
+    def test_34d_a_decided_entry_frees_the_items_that_name_it(self):
+        named = ITEM + " It waits for the entry \"" + " ".join(text(MAIN).split()[:4]) + "\"."
+        changed = named + " Decided (D2)."
+        self.assertEqual(key(changed), key(named))
+        for word, builds in (("decided", ["build"]), ("parked", [])):
+            with self.subTest(word):
+                sessions = [
+                    self.then(WAITS),
+                    self.then(f"AUTO DESIGN {word} D2: one file.", items=[changed, ITEM_2], entries=[]),
+                ] + [self.then(items=[ITEM_2])] * len(builds)
+                self.run_new(items=[named, ITEM_2], entries=[MAIN], sessions=sessions)
+                self.assertEqual(self.kinds(), ["build", "`main.py`", *builds])
+                self.assertIn("Run stopped: only work that waits for you is left.", self.said)
 
     def test_35_a_decided_hand_over_empties_the_set_also_after_a_later_wait(self):
         second = "- [phase 2] [design] [owner] Which greeting does the test expect? The build of D2 waits."
@@ -2321,16 +2354,16 @@ class LoopTest(unittest.TestCase):
 
     def test_37_an_entry_that_an_open_item_quotes_goes_first(self):
         quoted = '- [ ] [phase 6] The sweep report. *waits for the entry "[phase 5] [owner] Every sweep parses views"*'
-        self.assertEqual(self.choose([quoted], [MAIN, SWEEP], blocked=[full(quoted)]), ("design", SWEEP[2:]))
+        self.assertEqual(self.choose([quoted], [MAIN, SWEEP], blocked=[key(quoted)]), ("design", SWEEP[2:]))
         with self.subTest("a phase 999 item counts too"):
             item = quoted.replace("[phase 6] The", "[phase 999] The")
             self.assertEqual(self.choose([item], [MAIN, SWEEP]), ("design", SWEEP[2:]))
         with self.subTest("three words are no quote"):
             short = quoted.replace("Every sweep parses views", "Every sweep parses")
-            self.assertEqual(self.choose([short], [MAIN, SWEEP], blocked=[full(short)]), ("design", MAIN[2:]))
+            self.assertEqual(self.choose([short], [MAIN, SWEEP], blocked=[key(short)]), ("design", MAIN[2:]))
         with self.subTest("of two quoted entries the earlier phase goes first"):
             both = quoted + " Also 18 of 124 proposed."
-            self.assertEqual(self.choose([both], [TAGS, MAIN, SWEEP], blocked=[full(both)]), ("design", SWEEP[2:]))
+            self.assertEqual(self.choose([both], [TAGS, MAIN, SWEEP], blocked=[key(both)]), ("design", SWEEP[2:]))
 
     def test_38_an_entry_that_a_design_adds_waits_while_anything_else_can_run(self):
         owner_entry = MAIN.replace("`main.py` holds", "`other.py` holds")
@@ -2363,7 +2396,7 @@ class LoopTest(unittest.TestCase):
         with self.subTest("the step choice"):
             self.assertEqual(self.choose([], [NEW], held=[text(NEW)]), ("triage", ""))
             self.assertEqual(self.choose([], [MAIN], held=[text(MAIN)]), ("design", MAIN[2:]))
-            blocked = [full(ITEM)]
+            blocked = [key(ITEM)]
             self.assertEqual(self.choose([ITEM], [MAIN], blocked=blocked, held=[text(MAIN)]), ("design", MAIN[2:]))
             self.assertEqual(self.choose([], [MAIN], [text(MAIN)], held=[text(MAIN)])[0], "end")
             self.assertEqual(
@@ -2396,7 +2429,7 @@ class LoopTest(unittest.TestCase):
     def test_42_real_text_nono_grid_builds_and_its_quoted_entry_goes_first(self):
         self.assertEqual(len(NONO_ITEMS), 22)
         self.assertEqual(self.choose(NONO_ITEMS, [NONO_ENTRY]), ("build", ""))
-        waits = [full(item) for item in NONO_ITEMS]
+        waits = [key(item) for item in NONO_ITEMS]
         earlier = LICENCE.replace("- [owner]", "- [phase 1] [owner]")
         self.assertEqual(self.choose(NONO_ITEMS, [earlier, NONO_ENTRY], blocked=waits), ("design", NONO_ENTRY[2:]))
 
@@ -3159,6 +3192,69 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(self.paused, [50])
         self.assert_answered(1, 2)
         self.assertEqual(self.said[-1], "Nothing waits for you.")
+    # waits-list.md, "Testing (D181)", tests 1-7.
+    def asks(self, number, **more):
+        """A build that waits in session `number`; with no `commit` it found nothing to do."""
+        return self.then(f"Asks: Question {number}?\nAWAITING USER DECISION", session_id=f"id-{number}", **more)
+
+    def design_adds(self, number):
+        """A design in session `number` that adds a new item, so that one more build starts."""
+
+        def session():
+            items = [*self.items, f"- [ ] [phase 9] Item of session {number}."]
+            return self.then("AUTO DESIGN decided D2: a new item.", items=items, entries=self.entries[1:], commit="D2")()
+
+        return session
+
+    def assert_end_list(self, sessions, expected, items=(ITEM,)):
+        """A run of these sessions ends with this list, and the report holds each waiting reply under the old line."""
+        self.run_new(str(len(sessions)), items=items, entries=[MAIN, SWEEP], sessions=sessions)
+        self.assertEqual(self.said[self.said.index("Waits for you:") + 1 :], expected)
+        heads = [line for line in self.report() if line.endswith("Its reply:")]
+        builds = range(1, len(sessions) + 1, 2)
+        self.assertEqual(heads, [f"- Build in session {number} waits for you. Its reply:" for number in builds])
+
+    def two_lines(self, number):
+        return [f"- Session {number}: Question {number}?", f"  claude --resume id-{number}"]
+
+    def test_86_of_three_idle_builds_only_the_latest_is_listed(self):
+        sessions = [self.asks(1), self.design_adds(2), self.asks(3), self.design_adds(4), self.asks(5)]
+        others = "  Sessions 1 and 3 also found nothing to do. Their replies are in the report."
+        self.assert_end_list(sessions, [*self.two_lines(5), others])
+        self.assertEqual(
+            auto_loop.also_idle([13, 28, 32, 49]),
+            "Sessions 13, 28, 32 and 49 also found nothing to do. Their replies are in the report.",
+        )
+
+    def test_87_two_idle_builds_give_the_line_for_one_session(self):
+        other = "  Session 1 also found nothing to do. Its reply is in the report."
+        self.assert_end_list([self.asks(1), self.design_adds(2), self.asks(3)], [*self.two_lines(3), other])
+
+    def test_88_a_build_that_changed_an_item_stays_listed_before_two_idle_builds(self):
+        first = self.asks(1, items=[ITEM + " It waits."], commit="The build waits")
+        sessions = [first, self.design_adds(2), self.asks(3), self.design_adds(4), self.asks(5)]
+        other = "  Session 3 also found nothing to do. Its reply is in the report."
+        self.assert_end_list(sessions, [*self.two_lines(1), *self.two_lines(5), other])
+
+    def test_89_the_line_stands_under_the_latest_idle_build_not_at_the_end(self):
+        added = [f"- [ ] [phase 9] Item of session {number}." for number in (2, 4)]
+        last = self.asks(5, items=[ITEM, added[0], added[1] + " It waits."], commit="The build waits")
+        sessions = [self.asks(1), self.design_adds(2), self.asks(3), self.design_adds(4), last]
+        other = "  Session 1 also found nothing to do. Its reply is in the report."
+        self.assert_end_list(sessions, [*self.two_lines(3), other, *self.two_lines(5)])
+
+    def test_90_a_build_that_closed_an_item_and_an_idle_build_are_both_listed(self):
+        first = self.asks(1, items=[ITEM], moved=[ITEM_2], commit="The greeting has a test")
+        sessions = [first, self.design_adds(2), self.asks(3)]
+        self.assert_end_list(sessions, [*self.two_lines(1), *self.two_lines(3)], items=[ITEM, ITEM_2])
+
+    def test_91_a_build_that_added_an_entry_is_not_idle(self):
+        found = self.asks(3, entries=[NEW, SWEEP], commit="A finding")
+        self.assert_end_list([self.asks(1, entries=[NEW], commit="A finding")], self.two_lines(1))
+        self.assert_end_list([self.asks(1), self.design_adds(2), found], [*self.two_lines(1), *self.two_lines(3)])
+
+    def test_92_one_idle_build_is_listed_with_no_further_line(self):
+        self.assert_end_list([self.asks(1)], self.two_lines(1))
 
 
 class ReadAnswerTest(unittest.TestCase):

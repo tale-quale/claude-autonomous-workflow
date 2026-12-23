@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 — An edited item stays blocked; the list shows only the latest idle build
+
+`skills/brainstorming/auto_loop.py` (D180, D181, D182). A new text under the old title no
+longer starts a build of a blocked item. A new title does, and so does a design that
+decides an entry the item names. Of the builds that waited and made no commit, "Waits for
+you:" lists only the latest. A line under it names the others, and their replies stay in
+the report file. Ten new unit tests; four old checks follow the new rule.
+
 ## 2026-12-22 — A build that the run answered leaves "Waits for you:"
 
 `skills/brainstorming/auto_loop.py` (D178, D179). A build waits and hands over `[design]`

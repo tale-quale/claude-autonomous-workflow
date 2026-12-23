@@ -1541,3 +1541,35 @@ Search it by keyword and read only the matching item. Never read it whole.
   Run no headless test: the tests use a stand-in for `claude`.
   Done when `python skills/brainstorming/test_auto_loop.py` passes, and test 1 fails
   without the change of step 1.
+- [x] [phase 7] An edited item stays blocked, and "Waits for you:" lists only the latest
+  build that found nothing to do — D180, D181, D182. After the item above: it builds on
+  that item's change of `Wait` and of the end list.
+  Design: `docs/epics/loop-order.md`, "A new text no longer frees a blocked item
+  (D180)", rules 1–6; `docs/epics/waits-list.md`, "Only the latest build that found
+  nothing to do is listed (D181)", rules 1–5; the edge cases and testing of both. Both
+  parts hold the changes of the review (D182).
+  1. `skills/brainstorming/auto_loop.py`, D180: `self.blocked` holds item keys, not
+     full texts. In `settle`, a waiting build adds the keys of the open items whose
+     text it changed, or of every open item if it changed none. `choose_step` takes an
+     open item as free when its key is not in the set. When a design session ends as
+     `decided`, the keys of the open items whose text held, before the session, the
+     first `WAITED_WORDS` words of its entry leave the set (rule 4, D182).
+     `[phase 999]`, `self.handover` and the emptying by a decided hand-over stay as
+     they are (D141, D166).
+  2. The same file, D181: each `Wait` knows whether its build found nothing to do: it
+     made no commit, so the state's `head` is the same before and after the session.
+     Of these waits, `say_waiting` lists only the one with the highest session number.
+     With at least one hidden, a third line stands under its `claude --resume` line,
+     with the same indent: `Sessions 13, 28, 32 and 49 also found nothing to do. Their
+     replies are in the report.`, and for one `Session 13 also found nothing to do. Its
+     reply is in the report.` A wait that the run answered (D178) is skipped as before.
+     `Full replies:` does not change.
+  3. `skills/brainstorming/test_auto_loop.py`: tests 1–4 of "Testing" of D180, where
+     test 34 turns into test 1; tests 1–7 of "Testing (D181)".
+  4. `docs/auto-loop-manual.md`: "Blocked items" says that an item leaves by a new
+     title, not by any new text, and when a design decides an entry that the item
+     names; "Waits for you" gets one or two sentences on the hidden builds and their
+     line. A `CHANGELOG.md` entry.
+  Run no headless test: the tests use a stand-in for `claude`.
+  Done when `python skills/brainstorming/test_auto_loop.py` passes, and test 1 of D180
+  and test 1 of D181 fail without the changes of steps 1 and 2.
