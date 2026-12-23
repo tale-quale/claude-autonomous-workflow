@@ -22,6 +22,33 @@
   Run no headless test: the tests use a stand-in for `claude`.
   Done when `python skills/brainstorming/test_auto_loop.py` passes, and test 1 fails
   without the change of step 1.
+- [ ] [phase 7] An edited item stays blocked, and "Waits for you:" lists only the latest
+  build that found nothing to do — D180, D181. After the item above: it builds on that
+  item's change of `Wait` and of the end list.
+  Design: `docs/epics/loop-order.md`, "A new text no longer frees a blocked item
+  (D180)", rules 1–5; `docs/epics/waits-list.md`, "Only the latest build that found
+  nothing to do is listed (D181)", rules 1–5; the edge cases and testing of both.
+  1. `skills/brainstorming/auto_loop.py`, D180: `self.blocked` holds item keys, not
+     full texts. In `settle`, a waiting build adds the keys of the open items whose
+     text it changed, or of every open item if it changed none. `choose_step` takes an
+     open item as free when its key is not in the set. `[phase 999]`, `self.handover`
+     and the emptying by a decided hand-over stay as they are (D141, D166).
+  2. The same file, D181: each `Wait` knows whether its build found nothing to do: it
+     changed the text of no open item and added no `## Discovered` entry. Of these
+     waits, `say_waiting` lists only the one with the highest session number. With at
+     least one hidden, the count line follows the last session line, before the
+     drafts, with no bullet: `N earlier builds found nothing to do. Their replies are in
+     the report.`, and for one `1 earlier build found nothing to do. Its reply is in the
+     report.` A wait that the run answered (D178) is skipped as before. `Full replies:`
+     does not change.
+  3. `skills/brainstorming/test_auto_loop.py`: tests 1–3 of "Testing" of D180, where
+     test 34 turns into test 1; tests 1–6 of "Testing (D181)".
+  4. `docs/auto-loop-manual.md`: "Blocked items" says that an item leaves by a new
+     title, not by any new text; "Waits for you" gets one or two sentences on the
+     hidden builds and the count line. A `CHANGELOG.md` entry.
+  Run no headless test: the tests use a stand-in for `claude`.
+  Done when `python skills/brainstorming/test_auto_loop.py` passes, and test 1 of D180
+  and test 1 of D181 fail without the changes of steps 1 and 2.
 - [ ] [phase 11] Nine skills become slash-only — D164. Design:
   `docs/epics/workflow-audit.md`, Part 4. Run the first Haiku run; add the nine keys to
   `skillOverrides` in `~/.claude/settings.json`; run the second Haiku run; add the nine
@@ -38,14 +65,6 @@
 
 ## Discovered
 
-- [phase 7] One question can fill most of "Waits for you:" — report
-  `~/.claude/auto-loop-reports/outer_audit_tool-20261222-1728.txt`. 10 of its 14 lines
-  (sessions 20, 26, 28, 32, 39, 45, 47, 49, 53, 61) ask the same: allow web access, or
-  OK the server script. 3 more (sessions 12, 13, 23) ask for web access alone. Each of
-  the 10 came from a build that started after a closed item or a decided design, found
-  every item waiting and stopped within about a minute (D141; D166: nothing changes
-  there). D144, rule 2 of `docs/epics/waits-list.md`, lists every waiting build, also
-  when questions overlap. Seen by the owner at the end of that run, 2026-12-22.
 - [phase 7] The loop does not see an auto triage that decides a hand-over entry —
   `skills/brainstorming/auto_loop.py`, `settle`: only a design step that ends as
   `decided` empties the blocked set (D141), and only that takes a build off "Waits for

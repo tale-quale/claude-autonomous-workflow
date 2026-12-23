@@ -1500,6 +1500,8 @@ read the waiting ones again. Rejected: only narrowing the clearing (one wait wou
 every item for the run); reading the words "waits for" in items (a game item can say
 "the hand waits for a tap", and a skipped core item costs more than an idle build); a
 `[waits]` mark (two skills and every project change); a file that keeps the set (D114).
+Superseded in part by D180: an item leaves the set by a new title, not by any new text;
+11 of 13 builds that a changed text started found nothing to do.
 
 ### D142 — An entry that an open item waits for goes first among designs
 
@@ -1531,7 +1533,8 @@ Epic: [waits-list](waits-list.md)
 replaces D112's full print for drafts in this list. Rejected: removing them from the
 file too (to read one, he must open the session); keeping them on the console (the noise
 stays above the list); the script finding the question alone (the last paragraph was
-sometimes "Which do you want?").
+sometimes "Which do you want?"). Changed in part by D181: of the waiting builds that
+found nothing to do, only the latest is listed.
 
 ### D145 — `--ask` lets the owner answer a waiting build during the run
 
@@ -2064,3 +2067,63 @@ sign, and it is the safe side); new tests for the blocked set and the hand-over 
 in part; the tests of D141 guard them and must still pass); a triage decision or
 `parked` as an answer (the owner's choice: the item stays blocked then (D141), so a run
 could say "only work that waits for you is left" and then "Nothing waits for you.").
+
+## 2026-12-22 — Idle builds after an edited item, and one line for builds that found nothing to do
+
+Epics: [loop-order](loop-order.md), "A new text no longer frees a blocked item (D180)";
+[waits-list](waits-list.md), "Only the latest build that found nothing to do is listed
+(D181)"
+
+**Understanding,** confirmed by the owner:
+
+- Two script changes in the auto loop; no session gets new text.
+- They exist because a build that finds only waiting items costs about 68,000 units, and
+  11 of 51 repeated waits in 16 replayed runs started only by an edited item text; the
+  end list then repeats one question many times.
+- They are for the owner, who runs the loop unattended and reads the end list.
+- Zero tokens per session: only `auto_loop.py`, its tests and the docs change. D166
+  stays.
+- It works when an edited waiting item starts no build, and the end list shows one line
+  pair for all builds that found nothing to do.
+- Not wanted here: the waits that a new item starts (16), the waits on an older item not
+  tried yet (17), and merging questions by their meaning.
+
+**Assumptions,** confirmed with the design: the title is the item key that the script
+already has; a waiting build blocks the same items as before, only the stored form
+changes; two items with one title are blocked together; `--ask` and `[phase 999]` work
+as before; "added no entry" means any new `## Discovered` entry, with or without marks;
+the count line stands after the session lines and before the drafts; the report file
+does not change; a build answered by D178 is never hidden; "What the run did" stays;
+one `## Now` item holds both changes, after the D178 item; no new epic file; unit tests
+with the stand-in, no headless run.
+
+**Risks,** acknowledged: an edit that really frees a blocked item leaves it for the next
+run (2 of 13 builds in 16 runs; an `--ask` answer that replaces a note in an item
+blocked earlier in the run is one such case, found while writing the epic); an older
+build's question that the latest does not repeat is only in the file; a design that
+rewrites an item's first sentence gives a new title and still starts an idle build.
+
+### D180 — A blocked item leaves the set by a new title, not by a new text
+
+**Short:** The blocked set holds item titles (the item key), so an edit that keeps the
+title keeps the item blocked; a new item, a new title and a decided hand-over still
+start a build. Reason, from a replay of 16 runs: 11 of 13 builds started only by a
+changed text found nothing to do, about 750,000 units (estimate), while 73 of 89 builds
+started only by a new item closed one. The owner chose this after the options.
+Rejected: keeping D141 (about 11 idle builds per 16 runs for 2 useful ones); a decided
+design frees the items that hold the first 4 words of its entry (measured: it would
+have started none of the 13 builds); only edits by a design or a triage keep the block
+(the 2 useful builds were also edits by a design); a line from the editing session that
+says the item is free (new text in every design session); reading "waits for" in items
+and a `[waits]` mark (D141 ruled both out).
+
+### D181 — Of the waiting builds that found nothing to do, only the latest is listed
+
+**Short:** A waiting build that changed no open item and added no entry found nothing
+to do; "Waits for you:" shows only the latest of them, then one line `N earlier builds
+found nothing to do. Their replies are in the report.` The report file keeps every
+reply. It narrows D144, rule 2. The owner chose this after the options. Reason: in the
+run `outer_audit_tool-20261222-1728` 10 of 14 lines asked one thing, and with D180 5 of
+7 still would. Rejected: keeping every waiting build listed (5 lines with one question);
+merging lines with the same question (the script cannot compare meanings: the builds
+word one question in many ways).

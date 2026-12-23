@@ -4,7 +4,8 @@ Status: confirmed by the owner, 2026-11-01.
 
 This file changes parts of [auto-loop](auto-loop.md) and
 [auto-loop-unattended](auto-loop-unattended.md): the step choice, the stop rules and the
-blocked items. Decisions: D139–D143 in [decision-log](decision-log.md).
+blocked items. Decisions: D139–D143 in [decision-log](decision-log.md). D180, confirmed
+2026-12-22, changes how an item leaves the blocked set.
 
 ## Why
 
@@ -80,10 +81,11 @@ The new rule. When a build's reply ends with `AWAITING USER DECISION`:
   found nothing to do.
 - The entries this build added are its hand-over, as before.
 
-A blocked item leaves the set in two ways. Its text changes: the set holds full texts,
-so a new text no longer matches. Or a design decides a hand-over entry (`decided`, not
-`parked` or `draft`): the whole set empties, as before. A new item is free at once. The
-set lives for one run, as before (D114).
+A blocked item leaves the set in two ways. Its title changes: the set holds the titles
+of the items, so a new title no longer matches (D180, below; before D180 the set held
+full texts, and any new text freed the item). Or a design decides a hand-over entry
+(`decided`, not `parked` or `draft`): the whole set empties, as before. A new item is
+free at once. The set lives for one run, as before (D114).
 
 An item that starts with `[phase 999]`, with or without `**` in front, never starts a
 build. It is still an open item, so line 6 counts it. The owner's convention in both
@@ -91,6 +93,86 @@ game projects: phase 999 waits until he says so (circle-draw D27).
 
 The script does not read the words "waits for" in an item. A game item can say "the hand
 waits for a tap", and a core item skipped by mistake costs far more than an idle build.
+
+### A new text no longer frees a blocked item (D180)
+
+Confirmed by the owner, 2026-12-22.
+
+**Why.** A design session often edits a waiting item: it adds its new decision to the
+item. Under D141 the item then had a new text and left the set. A build started, found
+the item still waiting, asked the old question and stopped after about a minute. Such a
+start costs about 68,000 units (`waits-list.md`, "The cache, measured").
+
+**Measured 2026-12-22.** A read-only replay of 16 runs of November and December 2026:
+14 reports of outer_audit_tool and 2 of circle-draw. For each session the replay took
+`TODO.md` at the last commit before the session's first log line and before its last
+one, and ran the blocked set with the loop's own functions. 30 more reports of these
+projects, of nono-grid and of walkbing had no session IDs or no logs, and were skipped.
+The script was a throwaway and is not kept.
+
+The 16 runs hold 64 waiting builds and 123 builds that closed an item. Why each waiting
+build started:
+
+| Why the build started | Waiting builds | Builds that closed an item |
+| --- | --- | --- |
+| The first wait of the run | 13 | — |
+| An older item that no build had tried yet | 17 | not counted |
+| Only a new item (13 by a design, 3 by a triage) | 16 | 73 |
+| The set was emptied by a decided hand-over (D166) | 7 | not counted |
+| Only a changed text of a blocked item (8 by a design, 2 by a triage, 1 by a build) | 11 | 2 |
+
+So of the 13 builds that a changed text started and that waited or closed an item, 11
+found nothing to do: about 750,000 units, an estimate. Of the 89 such builds that a new
+item started, 73 closed an item: that rule stays. In the run
+`outer_audit_tool-20261222-1728`, 6 of the 11 builds that repeated a question started
+only by a changed text (sessions 20, 23, 26, 39, 45, 61), 4 by a new
+item (28, 47, 49, 53) and 1 by an emptied set (32).
+
+**The rule.**
+
+1. The blocked set holds titles, not full texts. The title is the item's key, as the
+   script already works it out: the bold text at the start of the first line, or else
+   the first sentence, cut at 120 characters.
+2. What a waiting build blocks does not change: the open items whose text it changed,
+   or every open item if it changed none. The loop stores their titles.
+3. An open item is free when its title is not in the set. So an edit that keeps the
+   title keeps the item blocked.
+4. Three things still start a build: a new item, an item with a new title, and a
+   decided hand-over, which empties the set (D166).
+5. `[phase 999]`, the hand-over list, `--ask` and the step choice's order stay as they
+   are.
+
+**Edge cases.** Each one keeps an item blocked until the next run; no question is lost,
+and the next run tries the item again.
+
+- **An edit really frees the item.** A design rewrites the item so that it no longer
+  needs the owner, and keeps the title. In the 16 runs this was 2 of the 13 builds.
+- **An `--ask` answer.** A later build gets an answer and replaces the waiting note in
+  another item with the new ID (D148, rule 5). If an earlier wait of the run blocked
+  that item, it stays blocked.
+- **Two items with one title** are blocked together.
+- **A design rewrites the first sentence** of a waiting item: the title is new, and an
+  idle build starts as before D180. Not counted.
+
+**Tested and dropped.** A finer rule: a decided design frees the items that hold the
+first 4 words of its entry (the match of D142). In the replay it would have started
+none of the 13 builds, so it adds nothing.
+
+**Testing.** In `skills/brainstorming/test_auto_loop.py`, with the stand-in for
+`claude`:
+
+1. A build waits and changes nothing. A design session then changes the text of an open
+   item, keeps its title and adds no item: no build starts. This replaces "A changed
+   text frees that item alone" (test 34).
+2. The same, but the design changes the item's title: the next step is a build.
+3. A build waits and changes one item. A later session changes that item's text again
+   and keeps its title: that item stays blocked, and the other items are free.
+4. The other tests "For D141–D143" still pass: a new item is free, and a decided
+   hand-over empties the set.
+
+**Cost.** No tokens: only the script changes, and no session gets new text. Expected
+gain: about 6 fewer idle builds in a run like `outer_audit_tool-20261222-1728`, about
+410,000 units, an estimate.
 
 ## Stuck work first (D142)
 
@@ -159,7 +241,8 @@ For D141–D143:
    build.
 2. A build that waits and changed nothing blocks every open item.
 3. A new item does not clear the set: the blocked items stay blocked.
-4. A changed text frees that item alone.
+4. A changed text frees that item alone. Replaced by D180: a changed text with the same
+   title keeps the item blocked ("Testing" of D180 above).
 5. A decided hand-over entry empties the set.
 6. `[phase 999]` items start no build, with and without `**`, and line 6 counts them.
 7. An entry that an open item quotes goes ahead of an earlier phase.

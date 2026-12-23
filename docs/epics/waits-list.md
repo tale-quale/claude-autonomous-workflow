@@ -1,9 +1,11 @@
 # What waits for the owner: a short list, and answers during the run
 
 Decisions: D144 (the list), D145 (`--ask`), D148 (an answer to a hand-over), D149 (its
-review), D178 (a build that the run answered leaves the list), D179 (its review).
+review), D178 (a build that the run answered leaves the list), D179 (its review), D181
+(only the latest build that found nothing to do is listed).
 Phase 7.
-Confirmed by the owner, 2026-11-01; D148 on 2026-11-06; D178 and D179 on 2026-12-22.
+Confirmed by the owner, 2026-11-01; D148 on 2026-11-06; D178, D179 and D181 on
+2026-12-22.
 
 ## Why
 
@@ -62,6 +64,8 @@ With nothing to list, the last line is `Nothing waits for you.`
 8. The list holds only this run. "What the run did" stays as it is, D135 included.
 9. A waiting build that the run answered is not listed: see the next part (D178). It
    narrows "every waiting build" of rule 2.
+10. Of the waiting builds that found nothing to do, only the latest is listed: see "Only
+    the latest build that found nothing to do is listed (D181)". It narrows rule 2 too.
 
 ## A build that the run answered leaves the list (D178)
 
@@ -184,6 +188,66 @@ No live check: the change reads nothing new from a reply of `claude`. `decided` 
   decision, and an owner who does not read the reply in the file. Then the next run's
   build asks for the rest again: an estimated 55,000–68,000 units (D166; "The cache,
   measured"). Before D178 the line on the list could have saved that build.
+
+## Only the latest build that found nothing to do is listed (D181)
+
+Seen in the run `outer_audit_tool-20261222-1728`: 10 of the 14 lines of the list asked
+the same thing, "allow web access, or OK the server script". D180 (`loop-order.md`)
+removes the cause of 6 of them. In the same run with D180, the list would still hold 7
+lines, and 5 would ask that one thing (sessions 28, 32, 47, 49, 53).
+
+The script cannot compare questions by their meaning: the builds word one question in
+many ways. It does know which builds found nothing to do.
+
+1. **Found nothing to do.** A waiting build that changed the text of no open item and
+   added no entry to `## Discovered`, with or without marks. The loop already checks the
+   first part: after such a build it blocks every open item (D141). Such a build read
+   every open item, so its question covers everything that waits.
+2. **The list.** Of these builds, only the one with the highest session number gives its
+   two lines, in its place among the session lines. A waiting build that changed an item
+   or added an entry is listed as before.
+3. **The count line.** With at least one hidden build, one line follows the last session
+   line, before the drafts, with no bullet:
+   `4 earlier builds found nothing to do. Their replies are in the report.`
+   For one build: `1 earlier build found nothing to do. Its reply is in the report.`
+4. **The file does not change.** `Full replies:` keeps every hidden build in its place,
+   under the old head line `Build in session N waits for you. Its reply:`. Its session
+   ID stands in its live line `Session N id: …`.
+5. **What stays.** "What the run did", the live lines, the blocked set and the stop
+   reasons. A build that the run answered (D178) added a `[design]` entry, so it is
+   never one of these builds.
+
+### Edge cases (D181)
+
+- **An older build asked something that the latest does not ask.** The question is only
+  in the file. The owner accepted this. Checked on that run: session 53 asks for all
+  that sessions 13, 28, 32 and 49 asked.
+- **`--ask`.** An answered build is already off the waits (D145, rule 6). A build that
+  got Enter or the time limit follows rules 1–3 like any other.
+- **The latest such build is not the last waiting build of the run.** It is still the
+  one listed; later builds that changed an item or added an entry have their own lines.
+- **A build with no session ID** that found nothing to do: when it is the latest, it is
+  listed with `its session id is unknown`, as in rule 2 of the list.
+
+### Testing (D181)
+
+Unit tests in `skills/brainstorming/test_auto_loop.py`, with the stand-in for `claude`:
+
+1. Three builds wait and change nothing: the list holds only the third, then the line
+   `2 earlier builds found nothing to do. Their replies are in the report.`
+   `Full replies:` in the file holds all three under the old head line.
+2. Two builds wait and change nothing: the count line is the one for one build.
+3. A build waits and changes an item, then two builds wait and change nothing: the list
+   holds the first and the third, and the count line says 1.
+4. A build waits and adds an entry with no marks, and changes no item: it is listed,
+   and no count line follows.
+5. One build waits and changes nothing: it is listed, and no count line follows.
+6. The count line stands above a draft line and above the `[phase 999]` line.
+
+### Cost (D181)
+
+No tokens: only the script changes. In that run, with D180, the list would end with 3
+session lines (12, 47, 53) and the count line, not 7 session lines.
 
 ## The build skill
 
