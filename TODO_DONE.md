@@ -1521,3 +1521,23 @@ Search it by keyword and read only the matching item. Never read it whole.
   Closed when: no tracked file under `skills/` holds `multi-agent-brainstorming`;
   `review-roles.md` holds the four role names; the full test suites pass; `CHANGELOG.md`
   has its line. Text checks only, no headless run.
+- [x] [phase 7] A build that the run answered leaves "Waits for you:" — D178, D179.
+  Design: `docs/epics/waits-list.md`, "A build that the run answered leaves the list
+  (D178)", rules 1–8, with its edge cases and testing.
+  1. `skills/brainstorming/auto_loop.py`: each `Wait` keeps the entries, without marks,
+     that its build added with the `[design]` mark; an entry with no text is not kept.
+     When a design session ends as `decided`, take its entry off every wait that keeps
+     it, with the same text match as the hand-over check in `settle`. A wait that kept
+     at least one entry and keeps none now is answered, and it stays in `self.waits`.
+     The end list skips it. `Full replies:` prints it under the head line `Build in
+     session N no longer waits: session M decided what it handed over. Its reply:`.
+     The line `Session N no longer waits: session M decided what it handed over.` joins
+     the deciding session's change lines as the last one, so it prints live and in
+     "What the run did". The blocked set and `self.handover` stay as they are (D141,
+     D166).
+  2. `skills/brainstorming/test_auto_loop.py`: tests 1–8 of "Testing (D178)".
+  3. `docs/auto-loop-manual.md`, "Waits for you": one or two sentences: such a build is
+     not listed, its reply stays in the file, and the new line. A `CHANGELOG.md` entry.
+  Run no headless test: the tests use a stand-in for `claude`.
+  Done when `python skills/brainstorming/test_auto_loop.py` passes, and test 1 fails
+  without the change of step 1.

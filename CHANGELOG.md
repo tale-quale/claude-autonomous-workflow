@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 — A build that the run answered leaves "Waits for you:"
+
+`skills/brainstorming/auto_loop.py` (D178, D179). A build waits and hands over `[design]`
+entries. When design sessions of the same run decide all of them, the end list skips the
+build. Its reply stays in the report file, and a line under the last such session says so.
+Eight new unit tests. One old check now expects the empty list.
+
 ## 2026-12-20 — The design review reads a small roles file
 
 `skills/brainstorming/review-roles.md` (D165). A design review reads the four roles from

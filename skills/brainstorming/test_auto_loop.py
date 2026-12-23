@@ -842,7 +842,7 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(ends[0], "Session 1 finished after 5 minutes: it waits for you." + PLAN)
         self.assertEqual(ends[4], "Session 5 finished after 5 minutes: 1 item closed." + PLAN)
         self.assertIn("Run stopped: nothing is left to do.", self.said)
-        self.assertEqual(self.said[-3:], ["Waits for you:", "- Session 1: Which one do you want?", "  claude --resume s1"])
+        self.assertEqual(self.said[-1], "Nothing waits for you.")  # session 4 answered the build (D178)
 
         with self.subTest("a parked hand-over leaves the items blocked, and blocked items end the run"):
             self.write([ITEM])
@@ -3017,6 +3017,149 @@ class LoopTest(unittest.TestCase):
                 with mock.patch.multiple(msvcrt, kbhit=lambda: bool(waiting), getwch=lambda: waiting.pop(0)):
                     self.assertEqual(auto_loop.stop_key(), pressed)
                 self.assertEqual(waiting, [])
+
+    # waits-list.md, "Testing (D178)", tests 1-8.
+    def gone(self, build, design):
+        """The line on a build that a design session answered, and the head line of its reply in the file."""
+        end = f"no longer waits: session {design} decided what it handed over."
+        return f"- Session {build} {end}", f"- Build in session {build} {end} Its reply:"
+
+    def assert_listed(self, build=1):
+        """The build stands on the end list, no line takes it off, and its reply keeps the old head line."""
+        listed = self.said[self.said.index("Waits for you:") :]
+        self.assertTrue(any(line.startswith(f"- Session {build}: ") for line in listed), listed)
+        self.assertFalse(any(f"Session {build} no longer waits" in line for line in self.said), self.said)
+        self.assertIn(f"- Build in session {build} waits for you. Its reply:", self.report())
+
+    def assert_answered(self, build, design):
+        """The build is off the end list, and its line and its reply name the design session."""
+        line, head = self.gone(build, design)
+        self.assertEqual(self.said.count(line), 2)  # live, and in "What the run did"
+        self.assertFalse(any(said.startswith(f"- Session {build}: ") for said in self.said), self.said)
+        self.assertIn(head, self.report())
+        self.assertNotIn(f"- Build in session {build} waits for you. Its reply:", self.report())
+
+    def run_new(self, *args, items=(ITEM,), entries=(), **given):
+        """A run on a new project with these items and entries."""
+        self.report_file.unlink(missing_ok=True)
+        self.write(items, entries)
+        code, _, _ = self.run_loop(*args, **given)
+        self.assertEqual(code, 0)
+
+    def test_78_a_decided_hand_over_takes_the_build_off_the_list(self):
+        sessions = [
+            self.then(WAITS, entries=[HANDED_OVER_OWNER]),
+            self.then("AUTO DESIGN decided D2: the long text.", entries=[], decision="D2 — The long README text"),
+        ]
+        self.run_new("2", sessions=sessions)
+        self.assert_answered(1, 2)
+        line, head = self.gone(1, 2)
+        design = ["Session 2 finished after 5 minutes: decided D2: the long text." + PLAN,
+            "- New decision: D2 - The long README text", line]  # fmt: skip
+        summary = self.said.index("What the run did:")
+        live = self.said.index(design[0])
+        self.assertLess(live, summary)
+        self.assertEqual(self.said[live : live + 3], design)
+        waited = "Session 1 finished after 5 minutes: it waits for you." + PLAN
+        self.assertEqual(self.said[summary + 1], waited)
+        again = self.said.index(design[0], summary)
+        self.assertEqual(self.said[again : again + 3], design)
+        self.assertEqual(self.said[-1], "Nothing waits for you.")
+        report = self.report()
+        place = report.index(head)
+        self.assertEqual(report[place - 1 : place + 7], ["Full replies:", head, *REPLY])
+        for hidden in ("Full replies:", head, REPLY[0]):
+            self.assertNotIn(hidden, self.said)
+
+    def test_79_of_two_waiting_builds_only_the_answered_one_leaves(self):
+        first, second = ITEM + " It waits.", ITEM_2 + " It waits."
+        sessions = [
+            self.then(WAITS, items=[first, ITEM_2], entries=[HANDED_OVER_OWNER]),
+            self.then("Asks: Which greeting?\nAWAITING USER DECISION", items=[first, second], session_id="s2"),
+            self.then("AUTO DESIGN decided D3: the long text.", entries=[]),
+        ]
+        self.run_new("3", items=[ITEM, ITEM_2], sessions=sessions)
+        self.assert_answered(1, 3)
+        self.assert_listed(2)
+        self.assertEqual(self.said[-3:], ["Waits for you:", "- Session 2: Which greeting?", "  claude --resume s2"])
+        heads = [line for line in self.report() if line.endswith("Its reply:")]
+        self.assertEqual(heads, [self.gone(1, 3)[1], "- Build in session 2 waits for you. Its reply:"])
+
+    def test_80_a_parked_entry_or_a_draft_keeps_the_build_on_the_list(self):
+        draft = HANDED_OVER_OWNER.replace("[owner]", "[owner] [draft]") + " Draft design: `docs/epics/readme.md`."
+        for word, entries in (("parked", []), ("draft", [draft])):
+            with self.subTest(word):
+                design = self.then(f"AUTO DESIGN {word} D2: the README text.", entries=entries)
+                self.run_new("2", sessions=[self.then(WAITS, entries=[HANDED_OVER_OWNER]), design])
+                self.assertIn(f"Session 2 finished after 5 minutes: {word} D2: the README text." + PLAN, self.said)
+                self.assert_listed()
+
+    def test_81_a_build_that_handed_nothing_over_stays_listed(self):
+        design = self.then("AUTO DESIGN decided D2: one file.", entries=[])
+        self.run_new("2", entries=[MAIN], sessions=[self.then(WAITS), design])
+        self.assert_listed()
+
+    def test_82_a_build_with_two_entries_is_answered_by_the_last_one(self):
+        second = "- [phase 2] [design] [owner] Which greeting does the test expect?"
+        sessions = [
+            self.then(WAITS, entries=[HANDED_OVER_OWNER, second]),
+            self.then("AUTO DESIGN decided D2: the long text.", entries=[second]),
+        ]
+        self.run_new("2", sessions=sessions)
+        self.assert_listed()
+        # The first decision frees the item (D141), so its build runs between the two designs.
+        sessions += [
+            self.then(items=[]),
+            self.then("AUTO DESIGN decided D3: the short greeting.", entries=[]),
+        ]
+        self.run_new("4", sessions=sessions)
+        self.assert_answered(1, 4)
+
+    def test_83_an_entry_with_no_design_mark_or_no_text_does_not_count(self):
+        with self.subTest("no [design] mark"):
+            plain = HANDED_OVER_OWNER.replace("[design] ", "")
+            design = self.then("AUTO DESIGN decided D2: the long text.", entries=[])
+            self.run_new("2", sessions=[self.then(WAITS, entries=[plain]), design])
+            self.assert_listed()
+        with self.subTest("no text after the marks"):
+            empty = "- [phase 1] [design] [owner]"
+            sessions = [
+                self.then(WAITS, entries=[MAIN, empty]),
+                self.then("AUTO DESIGN unchanged."),  # the empty text stands in every item, so its design goes first
+                self.then("AUTO DESIGN decided D2: one file.", entries=[empty]),
+            ]
+            self.run_new("3", entries=[MAIN], sessions=sessions)
+            self.assertIn("Session 3 finished after 5 minutes: decided D2: one file." + PLAN, self.said)
+            self.assert_listed()
+
+    def test_84_the_kept_text_matches_the_start_of_the_decided_entry(self):
+        def run(entry):
+            sessions = [
+                self.then(WAITS, entries=[HANDED_OVER]),
+                self.then("1 entry waits for the owner.", entries=[entry]),  # the triage
+                self.then("AUTO DESIGN decided D2: the long text.", entries=[]),
+            ]
+            self.run_new("3", sessions=sessions)
+            self.assertEqual(self.kinds()[:2], ["build", "triage"])
+
+        longer = HANDED_OVER.replace("[design]", "[owner]") + " The short one has 3 lines."
+        with self.subTest("more words at its end, and [owner] in place of [design]"):
+            run(longer)
+            self.assert_answered(1, 3)
+        with self.subTest("other words at its start"):
+            run(longer.replace("Which README text", "What README text"))
+            self.assert_listed()
+
+    def test_85_a_build_that_got_enter_is_answered_like_any_other(self):
+        sessions = [
+            self.then(WAITS, entries=[HANDED_OVER_OWNER]),
+            self.then("AUTO DESIGN decided D2: the long text.", entries=[]),
+        ]
+        self.run_new("2", "--ask", sessions=sessions, answers=[""])
+        self.assertEqual(self.paused, [50])
+        self.assert_answered(1, 2)
+        self.assertEqual(self.said[-1], "Nothing waits for you.")
+
 
 class ReadAnswerTest(unittest.TestCase):
     """read_answer with a real child process."""

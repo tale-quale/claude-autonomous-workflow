@@ -37,7 +37,7 @@ import textwrap
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
@@ -398,6 +398,8 @@ class Wait(NamedTuple):
     session_id: str  # the id that resumes it; empty when unknown
     question: str
     reply: list[str]  # its final reply, without the last line
+    handed: list[str]  # the `[design]` entries it added, without marks, that no design session has decided yet (D178)
+    answered: int = 0  # the design session that decided the last of them; 0 while the build waits
 
 
 class Item(NamedTuple):
@@ -510,6 +512,11 @@ def goal_line(skill: str) -> str | None:
             break  # the next heading: no block stands under this one
     goal = judge.collapse(" ".join(block))
     return goal if fences == 2 and goal.startswith("/goal ") else None
+
+
+def same_entry(one: str, other: str) -> bool:
+    """Whether two texts without marks are one entry: it may have got more words at its end."""
+    return one.startswith(other) or other.startswith(one)
 
 
 def waited_for(entry: str, items: list[Item]) -> bool:
@@ -1082,16 +1089,18 @@ class Run:
         before: State,
         result: dict | None = None,
         cuts: int = 0,
+        answers: Sequence[str] = (),
     ) -> None:
         """Print a session's end sentence with the plan use, add its rises, keep what the session changed.
 
         `seconds` is the time of its parts, without the waits of its cuts. Its units counted as its events came.
+        `answers` are the lines on the builds that it answered: they follow its changes.
         """
         self.keep_rises(step, cuts)
         line = sentence(f"Session {number} finished after {duration(seconds)}{cut_words(cuts)}: {outcome}")
         line += self.plan_part()
         self.say(line)
-        self.done.append((line, changes(before, read_state(), result)))
+        self.done.append((line, changes(before, read_state(), result) + list(answers)))
         self.say_changes(self.done[-1][1])
 
     def interrupted(self, number: int, step: str, seconds: float, before: State, cuts: int) -> None:
@@ -1275,13 +1284,15 @@ class Run:
         reply = reply_lines(result)
         said = design_report(result)  # its sentence: "decided D70: ..." and the like
         mine = unmarked(entry)
+        added = new_entries(before, after)
         verdict, word = "ok", ""
         if step == "build":
             closed = len(before.items) - len(after.items)
             if reply and reply[-1] == WAITS:
                 outcome, verdict = "it waits for you", "waits"
                 resume = str(result.get("session_id") or self.started_id or "")
-                self.waits.append(Wait(number, resume, question(reply[:-1]), reply[:-1]))
+                handed = [unmarked(one) for one in added if "[design]" in marks(one) and unmarked(one)]
+                self.waits.append(Wait(number, resume, question(reply[:-1]), reply[:-1], handed))
             elif closed > 0:
                 outcome = f"{plural(closed, 'item')} closed"
             else:
@@ -1302,22 +1313,35 @@ class Run:
                 word, verdict = "the entry is unchanged", "unchanged"
                 self.skipped.add(mine)
             outcome = said if verdict == "ok" and said.split(" ")[0] == word else f"{word}. {said}" if said else word
-        self.finish(number, step, spent, outcome, before, result, cuts)
+        answers = self.answer_waits(number, mine) if word == "decided" else []
+        self.finish(number, step, spent, outcome, before, result, cuts, answers)
         if verdict == "waits" and self.ask and self.waits[-1].session_id:
             self.answer = self.pause(self.waits[-1])
             if self.answer:
                 return "answered"
-        added = [unmarked(entry) for entry in new_entries(before, after)]
+        texts_added = [unmarked(one) for one in added]
         if step == "design":
-            self.held.update(added)
+            self.held.update(texts_added)
         if verdict == "waits":
             old = {item.text for item in before.items}
             texts = {item.text for item in after.items}
             self.blocked |= texts - old or texts  # the items it changed; if none, it found nothing to do in any of them
-            self.handover += added
-        elif word == "decided" and any(mine.startswith(text) or text.startswith(mine) for text in self.handover):
+            self.handover += texts_added
+        elif word == "decided" and any(same_entry(mine, text) for text in self.handover):
             self.blocked, self.handover = set(), []
         return verdict
+
+    def answer_waits(self, number: int, entry: str) -> list[str]:
+        """Take an entry that design session `number` decided off the builds that handed it over. A build with none left
+        is answered (D178). One line for each such build."""
+        lines = []
+        for place, wait in enumerate(self.waits):
+            left = [text for text in wait.handed if not same_entry(entry, text)]
+            if wait.handed and not left:
+                wait = wait._replace(answered=number)
+                lines.append(f"Session {wait.number} no longer waits: session {number} decided what it handed over.")
+            self.waits[place] = wait._replace(handed=left)
+        return lines
 
     def pause(self, wait: Wait) -> str:
         """Ask the owner what a build asks, and stand still: the answer, or nothing after Enter or at the time limit."""
@@ -1380,7 +1404,9 @@ class Run:
         """The list at the very end of the run: the builds that wait, the drafts, then the items that wait for his word."""
         todo = judge.read_text("TODO.md")
         waiting = [
-            (f"Session {wait.number}: {wait.question}", resume_line(wait.session_id)) for wait in self.waits
+            (f"Session {wait.number}: {wait.question}", resume_line(wait.session_id))
+            for wait in self.waits
+            if not wait.answered
         ] + [
             (f"Draft: {first_sentence(unmarked(entry))}", "/brainstorming")
             for entry in judge.read_marked_entries(todo)
@@ -1466,7 +1492,11 @@ class Run:
         if self.waits:
             self.say("Full replies:", console=False)
         for wait in self.waits:
-            self.say(f"- Build in session {wait.number} waits for you. Its reply:", hang="  ", console=False)
+            state = (
+                f"no longer waits: session {wait.answered} decided what it handed over" if wait.answered
+                else "waits for you"
+            )  # fmt: skip
+            self.say(f"- Build in session {wait.number} {state}. Its reply:", hang="  ", console=False)
             for line in wait.reply:
                 self.say(line, indent="    ", hang="  ", console=False)
         self.say("What the run did:" if self.done else "What the run did: no session ran.")

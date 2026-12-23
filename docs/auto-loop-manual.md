@@ -402,7 +402,9 @@ Example:
   id is unknown`. A draft gives its first sentence, and its full text stays in `TODO.md`.
   The last line counts the `[phase 999]` items. With nothing to list, the last line is
   `Nothing waits for you.` A failed or cut session is not listed: it keeps its "To go on by
-  hand" line.
+  hand" line. A build is not listed either when design sessions of the run decided every
+  `[design]` entry that it added. Its reply stays in the report file, and the last such
+  session prints `Session 8 no longer waits: session 31 decided what it handed over.`
 - **Full replies:** the report file holds the full reply of each build that waits, in a
   part above "What the run did". The console does not show this part.
 - **What the run did:** under each session's end, again, its closed, new, changed and removed
