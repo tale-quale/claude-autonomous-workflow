@@ -2160,3 +2160,16 @@ behind, and the text gives the method); preferring a listed build with an `Asks:
 the reply's last line, and the rule would add code and blur "latest"); tests for a build
 with no session ID and for `--ask` with Enter (9, in part; the rule does not branch on
 them).
+
+## 2026-12-22 — Auto triage: one finding of phase 7
+
+### D183 — A triage that decides a hand-over entry changes nothing in the loop
+
+**Short:** Decided by the model (Jev 0.67): nothing changes; only a design session's
+`decided` empties the blocked set and takes a build off "Waits for you:" (D141, D179).
+Reason: the reports of 82 runs hold 126 triages, 44 of them after a waiting build that
+added an entry, and no clear case of a triage that decided a build's blocking question
+(found by comparing decision titles with entry texts, so a case can be missed); the
+next run starts with an empty blocked set. Rejected: `settle` also counts a hand-over
+entry that a triage decided as answered, for the blocked set and the list (a few lines,
+but no seen case; it can be added later).

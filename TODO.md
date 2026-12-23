@@ -70,14 +70,6 @@
 
 ## Discovered
 
-- [phase 7] The loop does not see an auto triage that decides a hand-over entry —
-  `skills/brainstorming/auto_loop.py`, `settle`: only a design step that ends as
-  `decided` empties the blocked set (D141), and only that takes a build off "Waits for
-  you:" (D178, D179). `skills/brainstorming/auto-triage.md`, steps 3–5: a `[design]`
-  entry with a light decision can get a proposal, and a passed proposal is persisted
-  and its entry deleted. So after such a triage the build's item stays blocked for the
-  run, and the build stays on the list with a question that the run answered. Read from
-  the code and the skill text in the review of D178, 2026-12-22; not seen in a run.
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,

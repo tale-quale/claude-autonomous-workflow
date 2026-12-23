@@ -133,8 +133,8 @@ side: a dead line stays on the list, and no question is lost. One report was che
 - **An auto triage decides the entry.** A `[design]` entry with a light decision can get
   a proposal, and a proposal that passes the check is persisted and its entry deleted
   (`auto-triage.md`, steps 3–5). The build stays listed with a question that the run
-  answered. The blocked set does not empty then either. The owner chose this (D179); the
-  fact is in `TODO.md ## Discovered`.
+  answered. The blocked set does not empty then either. The owner chose this (D179),
+  and D183 keeps it: no such case was seen in 82 runs.
 - **A design session fails or is cut** after it deleted the entry: it did not end as
   `decided`, so the build stays listed.
 - **A design session on another entry** also deletes this one as answered: the build
