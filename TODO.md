@@ -45,5 +45,4 @@
   waits for the owner's word. A good moment: about 10 lines for one role in
   `docs/business/role-notes.md` of `outer_audit_tool`, where he collects weak answers of
   the roles by hand. A session on this entry starts from the epic file and first sorts
-  the collected lines by cause. The notes file is not created yet: the auto loop was
-  running in that repo on 2026-12-23, so nothing was written there.
+  the collected lines by cause.
