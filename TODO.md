@@ -39,3 +39,11 @@
   confirmed 157 malicious skills among 98,380 community skills (arXiv 2602.06547).
   `outer_audit_tool` gets a scan script for single source files (its D188,
   `scripts/skill_source_scan.py`), not built yet.
+- [phase 13] [owner] [draft] Role learning: the owner wants role skills that gain
+  knowledge the model lacks and keep it per project (2026-12-23). The direction, its
+  open points and the review stand in `docs/epics/role-learning.md`, D187 to D191. It
+  waits for the owner's word. A good moment: about 10 lines for one role in
+  `docs/business/role-notes.md` of `outer_audit_tool`, where he collects weak answers of
+  the roles by hand. A session on this entry starts from the epic file and first sorts
+  the collected lines by cause. The notes file is not created yet: the auto loop was
+  running in that repo on 2026-12-23, so nothing was written there.

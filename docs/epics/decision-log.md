@@ -2184,3 +2184,87 @@ epic file is written first, because the Skeptic is a separate helper and reads a
 No change there. Rejected: the proposal after the commit (the build items are queued
 before a role has looked, a finding needs a new design session, and every project pays
 one more model step at the session's end).
+
+## 2026-12-23 — Role learning: a direction that waits for real use of the roles
+
+Understanding: the owner wants role skills that learn: they gain knowledge the model
+lacks, keep it per project and answer better over time. First for the roles of
+`checkup`; the engine is general. Limits: the lowest token cost, a flat cost per use,
+learning only at his word, stored web text is data. Success: answers to fixed real
+questions get better after a learning run. Not included: the paper's loop for roles,
+whole books, a search that starts on its own, a knowledge graph from the start, any
+build now. Epic: `role-learning.md`.
+
+Assumptions: the engine will live in this repo and the store in each project; no
+`PLAN.md` line before the design session; the roles design of `checkup` does not change
+now.
+
+### D187 — The paper's loop is not used to train role skills
+
+**Short:** Decided by the owner, 2026-12-23: the loop of "EvoSkill v2" (arXiv
+2610.25931: a solver runs a fixed task list, a grader scores each try, a second agent
+rewrites the skill) is not used for role skills. No program can grade advice on law or
+marketing, and one role would cost 8 to 13 million tokens (estimate: 270 runs of 30,000
+to 50,000 tokens). Kept from the paper: a change counts as learning only when a test
+shows better answers. Rejected: the loop with a model as the grader (the role learns to
+please the judge, and the paper itself warns that a higher score does not prove a
+better skill); the loop for skills with a result a program can check (a separate topic,
+not designed here).
+
+### D188 — The full learning form is refused for token cost; a small core is the direction
+
+**Short:** Decided by the owner, 2026-12-23, after the agent refused his first form for
+token cost: no training session that reads whole books and articles into a role's
+instructions, and no role that searches the web on its own. Estimates: one book is
+110,000 to 160,000 tokens, five books for each of nine roles 5 to 7 million; the model
+already knows the well-known books. The direction: a learning run only at the owner's
+word; local or low-cost models do the heavy reading; stored text is data and never
+changes a role's instruction file; no client detail in the store; a before-and-after
+test on real questions. Rejected: the full form (the cost, and web text as instruction
+text can carry hidden commands); a file per role that is read whole (it presses on the
+context as the knowledge grows, D189).
+
+### D189 — A role looks its knowledge up: hybrid search with a local model, under a fixed limit
+
+**Short:** Decided by the owner, 2026-12-23: the store may hold many documents, and he
+accepts the local setup work. One script returns the few fitting pieces under a fixed
+limit of text, at most once per answer, so one use costs the same at any store size
+(about 500 to 1,000 tokens and one more model step, estimate). The search is hybrid:
+word search and meaning search together, with a local model. The files are the truth,
+and every index can be built again from them. A knowledge graph stays open for the
+later design, measured on the test questions. Rejected: a file read whole (it grows
+with the knowledge); word search alone as the start (the owner expects many documents);
+a knowledge graph from the start (it helps with questions that link many documents, not
+with finding one fact; a small local model builds wrong links; a graph answer brings
+several thousand tokens per use); a search in several model steps (each step sends the
+context again); a database server, an MCP server or a helper agent.
+
+### D190 — The design waits for real use of the roles and starts with one role
+
+**Short:** Decided by the owner, 2026-12-23: nothing is built now. He collects weak
+answers by hand in `docs/business/role-notes.md` of `outer_audit_tool`. The design
+session starts at his word, a good moment being about 10 lines for one role, and the
+engine is first built for that one role. The session first sorts the lines by cause;
+when few come from a missing fact, the engine is not built. Starting ideas for that
+session, not fixed: the engine as a slash-only skill with scripts in this repo, the
+store in each project, the form of a note, a cleaning command. No `PLAN.md` line until
+then. Rejected: the design now (nobody knows yet where a role answers badly, so the
+weak spots would be guesses); all nine roles at once (10 lines cannot test nine roles).
+
+### D191 — The review of role learning: REVISE
+
+**Short:** Decided by the owner, 2026-12-23: all 12 objections of the Skeptic are
+accepted, and none is rejected. Changed in what the epic fixes: only the owner's
+decisions stay fixed, and the note form, the cleaning command and the engine's home
+became starting ideas (objection 11); one role first, and the sort by cause (10, 11);
+the cost of the test, 300,000 to 500,000 tokens per compare as an estimate, and at most
+one lookup per answer (5); the rule "drop old notes" is gone (9); no client detail in
+the store, and only local models read the business's own results (12); "no change to
+the roles of `checkup`" means now (6). New open points for the later design: the form
+and the judge of the test (1); questions kept apart from the learning (2); whether a
+note is true, and what the scan checks (3); other sessions that find the store by a
+plain search (4); when a role calls the lookup (6); nothing fits, or the script or the
+local model does not run (7); facts the model already knows (8); notes that disagree
+(9); the language of the sources (12). A limit that stays: the owner cannot notice an
+answer that is sure but wrong, so it is never collected (10). The Skeptic helper used
+30,568 tokens (measured); the helper that read the paper used 29,936 (measured).
