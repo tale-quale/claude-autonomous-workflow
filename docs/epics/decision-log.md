@@ -2295,3 +2295,107 @@ straight from the library); a scan of the whole library on every update (a secon
 read of unchanged folders); only valid UTF-8 files (one bad byte switches the check
 off); zero-width characters in the list (ordinary texts hold them); a flag that lets
 a folder in (no seen case).
+
+## 2026-12-23 — Roles in a loop design session
+
+Epic: [roles-in-loop](roles-in-loop.md)
+
+Understanding: the owner wants role skills inside the auto loop. A design session of
+the loop lets the roles that fit its design look at it before the design is written,
+prints one line per role, and the run's end shows a count per role. He wants to see how
+often roles come into the workflow. His idea also held a web review of every role
+answer (`/review-role-answer auto` of `checkup`). Limits: the lowest token cost, no
+helper agent. Success: the role lines and the count line come in a real run. Not
+included: a review of role answers now, roles in a triage or a build, any change of the
+owner's own sessions.
+
+Assumptions: only loop design sessions; at most three roles per design, as in D186; the
+session reads the role file itself, because the model cannot start a slash-only skill;
+a wait that a role causes skips the judge check and the Skeptic review; the count rests
+on the lines that the session writes; the rule is global, as D185 accepted for the
+proposal; phase 12 of `PLAN.md` gets a second outcome and is open again; the review
+waits as a draft entry in `## Discovered`; the `checkup` epics are corrected by a
+session there, because a loop run was active in that project.
+
+### D194 — A loop design session runs the roles that fit its design; role answers get no review now
+
+**Short:** Decided by the owner, 2026-12-23: in a design session of the loop, which
+follows `auto-design.md`, the session reads the project's roles list, takes at most
+three roles whose line fits its design, reads their files and answers as each role
+before the design is checked and written. No review of role answers now; it comes
+later, after `/review-role-answer` is built in `checkup` and one real review is
+measured. Changes D184 and D186 in one point: in the loop the agent runs a role itself;
+a session with the owner stays as D186 says. Measured: a design session of `checkup`
+costs about 390,000 units (31 sessions). Estimates: one role 30,000 to 40,000 units,
+each further one about 12,000, a large run 150,000 to 300,000 units, 1 to 2%. Rejected:
+a count only, with no role run (about 15,000 units per run; the designs get no business
+view); a review of every role answer (refused by the agent for token cost: about 80,000
+units and 7 to 13 web searches per answer, 2.5 times the answer it checks, 550,000 to
+1,100,000 units per large run); a review only of an answer that changed the design (it
+waits with the review); a helper agent per role (15,000 to 30,000 tokens of start-up
+text each); the script starts a role as a slash command (a new process per role, and
+the whole session is sent again).
+
+### D195 — A role can make a loop design wait as a draft
+
+**Short:** Decided by the owner, 2026-12-23: a loop design waits when it rests on a
+point that only the owner can settle: a price, a text a client signs, or a rule of law
+or tax that the project's files do not confirm. The session skips the judge check and
+the review and writes a draft whose reason names the role and the point. In every other
+case the session uses the advice and decides. Cost: one session with the owner per
+draft, about 100,000 to 150,000 units more than a decided design; a guess of 1 to 3
+drafts per large run with no lookups. Rejected: advice only (no new stops, but the loop
+can build against a role's warning, and the owner sees it only after the run).
+
+### D196 — A line per role, a line when none fits, and a count at the run's end
+
+**Short:** Decided in the session and changed by the review (D198), 2026-12-23: after
+it decided, the session writes `PROGRESS: Role /<command> <no change, changed or
+waits>: …` for each role, or `PROGRESS: Roles: none fits.` The script counts these
+lines in design sessions and uses no tokens. The run's end shows the designs with a
+role, the count per role, how many answers changed a design, made it wait or changed
+nothing, the designs that no role fit, and the designs that wrote no roles line.
+Rejected: counting reads of role files (a design about a role file reads it as context;
+3 or 4 of 14 entries in one run); no line when none fits (`0 of 14` looks the same when
+the session ignored the rule); the result word before the decision (it would count what
+the role wanted); the result word after free words (a colon in them can give the wrong
+result).
+
+### D197 — A role in the loop works as its file says, the web included
+
+**Short:** Decided by the owner, 2026-12-23, against the agent's proposal: `/lawyer`,
+and any other role that needs it, has access to the internet in the loop. So a role
+works as its file says: in `checkup`, `/lawyer` and `/accountant` look a rule up on an
+official site and write its row, at most 3 lookups per use, and the session commits the
+row with its files. What a role would ask the owner stays an open point. The loop adds
+no web tool of its own; a lookup works where the project's settings allow it. Cost:
+about 15,000 to 30,000 units more per use with lookups (estimate). Risks that stay: a
+row written with nobody watching is trusted for 90 days; a web page is untrusted text
+in a session that has a shell. Rejected: no web and no file write for a role in the
+loop (the agent's assumption; `/lawyer` would have little to say, and an open rule of
+law would always make the design wait).
+
+### D198 — The review of roles in the loop: REVISE
+
+**Short:** Decided by the owner, 2026-12-23: the design is revised after one review
+with 12 objections. Accepted: 1, the count can be wrong both ways (the none line, the
+state "wrote no roles line", and a missing file counts only by a line); 4, the result
+word was written before the decision (the lines come after it); 5, the role file can
+overrule one sentence of the rule (by D197 the file rules; the words "as the design
+session again" and "stays an open point" are added); 8, the first test was a real run
+on real work (one headless run on a toy, about 150,000 to 250,000 units, agreed by the
+owner); 9, the script parsed free text (the result word stands directly after the
+role's name). Accepted in part: 2, `/lawyer` has little to say without the web (the
+owner gave the roles their web access, D197; the guess of waits per run stands in the
+epic); 3, a made-up point parks a design that nothing checked (the skip stays; the
+owner's session on the draft is the check); 6, the edge cases never reach the session
+(each is marked as rule text, script or expectation; no more rule text, for token
+cost); 7, `no change` does not show a role that wrongly agrees (the risk text is
+corrected; the full answer stays in the session's log); 10, the cost numbers are soft
+(the share in a small session and the base of the estimate are added; no size limit).
+Rejected: 11, the `checkup` files change before the rule is built (a design file comes
+before its build; nothing is written there while a loop run is active, so the
+correction waits as an item); 12, the global rule holds one project's paths (the
+convention of D186 and Claude Code's own skill folder; the failed read is checked by
+the next loop run of a project with no list). The Skeptic helper used 30,038 tokens
+(measured).

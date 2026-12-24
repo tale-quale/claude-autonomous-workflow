@@ -13,8 +13,8 @@ is written down, the agent tells the owner which roles are worth a look.
 ## The rule
 
 1. Only in a session with the owner. A triage never does it: it replaces steps 1 to 3,
-   which hold the read and the proposal. A session that follows `auto-design.md` never
-   does it either.
+   which hold the read and the proposal. A session that follows `auto-design.md` names no
+   role either. Since D194 it runs the fitting roles itself: `roles-in-loop.md`.
 2. Step 1: the roles list `docs/business/roles.md` is read together with the other
    context reads. It holds one line per role: the command, and when a look by this
    role helps. About 200 tokens. In a project without the file the read fails inside
@@ -51,6 +51,8 @@ In `skills/brainstorming/auto-design.md`, as a new last sentence of the first
 paragraph:
 
 > Read no roles list and name no role skill.
+
+D194 replaces this sentence: `roles-in-loop.md`, "The exact words".
 
 ## The design review stays as it is
 
@@ -97,6 +99,7 @@ triage, is a finding for `## Discovered`.
 
 ## Not included
 
-Running a role without the owner. A proposal in a triage or in the auto loop. A roles
+Running a role without the owner; for the loop see `roles-in-loop.md` (D194). A
+proposal in a triage or in the auto loop. A roles
 list for a project that has none. A line about the design review in the summary
 message.

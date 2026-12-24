@@ -2,12 +2,42 @@
 
 ## Now
 
+- [ ] [phase 12] Roles in a loop design session: the rule text and the count — D194 to
+  D198. Design: `docs/epics/roles-in-loop.md`.
+  1. `skills/brainstorming/auto-design.md`: the three texts of "The exact words", word
+     for word, at the places named. Change nothing else in the file.
+  2. `skills/brainstorming/auto_loop.py`: everything of "The script": the role line,
+     the none line, the three states of a counted design, the end line.
+  3. `skills/brainstorming/test_auto_loop.py`: every case of "Testing", "Unit tests".
+  4. `docs/auto-loop-manual.md`, "OUTPUT": the role line, the none line and the end
+     line, with one example each. A `CHANGELOG.md` entry.
+  Run no headless session in this item.
+  Done when the full test suites pass and the text checks of "Testing" hold.
+- [ ] [phase 12] The live check of the roles rule — D198. Design:
+  `docs/epics/roles-in-loop.md`, "The live check". After the item above.
+  1. Build the toy with its three additions, and commit them in the toy's git folder.
+  2. Run it once, as "The run" says. The owner agreed to the cost, about 150,000 to
+     250,000 units.
+  3. Write the result into the epic under "The live check's result": the five
+     conditions, the session's units and its tokens by type.
+  4. All five conditions hold: mark phase 12 done in `PLAN.md`, and add a `CHANGELOG.md`
+     line.
+  A condition fails: change no code and no rule text. The facts go to `## Discovered`,
+  and this item stays open and says that it waits for a design session. No second run.
+- [ ] [phase 12] The epics of `checkup` say that no role runs in the loop — D194, D197.
+  It waits for the owner: a session of this repo does not write in another project, and
+  a loop run was active there on 2026-12-23. The list: `docs/epics/roles-in-loop.md`,
+  "What changes in `checkup`". A session in `outer_audit_tool` corrects the three
+  sentences and records the two facts. Closed when he says that it is done.
 - [ ] [phase 999] The owner's check of Ctrl+X in a real console — D158, D160. Design:
   `docs/epics/soft-stop.md`, "The owner's check". It waits for the owner: only he can
   press a key in a real run. After the item above. Closed when he says that the three
   conditions held; a key line that does not come is a finding for `## Discovered`.
 ## Discovered
 
+- [phase 1] `PLAN.md` has 165 lines; the global `CLAUDE.md` says under 150. It had 160
+  before the roles-in-loop outcome of 2026-12-23 added 5. Counted with `wc -l`,
+  2026-12-23.
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
@@ -22,6 +52,12 @@
   result".
   Draft design: `docs/epics/long-builds-entry.md`. A session on this entry starts from
   that file.
+- [phase 12] [owner] [draft] The review of role answers in the loop is not built: the
+  owner chose roles with no review now (D194, 2026-12-23). It waits for two facts:
+  `/review-role-answer` is built in `outer_audit_tool` (its D215), and one real review
+  is measured there. The count line of the loop will show how often a role's answer
+  changes a design. Draft design: `docs/epics/roles-in-loop.md`, "Later: the review of
+  role answers". A session on this entry starts from that file.
 - [phase 13] [owner] [draft] Role learning: the owner wants role skills that gain
   knowledge the model lacks and keep it per project (2026-12-23). The direction, its
   open points and the review stand in `docs/epics/role-learning.md`, D187 to D192. It
