@@ -46,7 +46,7 @@
   is measured there. The count line of the loop will show how often a role's answer
   changes a design. Draft design: `docs/epics/roles-in-loop.md`, "Later: the review of
   role answers". A session on this entry starts from that file.
-- [phase 12] [design] A loop design session used a role and wrote no role line, so the run
+- [phase 12] [owner] A loop design session used a role and wrote no role line, so the run
   counted 0 roles. Seen in the live check of 2026-12-23, its only run: conditions 2 and 4
   failed. The finding of `/wording` stands in the toy's D2, and the only text of the
   session was its final reply. `auto-design.md`, step 2, asks for a `PROGRESS:` line per
