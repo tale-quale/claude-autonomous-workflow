@@ -2399,3 +2399,13 @@ correction waits as an item); 12, the global rule holds one project's paths (the
 convention of D186 and Claude Code's own skill folder; the failed read is checked by
 the next loop run of a project with no list). The Skeptic helper used 30,038 tokens
 (measured).
+
+## 2026-12-23 — Auto triage: one finding of phase 1
+
+### D199 — A done phase in `PLAN.md` loses its "Done when" paragraph
+
+**Short:** Decided by the model (Jev 0.69): `PLAN.md` comes back under 150 lines. Each
+phase marked done loses its "Done when" paragraph; its heading, goal line and outcome
+lines with their epic links stay. An open phase keeps its "Done when". Git history keeps
+the removed text. Rejected: a higher limit than 150 lines (every build session reads the
+file whole); a file of its own for the done phases (one more file to keep).

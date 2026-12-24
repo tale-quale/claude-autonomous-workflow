@@ -2,6 +2,11 @@
 
 ## Now
 
+- [ ] [phase 1] `PLAN.md` back under 150 lines — D199. In each phase whose heading says
+  `done`, remove the "Done when" paragraph and one blank line next to it. Change nothing
+  else; phase 12 keeps its paragraph while it is open.
+  Done when `wc -l PLAN.md` gives less than 150, every phase heading and outcome line is
+  still there, and "Done when" stands only in phases that are not done.
 - [ ] [phase 12] Roles in a loop design session: the rule text and the count — D194 to
   D198. Design: `docs/epics/roles-in-loop.md`.
   1. `skills/brainstorming/auto-design.md`: the three texts of "The exact words", word
@@ -35,9 +40,6 @@
   conditions held; a key line that does not come is a finding for `## Discovered`.
 ## Discovered
 
-- [phase 1] `PLAN.md` has 165 lines; the global `CLAUDE.md` says under 150. It had 160
-  before the roles-in-loop outcome of 2026-12-23 added 5. Counted with `wc -l`,
-  2026-12-23.
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
