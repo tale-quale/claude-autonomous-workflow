@@ -2,11 +2,6 @@
 
 ## Now
 
-- [ ] [phase 1] `PLAN.md` back under 150 lines — D199. In each phase whose heading says
-  `done`, remove the "Done when" paragraph and one blank line next to it. Change nothing
-  else; phase 12 keeps its paragraph while it is open.
-  Done when `wc -l PLAN.md` gives less than 150, every phase heading and outcome line is
-  still there, and "Done when" stands only in phases that are not done.
 - [ ] [phase 12] Roles in a loop design session: the rule text and the count — D194 to
   D198. Design: `docs/epics/roles-in-loop.md`.
   1. `skills/brainstorming/auto-design.md`: the three texts of "The exact words", word

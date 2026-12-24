@@ -1608,3 +1608,8 @@ Search it by keyword and read only the matching item. Never read it whole.
   Done when `python skills/find-skill/test_skill_update.py` passes, the tag character
   test fails without the change of step 1, and the epic holds the result of step 3.
 
+- [x] [phase 1] `PLAN.md` back under 150 lines — D199. In each phase whose heading says
+  `done`, remove the "Done when" paragraph and one blank line next to it. Change nothing
+  else; phase 12 keeps its paragraph while it is open.
+  Done when `wc -l PLAN.md` gives less than 150, every phase heading and outcome line is
+  still there, and "Done when" stands only in phases that are not done.
