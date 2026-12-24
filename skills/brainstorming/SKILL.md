@@ -25,7 +25,7 @@ This skill asks a question almost every turn, so almost every turn ends with the
 
 ### 1. Read the context
 
-Before any question, review the project state: files, documentation, plans, prior decisions. Send the reads together, not one by one. Identify what already exists and what is proposed. Note constraints that look implicit but unconfirmed. Do not design yet.
+Before any question, review the project state: files, documentation, plans, prior decisions. Send the reads together, not one by one. Identify what already exists and what is proposed. Note constraints that look implicit but unconfirmed. Do not design yet. In a session with me, read `docs/business/roles.md` with them when the project has it: one line per role skill.
 
 For a new mobile game or app whose `docs/epics/` holds no `genre-research.md`: before any other question, ask once for 1–3 App Store or Google Play links. On links, read `~/.claude/skills/genre-research/SKILL.md` and follow it. On no, go on.
 
@@ -52,6 +52,7 @@ When the questions are answered, give in one message:
 - **Assumptions**, every one of them. This block is where I fix your defaults cheaply, in one pass.
 - **Risks**, one to three: how the design can fail, and which real files or cases you checked it against.
 - **Open questions**, if any.
+- **Roles**, only when the project has `docs/business/roles.md`: at most three role commands whose line fits this design, each with its reason in a few words; no line when none fits. Never run a role yourself. When I run one before I confirm, it reads the design from this session; after its answer, ask the confirmation question again.
 
 Then ask: "Does this accurately reflect your intent? Please confirm or correct anything before I write it down." Do not proceed until I confirm explicitly.
 

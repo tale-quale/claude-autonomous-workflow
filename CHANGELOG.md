@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — A brainstorming session names the roles worth a look
+
+`skills/brainstorming/SKILL.md`, `skills/brainstorming/auto-design.md` (D184, D186). In a
+project with `docs/business/roles.md`, the summary message names up to three role commands
+that fit the design, or none. The owner can run one before he confirms. A triage and an
+auto design never do this. The texts are checked; the first real session is the check of
+the behavior.
+
 ## 2026-12-22 — Nine more skills are slash-only
 
 `~/.claude/settings.json` (D164). Nine skills left the start-up text of every session; the

@@ -1581,3 +1581,11 @@ Search it by keyword and read only the matching item. Never read it whole.
   stays and is named in the report, with no second try; "The skills' result" in the epic
   holds the start-up tokens of both runs; `CHANGELOG.md` has its line.
   First run done (2026-12-20). The owner added the keys; second run done (2026-12-22).
+- [x] [phase 12] The role proposal in the summary message of a brainstorming session —
+  D184, D186. Design: `docs/epics/role-proposal.md`. Add the three texts of the epic,
+  "The exact words", word for word and at the places it names: the sentence in step 1
+  and the bullet in step 3 of `skills/brainstorming/SKILL.md`, and the sentence in
+  `skills/brainstorming/auto-design.md`. Change nothing else. Closed when the text
+  checks of the epic, "Testing", pass, the full test suites pass, `CHANGELOG.md` has its
+  line and `PLAN.md` marks phase 12 done.
+

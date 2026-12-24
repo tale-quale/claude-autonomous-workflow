@@ -2126,19 +2126,6 @@ but no seen case; it can be added later).
 
 ## 2026-12-23 — Role skills are proposed after a brainstorming session
 
-Understanding: the owner gets role skills in `checkup` (its D177 to D183): slash-only
-skills that give a business view, such as `/lawyer` or `/cmo`. After a brainstorming
-session with him, the agent names the roles worth a second look at the new design, or
-none. It is for the owner; the roles run only at his command. Limits: no helper agent,
-nothing that runs on its own, almost no new text in every session. Success: a session
-in a project with a roles list ends with at most three fitting commands, and a project
-without the list pays nothing. Not included: a proposal in a triage or in the auto
-loop. Epic: `role-proposal.md`.
-
-Assumptions: the roles list is `docs/business/roles.md` in the project; sessions that
-follow `auto-design.md` or `auto-triage.md` make no proposal; the agent never runs a
-role itself.
-
 ### D184 — At its end, a brainstorming session with the owner names up to three role skills
 
 **Short:** Decided by the owner, 2026-12-23: at step 5, when the project has

@@ -149,12 +149,12 @@ The loop spends its tokens by what the plan limit really counts.
 **Done when:** the unit tests pass, the epic holds a clear result of the live check, and
 a new session's skill list holds none of the nine skills.
 
-## Phase 12 — Roles look at a new design
+## Phase 12 — Roles look at a new design · done 2026-12-23
 
 Before a design is written down, the owner hears which role skills are worth a look.
 
 - The summary message of a brainstorming session with the owner names up to three role
   commands from the project's roles list, or none —
-  [role-proposal](docs/epics/role-proposal.md)
+  [role-proposal](docs/epics/role-proposal.md) · done 2026-12-23
 
 **Done when:** the text checks of the epic pass.

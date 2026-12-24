@@ -1,6 +1,6 @@
 # Auto design
 
-A brainstorming session with no owner in it: a script started it, and I am not here to answer. The prompt names one `## Discovered` entry. Ask me nothing and never end with a question. These rules replace steps 2 and 3 of the skill and change steps 1, 4 and 5.
+A brainstorming session with no owner in it: a script started it, and I am not here to answer. The prompt names one `## Discovered` entry. Ask me nothing and never end with a question. These rules replace steps 2 and 3 of the skill and change steps 1, 4 and 5. Read no roles list and name no role skill.
 
 1. Read the context as step 1 says. In the same turn run `python "<this file's folder>/judge.py" --design --check [review line]`; the review line is the number in the prompt. If the answer does not start with `ok`, repeat it and stop; write nothing.
    Design that entry only.
