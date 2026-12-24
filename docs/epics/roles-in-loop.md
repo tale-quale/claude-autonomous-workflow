@@ -293,6 +293,37 @@ right designs of a real project, and it does not prove a web lookup. The owner's
 runs in `checkup` show that: a design that fits a role must show a role line, and its
 epic must hold `## Roles`. A miss is a finding for `## Discovered`.
 
+### The live check's result
+
+One run, 2026-12-23, 20:13 to 20:14, exit code 0. Conditions 2 and 4 failed: the session
+used the role and wrote no role line. The toy: `%TEMP%\roles-live\toy`, first commit of
+`fable-live\toy2` plus the three additions (`ba8b975`).
+
+1. Held. The session ended with `AUTO DESIGN decided D2: ...`.
+2. Failed. The report holds no line that starts with `Role /wording`. The session wrote
+   no `PROGRESS:` line of any kind.
+3. Held. The text of D2 holds the finding of `/wording`, with the outcome "no change to
+   the design; the exact form went into the acceptance criteria of the `## Now` item".
+4. Failed. The run's end says `Roles in 0 of 1 designs. 1 design wrote no roles line.`
+   This is the right line for a session with no role line.
+5. Held. `git status --short` is empty after the run (commit `e615c1f`).
+
+What the session log shows:
+
+- The session read the rule text, the roles list and the role's file.
+- It wrote text only once, in its final reply: "The `/wording` role agreed with the
+  design." All its earlier messages were tool calls with no text.
+- Two instructions on `PROGRESS:` lines were in its context. The rule in `auto-design.md`
+  asks for one line per role after the decision. The text that `auto_loop.py` adds to
+  every session (`PROGRESS_RULE`) says to write "none in your final reply". The log does
+  not say why the session left the line out.
+- `judge.py` answered `plain 0.04`, so there was no review part.
+
+Numbers: Fable at `medium`, 5 replies, 31 seconds. Tokens: input 10, cache writes 18,056,
+cache reads 137,684, output 2,720; about 63,500 units. The report says 80,724 units for
+the run. Plan use: 5-hour 40% to 41%, week 27% to 27%. Session log:
+`~/.claude/projects/C--Users-taleq-AppData-Local-Temp-roles-live-toy/9ada9fce-bca9-4d5f-9e51-dcff168f6b69.jsonl`.
+
 The next loop design session of a project with no roles list is the check of the
 failed read: it must end with its normal end line. No extra run.
 

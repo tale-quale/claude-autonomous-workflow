@@ -13,6 +13,8 @@
      line.
   A condition fails: change no code and no rule text. The facts go to `## Discovered`,
   and this item stays open and says that it waits for a design session. No second run.
+  Steps 1 to 3 are done, 2026-12-23: conditions 1, 3 and 5 held, 2 and 4 failed. It waits
+  for a design session on the `[phase 12] [design]` entry in `## Discovered`.
 - [ ] [phase 12] The epics of `checkup` say that no role runs in the loop — D194, D197.
   It waits for the owner: a session of this repo does not write in another project, and
   a loop run was active there on 2026-12-23. The list: `docs/epics/roles-in-loop.md`,
@@ -44,6 +46,15 @@
   is measured there. The count line of the loop will show how often a role's answer
   changes a design. Draft design: `docs/epics/roles-in-loop.md`, "Later: the review of
   role answers". A session on this entry starts from that file.
+- [phase 12] [design] A loop design session used a role and wrote no role line, so the run
+  counted 0 roles. Seen in the live check of 2026-12-23, its only run: conditions 2 and 4
+  failed. The finding of `/wording` stands in the toy's D2, and the only text of the
+  session was its final reply. `auto-design.md`, step 2, asks for a `PROGRESS:` line per
+  role; `PROGRESS_RULE` in `auto_loop.py` says to write none in the final reply. The
+  blocking question: how does a role used in a loop design reach the run's lines and its
+  count? The owner already chose a line per role, a none line and a count at the end
+  (D196), and no second run of this check. Facts and numbers: `docs/epics/roles-in-loop.md`,
+  "The live check's result".
 - [phase 13] [owner] [draft] Role learning: the owner wants role skills that gain
   knowledge the model lacks and keep it per project (2026-12-23). The direction, its
   open points and the review stand in `docs/epics/role-learning.md`, D187 to D192. It
