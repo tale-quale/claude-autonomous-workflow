@@ -31,14 +31,17 @@
   result".
   Draft design: `docs/epics/long-builds-entry.md`. A session on this entry starts from
   that file.
-- [phase 5] `/find-skill --update` (`skills/find-skill/skill_update.py`) downloads the
+- [phase 5] [owner] `/find-skill --update` (`skills/find-skill/skill_update.py`) downloads the
   community collection into the library with no check of the skill texts for hidden
   instructions: a search of the script for scan, inject, unicode, hidden and malicious
   found only its checksum code (2026-12-23). "Choosing project skills" copies a chosen
   folder whole into a project; `outer_audit_tool` has four such folders. A study
   confirmed 157 malicious skills among 98,380 community skills (arXiv 2602.06547).
   `outer_audit_tool` gets a scan script for single source files (its D188,
-  `scripts/skill_source_scan.py`), not built yet.
+  `scripts/skill_source_scan.py`), not built yet. Measured 2026-12-23 on 7,222 text
+  files of the library: 0 hold Unicode tag characters (U+E0000-E007F) or text-direction
+  controls (U+202A-202E, U+2066-2069); 16 skills hold a phrase like "ignore previous
+  instructions", among them ordinary security skills. The scan took 118 s in one process.
 - [phase 13] [owner] [draft] Role learning: the owner wants role skills that gain
   knowledge the model lacks and keep it per project (2026-12-23). The direction, its
   open points and the review stand in `docs/epics/role-learning.md`, D187 to D192. It
