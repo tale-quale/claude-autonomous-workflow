@@ -3,6 +3,9 @@
 Status: confirmed by the owner 2026-10-08. Decisions:
 [decision-log.md](decision-log.md), D74–D78. Steps: `TODO.md ## Now`.
 
+Decided 2026-12-23, not built yet: a folder with hidden characters is held back
+(D193, [skill-update-hidden-characters.md](skill-update-hidden-characters.md)).
+
 ## Problem
 
 `~/.claude/skills-archive/` is a copy of the `skills/` folder of one GitHub

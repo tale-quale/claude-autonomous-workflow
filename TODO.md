@@ -6,6 +6,24 @@
   `docs/epics/soft-stop.md`, "The owner's check". It waits for the owner: only he can
   press a key in a real run. After the item above. Closed when he says that the three
   conditions held; a key line that does not come is a finding for `## Discovered`.
+- [ ] [phase 5] `skill_update.py` holds back a folder with hidden characters — D193.
+  Design: `docs/epics/skill-update-hidden-characters.md`. It does not wait for the
+  item above.
+  1. `skills/find-skill/skill_update.py`: one function that returns the first hit of
+     a folder (the place and the code point) or nothing, by the rules of "The check";
+     the state `hidden` in `planned()`, only for a folder that would be `new` or
+     `updated`; the report line of "The report", printed only on a hit; the module
+     text at the top.
+  2. `skills/find-skill/test_skill_update.py`: every case of "Testing".
+  3. Run the function once over every top-level folder of the real library
+     `~/.claude/skills-archive/`, by a one-off command with no new flag. Write the
+     number of hits and the time into the epic, "The build's own check". A hit is a
+     finding for `## Discovered`, not a reason to change the library.
+  4. `docs/epics/skill-library-update.md`: the table of states and "The report" name
+     the state `hidden` and point to the epic. A `CHANGELOG.md` entry.
+  Run no update of the real library and no headless test.
+  Done when `python skills/find-skill/test_skill_update.py` passes, the tag character
+  test fails without the change of step 1, and the epic holds the result of step 3.
 
 ## Discovered
 
@@ -23,17 +41,6 @@
   result".
   Draft design: `docs/epics/long-builds-entry.md`. A session on this entry starts from
   that file.
-- [phase 5] [owner] `/find-skill --update` (`skills/find-skill/skill_update.py`) downloads the
-  community collection into the library with no check of the skill texts for hidden
-  instructions: a search of the script for scan, inject, unicode, hidden and malicious
-  found only its checksum code (2026-12-23). "Choosing project skills" copies a chosen
-  folder whole into a project; `outer_audit_tool` has four such folders. A study
-  confirmed 157 malicious skills among 98,380 community skills (arXiv 2602.06547).
-  `outer_audit_tool` gets a scan script for single source files (its D188,
-  `scripts/skill_source_scan.py`), not built yet. Measured 2026-12-23 on 7,222 text
-  files of the library: 0 hold Unicode tag characters (U+E0000-E007F) or text-direction
-  controls (U+202A-202E, U+2066-2069); 16 skills hold a phrase like "ignore previous
-  instructions", among them ordinary security skills. The scan took 118 s in one process.
 - [phase 13] [owner] [draft] Role learning: the owner wants role skills that gain
   knowledge the model lacks and keep it per project (2026-12-23). The direction, its
   open points and the review stand in `docs/epics/role-learning.md`, D187 to D192. It
