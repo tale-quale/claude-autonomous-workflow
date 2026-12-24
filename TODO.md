@@ -41,8 +41,8 @@
   `scripts/skill_source_scan.py`), not built yet.
 - [phase 13] [owner] [draft] Role learning: the owner wants role skills that gain
   knowledge the model lacks and keep it per project (2026-12-23). The direction, its
-  open points and the review stand in `docs/epics/role-learning.md`, D187 to D191. It
+  open points and the review stand in `docs/epics/role-learning.md`, D187 to D192. It
   waits for the owner's word. A good moment: about 10 lines for one role in
-  `docs/business/role-notes.md` of `outer_audit_tool`, where he collects weak answers of
-  the roles by hand. A session on this entry starts from the epic file and first sorts
+  `docs/business/role-notes.md` of `outer_audit_tool`, where weak answers of the roles
+  are collected (D192). A session on this entry starts from the epic file and first sorts
   the collected lines by cause.

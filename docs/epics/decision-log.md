@@ -2250,6 +2250,7 @@ session, not fixed: the engine as a slash-only skill with scripts in this repo, 
 store in each project, the form of a note, a cleaning command. No `PLAN.md` line until
 then. Rejected: the design now (nobody knows yet where a role answers badly, so the
 weak spots would be guesses); all nine roles at once (10 lines cannot test nine roles).
+Changed by D192: the lines are no longer collected only by hand.
 
 ### D191 — The review of role learning: REVISE
 
@@ -2268,3 +2269,20 @@ local model does not run (7); facts the model already knows (8); notes that disa
 (9); the language of the sources (12). A limit that stays: the owner cannot notice an
 answer that is sure but wrong, so it is never collected (10). The Skeptic helper used
 30,568 tokens (measured); the helper that read the paper used 29,936 (measured).
+
+## 2026-12-23 — Weak answers of the roles are collected with three helpers
+
+### D192 — A log, a web review and a note command in `checkup` fill the notes file
+
+**Short:** Decided by the owner, 2026-12-23: the owner asked to automate the collection
+of weak answers. In `checkup`, a script logs every role answer at no token cost,
+`/review-role-answer` checks every claim of one answer on the web at his word and
+proposes lines, and `/role-note` records what he finds out later. The design, its
+review and the build items stand in that project: `role-answer-check.md`, its D214 to
+D217. Changes D190 in one point: the lines are not collected only by hand. A line now
+names the matter, the origin (`review` or `owner`) and a link. Nothing is built in this
+repo. Rejected: the role writes its own log entry (one more model step and about 500
+tokens at every role use, estimate); a rule that makes every session watch for wrong
+role answers (text in every session, and a later session does not hold the old
+answers); the three parts in this repo now (only one project has roles; they can move
+when a second one has them).

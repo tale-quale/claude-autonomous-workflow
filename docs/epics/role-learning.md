@@ -105,17 +105,22 @@ The later design may change each of these.
 The design waits for the owner's word. Until the roles are used, nobody knows where a
 role answers badly. No learning happens before that.
 
-- The owner collects weak answers by hand in `checkup`, in
-  `docs/business/role-notes.md`: the date, the role, the question, and what was weak or
-  missing. No client detail.
+- Weak answers are collected in `checkup`, in `docs/business/role-notes.md`: the date,
+  the role, the matter, what was weak or missing, who found it, and a link. No client
+  detail.
+- Three helpers fill the file (D192; that project's `role-answer-check.md`, its D214 to
+  D217): a script logs every role answer, `/review-role-answer` checks one answer on
+  the web, and `/role-note` records a later finding. The owner may still write a line
+  by hand.
 - A good moment to start the design: about 10 lines for one role. The engine is first
   built for that one role.
 - The design session first sorts the lines by cause: a missing fact, a weak method in
   the role file, a missing fact of the profile, an unclear question. Only a missing
   fact speaks for the engine. When few lines have that cause, the engine is not built.
 
-A limit that stays: the owner is not a lawyer or a marketer. He cannot notice an answer
-that is sure but wrong, so it never enters the notes file.
+A limit that stays in part: the owner is not a lawyer or a marketer, and he cannot
+notice an answer that is sure but wrong. The web review catches such an answer only
+when a source speaks against one of its claims.
 
 ## 7. Open points for the later design
 
