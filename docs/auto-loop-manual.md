@@ -379,7 +379,8 @@ Example:
   session writes one line per role that looked at its design. After the role stands the
   result: `changed`, `waits` or `no change`. For example
   `Role /ciso changed: the login page, the reset link must expire`. When no role fits,
-  the line is `Roles: none fits.`
+  the line is `Roles: none fits.` These lines come at the end of the design session,
+  directly before its outcome.
 - **The review:** when a design session pauses for its review, one line says
   so, with its model, for example `Session 2 starts its review on Fable at effort high.` If the session starts
   its Skeptic helper before the pause, one warning says that the review ran at the lower

@@ -3363,6 +3363,17 @@ class LoopTest(unittest.TestCase):
         self.assertTrue(self.said[place - 2].startswith("Total: "))
         self.assertTrue(self.said[place - 1].startswith("Jev on OpenRouter: "))
 
+    # roles-line-place.md, "The script".
+    def test_101_a_role_line_in_the_final_reply_counts_and_does_not_hide_the_end_line(self):
+        line = "Role /ciso changed: the login, a"
+        reply = f"PROGRESS: {line}\nAUTO DESIGN decided D2: the greeting moves."
+        self.role_run(["Roles: none fits."])  # it writes the roles list
+        self.write([], [SWEEP])
+        self.run_loop("1", sessions=[self.then(reply, entries=[], commit="D2", progress=[reply])])
+        self.assertEqual(self.said.count(line), 1)
+        self.assertEqual(self.roles_said(), "Roles in 1 of 1 designs: /ciso 1. Answers: 1 changed the design.")
+        self.assertIn("Session 1 finished after 5 minutes: decided D2: the greeting moves." + PLAN, self.said)
+
 
 class ReadAnswerTest(unittest.TestCase):
     """read_answer with a real child process."""

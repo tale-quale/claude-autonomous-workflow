@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — The roles lines of a loop design stand in its final reply
+
+`skills/brainstorming/auto-design.md`, `docs/auto-loop-manual.md` (D200). A design session
+of the loop writes its roles lines directly before its `AUTO DESIGN` end line, no longer in
+its middle. The live check had shown a session that used a role and wrote no line. No code
+change; one new unit test. The owner's next loop run in a project with a roles list is the
+proof.
+
 ## 2026-12-23 — Roles look at a design in the loop
 
 `skills/brainstorming/auto-design.md`, `skills/brainstorming/auto_loop.py` (D194 to D198).

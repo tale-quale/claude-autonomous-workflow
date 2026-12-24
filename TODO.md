@@ -2,16 +2,6 @@
 
 ## Now
 
-- [ ] [phase 12] The roles lines stand in the final reply — D200. Design:
-  `docs/epics/roles-line-place.md`.
-  1. `skills/brainstorming/auto-design.md`: copy the two texts of "The exact words" word
-     for word, at the places named. No other change, and the same line endings.
-  2. `skills/brainstorming/test_auto_loop.py`: one test, as "The script" says. No change
-     in `auto_loop.py`.
-  3. `docs/auto-loop-manual.md`, "OUTPUT", "Roles": one sentence says that these lines
-     come at the end of the design session, directly before its outcome.
-  Done when: `git diff` of `auto-design.md` shows only the two texts; the new test and
-  the full test suites pass; the manual holds the sentence. Start no headless run.
 - [ ] [phase 12] The live check of the roles rule — D198, D200. Its one run is done,
   2026-12-23: conditions 1, 3 and 5 held, 2 and 4 failed (`docs/epics/roles-in-loop.md`,
   "The live check's result"). No second run. It waits for the owner, after the item

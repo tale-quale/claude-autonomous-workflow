@@ -1624,3 +1624,13 @@ Search it by keyword and read only the matching item. Never read it whole.
      line, with one example each. A `CHANGELOG.md` entry.
   Run no headless session in this item.
   Done when the full test suites pass and the text checks of "Testing" hold.
+- [x] [phase 12] The roles lines stand in the final reply — D200. Design:
+  `docs/epics/roles-line-place.md`.
+  1. `skills/brainstorming/auto-design.md`: copy the two texts of "The exact words" word
+     for word, at the places named. No other change, and the same line endings.
+  2. `skills/brainstorming/test_auto_loop.py`: one test, as "The script" says. No change
+     in `auto_loop.py`.
+  3. `docs/auto-loop-manual.md`, "OUTPUT", "Roles": one sentence says that these lines
+     come at the end of the design session, directly before its outcome.
+  Done when: `git diff` of `auto-design.md` shows only the two texts; the new test and
+  the full test suites pass; the manual holds the sentence. Start no headless run.
