@@ -1,6 +1,6 @@
 # The update holds back skills with hidden characters
 
-Status: decided by the model, 2026-12-23.
+Status: decided by the model and built, 2026-12-23.
 
 Decision: [decision-log.md](decision-log.md), D193, with the review and its outcome.
 Belongs to [skill-library-update.md](skill-library-update.md). It adds one check to
@@ -124,6 +124,9 @@ Before the build item closes, the new function runs once over every top-level
 folder of the real library, by a one-off command. The script gets no flag for it.
 The result and the time go into this file. A hit is a finding for `## Discovered`.
 This covers updates that ran between 2026-12-23 and the day the check is built.
+
+Result, 2026-12-23: 0 hits in 2,575 top-level folders with 8,469 files, and no read
+error. The run took 2.3 s; the files were already read that day.
 
 ## Token cost
 

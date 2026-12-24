@@ -7,6 +7,10 @@ moves in every top-level folder that is new or changed. A folder the owner edite
 skipped, and a folder the collection no longer has is kept; the report names both.
 A folder with a file that cannot be read, or that lost a file after the unpacking, is
 `failed`: an antivirus can block or delete a downloaded file.
+A new or changed folder with a hidden character (a Unicode tag character or a
+text-direction control) in a name or a text is `hidden`: it is not moved in, and the
+report names it with its first hit. This finds one narrow kind of attack; a skill from
+the library stays untrusted text. Design: docs/epics/skill-update-hidden-characters.md.
 `--dry-run` changes nothing. `--edited-since` is for the first run, when no state file
 exists: a folder without a record is the owner's only when one of its files changed on
 or after that date. `--library <folder>` names another library than
@@ -23,6 +27,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import shutil
 import sys
 import tarfile
@@ -38,6 +43,8 @@ TIMEOUT = 60  # Seconds without a byte from the server.
 STATE_NAME = "UPSTREAM.json"
 MAX_NAMES = 20
 CHUNK = 1 << 20
+# Tag characters and text-direction controls: a person does not see them, a model reads them.
+HIDDEN = re.compile("[\U000E0000-\U000E007F\u202A-\u202E\u2066-\u2069]")
 
 
 class UpdateError(Exception):
@@ -146,6 +153,28 @@ def complete(folder, files):
     return all((folder / relative).is_file() for relative in files)
 
 
+def code_point(character):
+    return f"U+{ord(character):04X}"
+
+
+def hidden_hit(folder):
+    """The folder's first hidden character as (place, code point), or None.
+
+    The place is `name` for the folder's own name, else the file's relative path. A
+    file with a NUL byte is not text: only its path is checked.
+    """
+    if hit := HIDDEN.search(folder.name):
+        return "name", code_point(hit[0])
+    for relative, path in files_of(folder):
+        hit = HIDDEN.search(relative)
+        if not hit:
+            data = path.read_bytes()
+            hit = None if b"\0" in data else HIDDEN.search(data.decode("utf-8", errors="replace"))
+        if hit:
+            return relative, code_point(hit[0])
+    return None
+
+
 def skill_folders(folder):
     """The names of the folders that hold a SKILL.md directly, sorted."""
     return sorted(entry.name for entry in os.scandir(folder)
@@ -190,12 +219,12 @@ def replace_folder(old, new, aside):
 
 
 def names_line(label, names):
-    """`<label>: <count>`, then at most 20 names."""
+    """`<label>: <count>`, then at most 20 names. A hidden character is written as its code point."""
     if not names:
         return f"{label}: 0"
     shown = ", ".join(names[:MAX_NAMES])
     more = f", and {len(names) - MAX_NAMES} more" if len(names) > MAX_NAMES else ""
-    return f"{label}: {len(names)}: {shown}{more}"
+    return HIDDEN.sub(lambda hit: code_point(hit[0]), f"{label}: {len(names)}: {shown}{more}")
 
 
 def update(library, dry_run=False, edited_since=None, latest=None, download=None, out=print):
@@ -221,7 +250,7 @@ def update(library, dry_run=False, edited_since=None, latest=None, download=None
             raise UpdateError(f"The download of {release} holds {found} skill folders, the library holds "
                               f"{len(in_library)}: fewer than half. Nothing changed.")
 
-        sums = {}
+        sums, hits = {}, {}
 
         def planned(name):
             """The folder's state. A read error or a lost file is `failed`: an antivirus can cause both."""
@@ -231,15 +260,20 @@ def update(library, dry_run=False, edited_since=None, latest=None, download=None
                 if not complete(temp / name, files.get(name, ())):
                     return "failed"
                 if not folder.exists():
-                    return "new"
-                current = checksum(folder)
-                if name in records:
-                    edited = current != records[name]
+                    step = "new"
                 else:
-                    edited = edited_since is None or changed_since(folder, edited_since)
+                    current = checksum(folder)
+                    if name in records:
+                        edited = current != records[name]
+                    else:
+                        edited = edited_since is None or changed_since(folder, edited_since)
+                    step = "edited" if edited else "unchanged" if current == sums[name] else "updated"
+                if step in ("new", "updated") and (hit := hidden_hit(temp / name)):
+                    hits[name] = hit
+                    return "hidden"
             except OSError:
                 return "failed"
-            return "edited" if edited else "unchanged" if current == sums[name] else "updated"
+            return step
 
         plan = {name: "failed" for name in failed}
         for name in sorted(downloaded):
@@ -267,7 +301,7 @@ def update(library, dry_run=False, edited_since=None, latest=None, download=None
                 if step in ("new", "updated", "unchanged"):
                     folders[name] = sums[name]
                 elif name in records:
-                    folders[name] = records[name]  # Edited or failed: the old record stays.
+                    folders[name] = records[name]  # Edited, failed or hidden: the old record stays.
             write_state(library, {"source": SOURCE, "release": release,
                                   "updated": datetime.date.today().isoformat(), "folders": folders})
 
@@ -281,6 +315,9 @@ def update(library, dry_run=False, edited_since=None, latest=None, download=None
         out(names_line("edited by you, kept", named("edited")))
         out(names_line("not in the collection, kept", removed))
         out(names_line("failed, kept as they were", named("failed")))
+        if hits:  # No line on a clean run, so no line reads as "the skills are safe".
+            out(names_line("hidden characters, not taken",
+                           [f"{name} ({place}, {point})" for name, (place, point) in sorted(hits.items())]))
     except StrandedError:
         stranded = True
         raise

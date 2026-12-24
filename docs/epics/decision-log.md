@@ -2278,18 +2278,6 @@ when a second one has them).
 
 Epic: [skill-update-hidden-characters](skill-update-hidden-characters.md)
 
-**Understanding.** `/find-skill --update` moves community skills into the library
-with no check of their texts. A skill reaches a model straight from the library or
-by a copy into a project. The check must cost no tokens per session and call no model
-(D77). It is for the owner, who starts each update and reads its report. Success: a
-folder with an invisible character never enters the library, and the report names it.
-Not a goal: to find harmful plain text or harmful scripts.
-
-**Assumptions**, decided by the model in place of the owner: only the two measured
-character groups are checked; a hit holds back the whole top-level folder; the
-library as it is is not scanned by an update; there is no flag that lets a folder in;
-the report line appears only on a hit; a file with a NUL byte is not text.
-
 ### D193 — The update holds back a new or updated folder with hidden characters
 
 **Short:** Decided by the model (review, fact: decisions): before a new or updated
@@ -2307,28 +2295,3 @@ straight from the library); a scan of the whole library on every update (a secon
 read of unchanged folders); only valid UTF-8 files (one bad byte switches the check
 off); zero-width characters in the list (ordinary texts hold them); a flag that lets
 a folder in (no seen case).
-
-Measured 2026-12-23 on the library's 8,476 files: 74 hold a NUL byte, the other 8,402
-are valid UTF-8, 0 hold a hidden character, 0 names hold one, 22 s.
-
-**The review**, one Skeptic helper at high effort; the model as Arbiter. Verdict:
-REVISE, applied once.
-
-1. One bad byte makes a file "not UTF-8" and switches the check off. **Accepted:**
-   files are decoded with bad bytes replaced; only a NUL byte makes a file not text.
-2. Honest text holds these characters (three flag emoji, text copied from Windows
-   dialogs), and one hit freezes a whole group folder. **Accepted as a risk text:**
-   0 hits today; the mechanism stays.
-3. The owner cannot judge a hit from a folder name alone. **Accepted:** the line
-   names the file and the code point of the first hit.
-4. A folder copied in by hand is never updated and never checked again. **Accepted
-   as text:** the epic says so; this is D75 and D76, and it stays.
-5. The benefit has no evidence, and a `0` line reads as "safe". **Accepted in
-   part:** the line appears only on a hit, and the epic says that the study does not
-   count hidden characters. The check stays: it costs no tokens.
-6. Names are printed but not checked. **Accepted:** names and paths are checked, and
-   a hidden character in a printed name is written as `U+XXXX`.
-7. "Measured clean" has a gap until the check is built. **Accepted:** the build runs
-   the check once over the whole library.
-8. The time cost is a guess. **Accepted:** measured 22 s for the whole library with
-   files read before; the build measures it again.

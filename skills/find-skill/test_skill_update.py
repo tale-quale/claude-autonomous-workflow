@@ -1,4 +1,5 @@
-"""Tests for skill_update.py, one per case in docs/epics/skill-library-update.md, "Testing".
+"""Tests for skill_update.py, one per case in docs/epics/skill-library-update.md, "Testing",
+and in docs/epics/skill-update-hidden-characters.md, "Testing".
 
     python test_skill_update.py
 
@@ -24,6 +25,8 @@ import skill_update  # noqa: E402
 
 OLD = 1_000_000_000  # 2001, a date older than any file the tests write
 SINCE = datetime.date(2020, 1, 1)
+TAG = "\U000E0049"  # A Unicode tag character.
+TURN = "\u202E"  # A text-direction control.
 
 
 def skill(text, **more):
@@ -35,7 +38,7 @@ def write_folder(folder, files):
     for relative, content in files.items():
         path = folder / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8", newline="\n")
+        path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
 
 
 def make_old(folder):
@@ -367,6 +370,91 @@ class UpdateTest(unittest.TestCase):
         self.assertEqual(lines[4], f"edited by you, kept: 23: {names}, and 3 more")
         self.assertEqual(skill_update.names_line("failed", [str(number) for number in range(20)]),
                          "failed: 20: " + ", ".join(str(number) for number in range(20)))
+
+    def assert_held_back(self, files, hit, name="fresh", shown=None):
+        """A new folder with these files is not taken, and the report names it with this hit."""
+        lines = self.update("v1", {name: files})
+        self.assertEqual(lines[1], "new: 0")
+        self.assertEqual(lines[7:], [f"hidden characters, not taken: 1: {shown or name} ({hit})"])
+        self.assertFalse((self.library / name).exists())
+        self.assertEqual(self.state()["folders"], {})
+
+    def test_new_folder_with_a_tag_character_is_hidden_and_the_others_go_on(self):
+        lines = self.update("v1", {"alpha": skill("Alpha."), "fresh": skill(f"Fresh.{TAG}")})
+        self.assertEqual(lines, [
+            "v1 (was: none)", "new: 1", "updated: 0", "unchanged: 0", "edited by you, kept: 0",
+            "not in the collection, kept: 0", "failed, kept as they were: 0",
+            "hidden characters, not taken: 1: fresh (SKILL.md, U+E0049)"])
+        self.assertFalse((self.library / "fresh").exists())
+        self.assertIn("Alpha.", self.text("alpha"))
+        self.assertEqual(sorted(self.state()["folders"]), ["alpha"])
+
+    def test_text_direction_control_one_level_deeper_is_hidden(self):
+        self.assert_held_back(skill("Fresh.", **{"references/notes.md": f"a{TURN}b\n"}), "references/notes.md, U+202E")
+
+    def test_updated_folder_with_a_hit_keeps_the_old_folder_and_record(self):
+        self.install({"alpha": skill("Alpha.")})
+        record = self.state()["folders"]["alpha"]
+        before = tree(self.library / "alpha")
+        lines = self.update("v2", {"alpha": skill(f"Alpha, second.{TAG}")})
+        self.assertEqual(lines[2], "updated: 0")
+        self.assertEqual(lines[7:], ["hidden characters, not taken: 1: alpha (SKILL.md, U+E0049)"])
+        self.assertEqual(tree(self.library / "alpha"), before)
+        self.assertEqual(self.state()["folders"], {"alpha": record})
+
+    def test_dry_run_names_the_same_hidden_folder(self):
+        self.install({"alpha": skill("Alpha.")})
+        before = tree(self.library)
+        collection = {"alpha": skill(f"Alpha, second.{TAG}"), "fresh": skill(f"Fresh.{TURN}")}
+        lines = self.update("v2", collection, dry_run=True)
+        self.assertEqual(tree(self.library), before)
+        self.assertEqual(lines[-1], "hidden characters, not taken: 2: alpha (SKILL.md, U+E0049), fresh (SKILL.md, U+202E)")
+        self.assertEqual(self.update("v2", collection), lines[1:])
+
+    def test_bad_utf8_byte_does_not_switch_the_check_off(self):
+        self.assert_held_back(skill("Fresh.", **{"notes.md": b"bad \xff byte " + TAG.encode("utf-8")}), "notes.md, U+E0049")
+
+    def test_content_of_a_file_with_a_nul_byte_is_not_checked(self):
+        lines = self.update("v1", {"fresh": skill("Fresh.", **{"image.bin": b"\0" + TAG.encode("utf-8")})})
+        self.assertEqual((lines[1], len(lines)), ("new: 1", 7))
+
+    def test_hidden_character_in_a_file_name_is_printed_as_its_code_point(self):
+        self.assert_held_back(skill("Fresh.", **{f"notes{TAG}.md": b"\0"}), "notesU+E0049.md, U+E0049")
+
+    def test_hidden_character_in_the_folder_name_is_printed_as_its_code_point(self):
+        self.assert_held_back(skill("Fresh."), "name, U+E0049", name=f"fresh{TAG}", shown="freshU+E0049")
+
+    def test_no_line_of_the_report_prints_a_hidden_character(self):
+        write_folder(self.library / f"mine{TAG}", skill("Mine."))
+        lines = self.update("v1", {"alpha": skill("Alpha.")})
+        self.assertEqual(lines[5], "not in the collection, kept: 1: mineU+E0049")
+
+    def test_edited_and_unchanged_folders_are_not_checked(self):
+        for name in ("alpha", "beta"):
+            write_folder(self.library / name, skill(f"{name}{TAG}"))
+        make_old(self.library)
+        write_folder(self.library / "beta", {"notes.md": f"mine{TAG}\n"})  # A file of today.
+        lines = self.update("v1", {name: skill(f"{name}{TAG}") for name in ("alpha", "beta")}, edited_since=SINCE)
+        self.assertEqual(lines[1:], [
+            "new: 0", "updated: 0", "unchanged: 1", "edited by you, kept: 1: beta",
+            "not in the collection, kept: 0", "failed, kept as they were: 0"])
+
+    def test_downloaded_file_that_the_check_cannot_read_makes_its_folder_failed(self):
+        with mock.patch.object(skill_update, "hidden_hit", side_effect=OSError(22, "Invalid argument")):
+            lines = self.update("v1", {"fresh": skill("Fresh.")})
+        self.assertEqual(lines[6:], ["failed, kept as they were: 1: fresh"])
+        self.assertFalse((self.library / "fresh").exists())
+
+    def test_first_and_last_code_point_of_each_range_and_their_neighbors(self):
+        folder = self.root / "library" / "alpha"
+        for number in (0xE0000, 0xE007F, 0x202A, 0x202E, 0x2066, 0x2069):
+            with self.subTest(hit=hex(number)):
+                write_folder(folder, {"SKILL.md": f"a{chr(number)}b"})
+                self.assertEqual(skill_update.hidden_hit(folder), ("SKILL.md", f"U+{number:X}"))
+        for number in (0xDFFFF, 0xE0080, 0x2029, 0x202F, 0x2065, 0x206A):
+            with self.subTest(no_hit=hex(number)):
+                write_folder(folder, {"SKILL.md": f"a{chr(number)}b"})
+                self.assertIsNone(skill_update.hidden_hit(folder))
 
 
 class UnpackTest(unittest.TestCase):

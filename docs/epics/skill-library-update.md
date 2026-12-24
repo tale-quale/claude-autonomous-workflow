@@ -3,8 +3,8 @@
 Status: confirmed by the owner 2026-10-08. Decisions:
 [decision-log.md](decision-log.md), D74–D78. Steps: `TODO.md ## Now`.
 
-Decided 2026-12-23, not built yet: a folder with hidden characters is held back
-(D193, [skill-update-hidden-characters.md](skill-update-hidden-characters.md)).
+Since 2026-12-23 a folder with hidden characters is held back (D193,
+[skill-update-hidden-characters.md](skill-update-hidden-characters.md)).
 
 ## Problem
 
@@ -77,6 +77,7 @@ library only; no git.
    | updated | not edited, and the checksums differ | replaced; recorded |
    | edited | edited by the owner | skipped; named |
    | failed | the unpacking or the move failed, a file cannot be read, or a file of the list is missing (D78) | left as it is; named |
+   | hidden | it would be new or updated, and a name or a text in it holds a hidden character (D193, [the check](skill-update-hidden-characters.md)) | not moved in; the library keeps its old folder and record; named |
 
    A top-level library folder that is not in the download is `not in the
    collection`: kept and named, with or without its own `SKILL.md` (D82). Its
@@ -167,6 +168,10 @@ the collection` and `failed`, at most 20 names per line, then `and <N> more`.
 
 A dry run starts with `dry run, nothing changed:`. The numbers above are an example,
 not a measurement.
+
+Only when a folder is `hidden`, one more line follows the `failed` line. It names each
+such folder with its first hit; see "The report" in
+[skill-update-hidden-characters.md](skill-update-hidden-characters.md).
 
 ### What it never touches
 

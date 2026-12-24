@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — The library update holds back skills with hidden characters
+
+`skills/find-skill/skill_update.py` (D193). A new or changed folder that holds a Unicode
+tag character or a text-direction control is not moved into the library. The report names
+it with the file and the code point; a clean run prints no such line. The library itself
+was checked once: 0 hits in 2,575 folders. Twelve new unit tests. Other attacks still
+pass, so a skill from the library stays untrusted text.
+
 ## 2026-12-23 — A brainstorming session names the roles worth a look
 
 `skills/brainstorming/SKILL.md`, `skills/brainstorming/auto-design.md` (D184, D186). In a

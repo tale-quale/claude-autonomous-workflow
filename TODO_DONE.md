@@ -1589,3 +1589,22 @@ Search it by keyword and read only the matching item. Never read it whole.
   checks of the epic, "Testing", pass, the full test suites pass, `CHANGELOG.md` has its
   line and `PLAN.md` marks phase 12 done.
 
+- [x] [phase 5] `skill_update.py` holds back a folder with hidden characters — D193.
+  Design: `docs/epics/skill-update-hidden-characters.md`. It does not wait for the
+  item above.
+  1. `skills/find-skill/skill_update.py`: one function that returns the first hit of
+     a folder (the place and the code point) or nothing, by the rules of "The check";
+     the state `hidden` in `planned()`, only for a folder that would be `new` or
+     `updated`; the report line of "The report", printed only on a hit; the module
+     text at the top.
+  2. `skills/find-skill/test_skill_update.py`: every case of "Testing".
+  3. Run the function once over every top-level folder of the real library
+     `~/.claude/skills-archive/`, by a one-off command with no new flag. Write the
+     number of hits and the time into the epic, "The build's own check". A hit is a
+     finding for `## Discovered`, not a reason to change the library.
+  4. `docs/epics/skill-library-update.md`: the table of states and "The report" name
+     the state `hidden` and point to the epic. A `CHANGELOG.md` entry.
+  Run no update of the real library and no headless test.
+  Done when `python skills/find-skill/test_skill_update.py` passes, the tag character
+  test fails without the change of step 1, and the epic holds the result of step 3.
+
