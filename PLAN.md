@@ -127,5 +127,5 @@ the loop, the fitting roles look at the design themselves.
   files say; a role can make the design wait, and the run shows a line per role and a
   count — [roles-in-loop](docs/epics/roles-in-loop.md)
 
-**Done when:** the text checks of both epics pass, and the live check of roles-in-loop
-passes.
+**Done when:** the text checks of both epics pass, and a real loop run counts a role
+line — [roles-line-place](docs/epics/roles-line-place.md), "Proof".

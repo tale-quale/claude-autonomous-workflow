@@ -2359,7 +2359,8 @@ Rejected: counting reads of role files (a design about a role file reads it as c
 3 or 4 of 14 entries in one run); no line when none fits (`0 of 14` looks the same when
 the session ignored the rule); the result word before the decision (it would count what
 the role wanted); the result word after free words (a colon in them can give the wrong
-result).
+result). Superseded by D200 in one point: the lines stand in the session's final reply,
+not "after it decided".
 
 ### D197 — A role in the loop works as its file says, the web included
 
@@ -2409,3 +2410,48 @@ phase marked done loses its "Done when" paragraph; its heading, goal line and ou
 lines with their epic links stay. An open phase keeps its "Done when". Git history keeps
 the removed text. Rejected: a higher limit than 150 lines (every build session reads the
 file whole); a file of its own for the done phases (one more file to keep).
+
+## 2026-12-23 — Auto design: the roles lines stand in the final reply
+
+Understanding: a loop design session used a role and wrote no roles line, so the run
+counted 0 roles (the live check of phase 12, its only run). The session wrote text only
+in its final reply, and the general progress rule forbids `PROGRESS:` lines there. The
+owner chose the lines and the count (D196) and no second live run. The design moves the
+lines to the one text that every session writes. Design: `docs/epics/roles-line-place.md`.
+
+Assumptions: the model writes the lines when they are part of the end form of step 7
+(no run has shown it); the final reply reaches the script as a text block of the
+session's own message; the owner accepts a roles line at the end of a design session;
+his next loop run in a project with a roles list is the proof, and phase 12 stays open
+until then. No role looked at this design: this project has no roles list.
+
+### D200 — The roles lines of a loop design stand in its final reply
+
+**Short:** Decided by the model (review, fact: decisions; it changes D196): a loop
+design session writes its roles lines in its final reply, directly before the
+`AUTO DESIGN` end line. `auto-design.md` changes in two places: step 2 says that step 7
+writes the lines; step 7 says "With a roles list, first write the roles lines of step
+2", and that the rule against `PROGRESS:` lines in a final reply does not hold for
+them. `auto_loop.py` does not change: it already reads the final reply; one unit test
+proves it. No second live run. The live check item waits for the owner's next real
+loop run, and closes on an end line with at least one design with a role and no part
+`wrote no roles line`. Rejected: stronger words for a line in the middle of the session
+(the failed session wrote no text there); a change of `PROGRESS_RULE` (more text in
+every build and triage session); a script that reads `## Roles` in the epic file (a
+design with one decision has no epic file); plain role lines with no `PROGRESS:` word
+(new script code for the same thing).
+
+The review, by the model, one Skeptic helper at effort high, 8 objections, verdict
+REVISE. Accepted: 2, the exception did not name the rule that it breaks (step 7 names
+it); 3, the closing condition could pass with only none lines (it needs a design with a
+role); 7, step 7 named roles lines for a project with no list (it starts with "With a
+roles list"); 8, a line kept from step 2 could be stale after a review, and the
+exception could cover other progress lines (step 2 no longer says "keep"; the exception
+holds for the roles lines only). Rejected: 1, the cause is not known (true and recorded;
+the fix is two text edits and one test, and a miss shows in the end line); 4, the
+session must remember step 2 (the findings stand in its own files, and a resumed
+session keeps its context); 5, a bullet or a code block around the line (the
+`AUTO DESIGN` line has the same risk and works; a miss shows); 6, no live run shows
+that the final reply reaches `take` (the stream holds it as any other message of the
+session; the closing condition asks for this fact on a miss). The second check
+answered `review` again; no second review ran.

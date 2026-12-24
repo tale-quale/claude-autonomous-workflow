@@ -1,7 +1,8 @@
 # Roles in a loop design session
 
 Designed with the owner, 2026-12-23. Revised the same day after the design review
-(D198). Decisions: D194 to D198.
+(D198). Decisions: D194 to D198. D200 moved the roles lines to the final reply:
+`roles-line-place.md`.
 
 ## Goal
 
@@ -54,7 +55,8 @@ with the owner stays as D186 says: the agent names the roles, and he types the c
    The session then skips the check of step 3 and the review of step 4, and goes on as
    for `wait`. The design stays a draft, and its reason names the role and the point
    (D195).
-9. After it decided, the session writes one line per role:
+9. At its end, in its final reply, the session writes one line per role (the place
+   changed with D200: `roles-line-place.md`):
    `PROGRESS: Role /<command> <result>: <the design, a few words>, <why, a few words>`.
    The result is one of three. `changed`: the design changed because of this answer.
    `waits`: the design waits because of a point of this role. `no change`: neither.
@@ -75,6 +77,9 @@ replaced by:
 Step 2 gets a second paragraph, indented like the second line of step 1:
 
 > Roles, only with a roles list: take at most three roles whose line fits your design. Read their files `.claude/skills/<command>/SKILL.md` in one batch, then in one more batch what they tell you to read first. Answer as each role on your design, as its file says and in its answer form; what a role would ask me stays an open point. Then, as the design session again, decide, and use what you accept. Each role's finding, and what you did with it, goes under `## Roles` in the epic file, or into the decision's text when there is no file; commit a file that a role wrote with yours. If the design rests on a point that only I can settle — a price, a text a client signs, a rule of law or tax that the project's files do not confirm — skip steps 3 and 4 and go on as for `wait`. After you decided, write one line per role: `PROGRESS: Role /<command> <no change, changed or waits>: <the design, a few words>, <why, a few words>`. With no fitting role write `PROGRESS: Roles: none fits.`
+
+D200 changed the last two sentences of this paragraph, and step 7:
+`roles-line-place.md`, "The exact words".
 
 In step 5, the words `the script's answer, or the objections of the review.` are
 replaced by:

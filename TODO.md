@@ -2,19 +2,26 @@
 
 ## Now
 
-- [ ] [phase 12] The live check of the roles rule — D198. Design:
-  `docs/epics/roles-in-loop.md`, "The live check". After the item above.
-  1. Build the toy with its three additions, and commit them in the toy's git folder.
-  2. Run it once, as "The run" says. The owner agreed to the cost, about 150,000 to
-     250,000 units.
-  3. Write the result into the epic under "The live check's result": the five
-     conditions, the session's units and its tokens by type.
-  4. All five conditions hold: mark phase 12 done in `PLAN.md`, and add a `CHANGELOG.md`
-     line.
-  A condition fails: change no code and no rule text. The facts go to `## Discovered`,
-  and this item stays open and says that it waits for a design session. No second run.
-  Steps 1 to 3 are done, 2026-12-23: conditions 1, 3 and 5 held, 2 and 4 failed. It waits
-  for a design session on the `[phase 12] [design]` entry in `## Discovered`.
+- [ ] [phase 12] The roles lines stand in the final reply — D200. Design:
+  `docs/epics/roles-line-place.md`.
+  1. `skills/brainstorming/auto-design.md`: copy the two texts of "The exact words" word
+     for word, at the places named. No other change, and the same line endings.
+  2. `skills/brainstorming/test_auto_loop.py`: one test, as "The script" says. No change
+     in `auto_loop.py`.
+  3. `docs/auto-loop-manual.md`, "OUTPUT", "Roles": one sentence says that these lines
+     come at the end of the design session, directly before its outcome.
+  Done when: `git diff` of `auto-design.md` shows only the two texts; the new test and
+  the full test suites pass; the manual holds the sentence. Start no headless run.
+- [ ] [phase 12] The live check of the roles rule — D198, D200. Its one run is done,
+  2026-12-23: conditions 1, 3 and 5 held, 2 and 4 failed (`docs/epics/roles-in-loop.md`,
+  "The live check's result"). No second run. It waits for the owner, after the item
+  above is built: his next loop run in a project with a roles list
+  (`docs/epics/roles-line-place.md`, "Proof"). Closed when he reports a run whose end
+  line says `Roles in N of M designs` with N at least 1, and has no part
+  `wrote no roles line`; then mark phase 12 done in `PLAN.md`, and add a `CHANGELOG.md`
+  line. A run with only none lines closes nothing. A miss is a finding for
+  `## Discovered`, with the session's id and the fact whether the line stood in the
+  session's final reply.
 - [ ] [phase 12] The epics of `checkup` say that no role runs in the loop — D194, D197.
   It waits for the owner: a session of this repo does not write in another project, and
   a loop run was active there on 2026-12-23. The list: `docs/epics/roles-in-loop.md`,
@@ -46,15 +53,6 @@
   is measured there. The count line of the loop will show how often a role's answer
   changes a design. Draft design: `docs/epics/roles-in-loop.md`, "Later: the review of
   role answers". A session on this entry starts from that file.
-- [phase 12] [owner] A loop design session used a role and wrote no role line, so the run
-  counted 0 roles. Seen in the live check of 2026-12-23, its only run: conditions 2 and 4
-  failed. The finding of `/wording` stands in the toy's D2, and the only text of the
-  session was its final reply. `auto-design.md`, step 2, asks for a `PROGRESS:` line per
-  role; `PROGRESS_RULE` in `auto_loop.py` says to write none in the final reply. The
-  blocking question: how does a role used in a loop design reach the run's lines and its
-  count? The owner already chose a line per role, a none line and a count at the end
-  (D196), and no second run of this check. Facts and numbers: `docs/epics/roles-in-loop.md`,
-  "The live check's result".
 - [phase 13] [owner] [draft] Role learning: the owner wants role skills that gain
   knowledge the model lacks and keep it per project (2026-12-23). The direction, its
   open points and the review stand in `docs/epics/role-learning.md`, D187 to D192. It
