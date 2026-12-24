@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23 — Roles look at a design in the loop
+
+`skills/brainstorming/auto-design.md`, `skills/brainstorming/auto_loop.py` (D194 to D198).
+In a project with `docs/business/roles.md`, a design session of the loop lets up to three
+fitting roles look at its design. A role can make the design wait as a draft. The run
+prints a line per role, and its end counts how often roles came in and what they changed.
+Eight new unit tests. The live check on a toy project is still open.
+
 ## 2026-12-23 — The library update holds back skills with hidden characters
 
 `skills/find-skill/skill_update.py` (D193). A new or changed folder that holds a Unicode

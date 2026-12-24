@@ -375,6 +375,11 @@ Example:
   Its transcript is `~/.claude/projects/<project folder>/<session id>.jsonl`. A resumed
   part prints the line again only for a new id. Then short lines that the session
   writes when it finishes a piece of work, and a warning when your plan limit is close.
+- **Roles:** only in a project with a roles list, `docs/business/roles.md`. A design
+  session writes one line per role that looked at its design. After the role stands the
+  result: `changed`, `waits` or `no change`. For example
+  `Role /ciso changed: the login page, the reset link must expire`. When no role fits,
+  the line is `Roles: none fits.`
 - **The review:** when a design session pauses for its review, one line says
   so, with its model, for example `Session 2 starts its review on Fable at effort high.` If the session starts
   its Skeptic helper before the pause, one warning says that the review ran at the lower
@@ -385,9 +390,14 @@ Example:
   it stand the session's item lines, as in "What the run did"; a session that changed
   nothing has none.
 - **Run end:** why the run stopped; after a cap, the next step; after steps 5–7, the line about
-  `/brainstorming`; the totals; Jev's cost; what the run did; the `git log` command that
+  `/brainstorming`; the totals; Jev's cost; the count of the roles; what the run did; the `git log` command that
   shows all its commits; where the report is saved; and, as the last lines, what waits
   for you.
+- **Count of the roles:** how often roles looked at the designs of this run, and what
+  their answers did. It stands only with a roles list and at least one finished design:
+  `Roles in 5 of 14 designs: /ciso 4, /lawyer 1, /ops 1. Answers: 3 changed the design, 1 made it wait, 2 changed nothing. No role fit 8 designs. 1 design wrote no roles line.`
+  A design that wrote no roles line did not follow the rule, or wrote its line in a
+  wrong form.
 - **Waits for you:** only what you must act on, at the very end, so you need not scroll up:
 
   ```

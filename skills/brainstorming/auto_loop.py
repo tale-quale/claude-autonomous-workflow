@@ -20,8 +20,8 @@ On Windows in a console, Ctrl+X stops the run after the session that runs; Ctrl+
 Exit codes: 0 the run ended by its rules or by Ctrl+X; 1 a session failed, left files behind
 or made no progress; 2 a start check failed, and no session started.
 Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/loop-order.md, docs/epics/limit-resume.md,
-docs/epics/review-effort.md, docs/epics/short-report.md, docs/epics/waits-list.md, docs/epics/fable-designs.md and
-docs/epics/soft-stop.md in the workflow repo.
+docs/epics/review-effort.md, docs/epics/short-report.md, docs/epics/waits-list.md, docs/epics/fable-designs.md,
+docs/epics/soft-stop.md and docs/epics/roles-in-loop.md in the workflow repo.
 """
 
 import argparse
@@ -127,6 +127,11 @@ PROGRESS_RULE = (
 )
 REVIEW_WORD = "review"  # after "AUTO DESIGN": a design session pauses before its review
 REVIEW_PROMPT = "review it"  # what resumes it at the review effort, as the owner asks by hand
+DESIGN_ENDS = ("decided", "parked", "draft")  # after "AUTO DESIGN": the end lines of a design that counts for the roles
+ROLES_LIST = "docs/business/roles.md"  # the project's role skills; with no such file the run prints no roles line
+# A role line of a design session, after `PROGRESS:`: the role's name, and directly after it the result, if any.
+ROLE_LINE = re.compile(r"Role /([\w-]+)(?:\s+(no change|changed|waits)\b)?")
+NO_ROLE_FITS = "Roles: none fits"  # the line of a design session that found no fitting role
 HELPER_TOOL = "Agent"  # the tool that starts a helper, such as the Skeptic of a review
 NO_CONSOLE = "--ask needs a console for your answers, and standard input is not a terminal"
 NO_PLAN_WORK = "The loop starts no new plan work: that needs your /brainstorming."  # under the stop line of lines 5-7
@@ -758,6 +763,30 @@ def step_word(step: str) -> str:
     return {"build": "build", "triage": "triage", "design": "design session"}[step]
 
 
+def roles_line(designs: list[dict[str, str] | None]) -> str:
+    """The line on the roles at the run's end; empty with no design. Each design is its roles with their results, an
+    empty one when no role fit, or None when it wrote no roles line."""
+    if not designs:
+        return ""
+    answered = [roles for roles in designs if roles]
+    counts = Counter(name for roles in answered for name in roles)
+    names = ", ".join(f"/{name} {count}" for name, count in sorted(counts.items(), key=lambda one: (-one[1], one[0])))
+    line = f"Roles in {len(answered)} of {len(designs)} designs{f': {names}' if names else ''}."
+    results = Counter(result for roles in answered for result in roles.values())
+    words = (
+        ("changed", "changed the design"),
+        ("waits", "made it wait"),
+        ("no change", "changed nothing"),
+        ("", "had no clear result"),
+    )
+    parts = ", ".join(f"{results[result]} {said}" for result, said in words if results[result])
+    line += f" Answers: {parts}." if parts else ""
+    none, silent = designs.count({}), designs.count(None)
+    line += f" No role fit {plural(none, 'design')}." if none else ""
+    line += f" {plural(silent, 'design')} wrote no roles line." if silent else ""
+    return line
+
+
 class Run:
     """One run of the loop: its sessions, every line it printed and what waits for the owner."""
 
@@ -818,6 +847,10 @@ class Run:
         self.key = key_on()  # whether the run checks Ctrl+X
         self.stop_asked = False  # whether the owner pressed Ctrl+X; it cannot be taken back
         self.running = 0  # the number of the session that runs, from its start line to its end line; 0 between sessions
+
+        self.step = ""  # the kind of the session that runs
+        self.roles: dict[str, str] | None = None  # what the design that runs wrote on its roles, as roles_line() takes it
+        self.designs: list[dict[str, str] | None] = []  # the same for each design of this run that counts
 
     def warn_mcp(self, line: str) -> None:
         """Print a warning about `.mcp.json` once per session, however often a resume reads the file."""
@@ -1002,10 +1035,22 @@ class Run:
                         text = text.strip()
                         if text.startswith(PROGRESS) and text[len(PROGRESS) :].strip():
                             self.say(text[len(PROGRESS) :].strip())
+                            self.keep_role(text[len(PROGRESS) :].strip())
                 elif isinstance(block, dict) and block.get("type") == "tool_use" and block.get("name") == HELPER_TOOL:
                     if self.early:
                         self.say(self.early)
                         self.early = ""
+
+    def keep_role(self, text: str) -> None:
+        """Keep what a `PROGRESS:` line of a design session says of its roles: the first line of each role counts."""
+        if self.step != "design":
+            return
+        role = ROLE_LINE.match(text)
+        if role:
+            self.roles = self.roles or {}
+            self.roles.setdefault(role[1], role[2] or "")
+        elif text.startswith(NO_ROLE_FITS):
+            self.roles = self.roles or {}
 
     def count(self, result: dict) -> None:
         """Add the units of one `result` event, once. A `modelUsage` total runs on over a session and its resumes:
@@ -1155,6 +1200,7 @@ class Run:
         prompt = self.prompt(step, entry, before.entries)
         self.uses, self.mcp_warned = {}, set()  # over all parts of the session
         self.number, self.shown_id = number, ""
+        self.step, self.roles = step, None  # over all parts too: the review and the part after a cut add to them
         spent, cuts, resume = 0.0, 0, ""  # the time of its parts, its cuts, the session id that the next part resumes
         since = before  # what a cut part must change to be done: the state at the session's start, or at its last answer
         late, past = 0, 0  # the cuts in a row whose reset time was past, and all such cuts
@@ -1331,6 +1377,8 @@ class Run:
         texts_added = [unmarked(one) for one in added]
         if step == "design":
             self.held.update(texts_added)
+            if said.partition(" ")[0].rstrip(":") in DESIGN_ENDS:
+                self.designs.append(self.roles)
         if verdict == "waits":
             old = {item.text for item in before.items}
             changed = {item.key for item in after.items if item.text not in old}
@@ -1508,6 +1556,9 @@ class Run:
         jev = self.jev_line()
         if jev:
             self.say(jev)
+        roles = roles_line(self.designs) if Path(ROLES_LIST).is_file() else ""
+        if roles:
+            self.say(roles)
         if self.waits:
             self.say("Full replies:", console=False)
         for wait in self.waits:

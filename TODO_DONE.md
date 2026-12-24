@@ -1613,3 +1613,14 @@ Search it by keyword and read only the matching item. Never read it whole.
   else; phase 12 keeps its paragraph while it is open.
   Done when `wc -l PLAN.md` gives less than 150, every phase heading and outcome line is
   still there, and "Done when" stands only in phases that are not done.
+- [x] [phase 12] Roles in a loop design session: the rule text and the count — D194 to
+  D198. Design: `docs/epics/roles-in-loop.md`.
+  1. `skills/brainstorming/auto-design.md`: the three texts of "The exact words", word
+     for word, at the places named. Change nothing else in the file.
+  2. `skills/brainstorming/auto_loop.py`: everything of "The script": the role line,
+     the none line, the three states of a counted design, the end line.
+  3. `skills/brainstorming/test_auto_loop.py`: every case of "Testing", "Unit tests".
+  4. `docs/auto-loop-manual.md`, "OUTPUT": the role line, the none line and the end
+     line, with one example each. A `CHANGELOG.md` entry.
+  Run no headless session in this item.
+  Done when the full test suites pass and the text checks of "Testing" hold.

@@ -3256,6 +3256,113 @@ class LoopTest(unittest.TestCase):
     def test_92_one_idle_build_is_listed_with_no_further_line(self):
         self.assert_end_list([self.asks(1)], self.two_lines(1))
 
+    # roles-in-loop.md, "Unit tests".
+    def role_run(self, *designs, listed=True, result="AUTO DESIGN decided D2: the greeting moves."):
+        """A run of one design per list of `PROGRESS:` texts; its roles line, or None without one."""
+        if listed:
+            (self.root / "docs" / "business").mkdir(exist_ok=True)
+            (self.root / auto_loop.ROLES_LIST).write_bytes(b"# Business roles\n\n/ciso\n")
+        entries = [f"- [phase 1] [owner] Finding number {number} of the run." for number in range(len(designs))]
+        self.git.status = []
+        self.write([], entries)
+        sessions = [
+            self.then(result, entries=entries[number + 1 :], commit="D2", progress=[f"PROGRESS: {said}" for said in lines])
+            for number, lines in enumerate(designs)
+        ]
+        self.run_loop(str(len(designs)), sessions=sessions)
+        return self.roles_said()
+
+    def roles_said(self):
+        found = [line for line in self.said if re.match(r"Roles in \d", line)]
+        self.assertLessEqual(len(found), 1)
+        return found[0] if found else None
+
+    def test_93_a_role_line_prints_and_counts_with_its_result(self):
+        for result, said in (("changed", "changed the design"), ("waits", "made it wait"), ("no change", "changed nothing")):
+            with self.subTest(result):
+                line = f"Role /ciso {result}: the login, the key is safe"
+                self.assertEqual(self.role_run([line]), f"Roles in 1 of 1 designs: /ciso 1. Answers: 1 {said}.")
+                self.assertIn(line, self.said)
+                self.assertIn("Roles in 1 of 1 designs", self.report_text())
+
+    def report_text(self):
+        """The newest saved report."""
+        return max(self.reports.glob("*.txt"), key=lambda path: path.stat().st_mtime_ns).read_text(encoding="utf-8")
+
+    def test_94_only_the_word_directly_after_the_name_is_the_result(self):
+        unclear = "Roles in 1 of 1 designs: /ciso 1. Answers: 1 had no clear result."
+        for line in ("Role /ciso looked at it: the login", "Role /ciso: the login, changed", "Role /ciso", "Role /ciso the login waits"):
+            with self.subTest(line):
+                self.assertEqual(self.role_run([line]), unclear)
+        said = self.role_run(["Role /ciso no change: the login: it waits, nothing changed"])
+        self.assertEqual(said, "Roles in 1 of 1 designs: /ciso 1. Answers: 1 changed nothing.")
+
+    def test_95_a_role_counts_once_per_session_over_all_its_parts(self):
+        first, again = "Role /ciso changed: the login, a", "Role /ciso no change: the login, b"
+        expected = "Roles in 1 of 1 designs: /ciso 1. Answers: 1 changed the design."
+        self.assertEqual(self.role_run([first, again]), expected)
+        self.assertIn(again, self.said)
+        self.write([], [SWEEP])
+        paused = self.then("AUTO DESIGN review docs/epics/x.md", progress=[f"PROGRESS: {first}"])
+        reviewed = self.then("AUTO DESIGN decided D2: x.", entries=[], commit="D2", progress=[f"PROGRESS: {again}"])
+        self.run_loop("1", sessions=[paused, reviewed])
+        self.assertEqual(self.roles_said(), expected)
+
+    def test_96_a_role_line_of_a_build_or_a_triage_prints_and_does_not_count(self):
+        line = "Role /ciso changed: the login, a"
+        self.assertEqual(self.role_run(["Roles: none fits."]), "Roles in 0 of 1 designs. No role fit 1 design.")
+        for items, entries in (([ITEM], []), ([], [MAIN])):
+            with self.subTest(items=items):
+                self.write(items, entries)
+                self.run_loop("1", sessions=[self.then(items=[], entries=[], commit="x", progress=[f"PROGRESS: {line}"])])
+                self.assertIn(line, self.said)
+                self.assertIsNone(self.roles_said())
+
+    def test_97_the_three_states_and_a_failed_design(self):
+        self.assertEqual(self.role_run(["Roles: none fits."]), "Roles in 0 of 1 designs. No role fit 1 design.")
+        self.assertEqual(self.role_run(["Wrote the epic"]), "Roles in 0 of 1 designs. 1 design wrote no roles line.")
+        both = self.role_run(["Roles: none fits.", "Role /ops waits: the backup, a"])
+        self.assertEqual(both, "Roles in 1 of 1 designs: /ops 1. Answers: 1 made it wait.")
+        # Each design starts with no roles of the one before it.
+        self.assertEqual(
+            self.role_run(["Role /ops waits: the backup, a"], ["Wrote the epic"]),
+            "Roles in 1 of 2 designs: /ops 1. Answers: 1 made it wait. 1 design wrote no roles line.",
+        )
+        self.write([], [SWEEP])
+        failed = self.then("Broken.", code=1, progress=["PROGRESS: Role /ciso changed: the login, a"])
+        self.run_loop("1", sessions=[failed])
+        self.assertIsNone(self.roles_said())
+
+    def test_98_the_end_line_with_every_part_and_with_none(self):
+        designs = [
+            {"ops": "changed", "ciso": "changed"}, {"ciso": "changed"}, {"lawyer": "waits"}, {"ciso": "no change"},
+            {"ciso": "no change"}, *[{}] * 8, None,
+        ]  # fmt: skip
+        self.assertEqual(
+            auto_loop.roles_line(designs),
+            "Roles in 5 of 14 designs: /ciso 4, /lawyer 1, /ops 1. Answers: 3 changed the design, 1 made it wait,"
+            " 2 changed nothing. No role fit 8 designs. 1 design wrote no roles line.",
+        )
+        self.assertEqual(
+            auto_loop.roles_line([{"ciso": ""}, {"ciso": "changed"}, None, None]),
+            "Roles in 2 of 4 designs: /ciso 2. Answers: 1 changed the design, 1 had no clear result."
+            " 2 designs wrote no roles line.",
+        )
+        self.assertEqual(auto_loop.roles_line([{}] * 14), "Roles in 0 of 14 designs. No role fit 14 designs.")
+
+    def test_99_no_end_line_with_no_roles_list_or_no_design_that_counts(self):
+        self.assertIsNone(self.role_run(["Role /ciso changed: the login, a"], listed=False))
+        self.assertIsNone(self.role_run(["Role /ciso changed: the login, a"], result="Done."))
+
+    def test_100_the_end_line_stands_after_the_total_and_the_jev_line(self):
+        self.role_run(["Roles: none fits."])  # it writes the roles list
+        self.write([], [SWEEP])
+        design = self.then("AUTO DESIGN parked D2: x.", entries=[], commit="D2", jev=[0.01], progress=["PROGRESS: Roles: none fits."])
+        self.run_loop("1", sessions=[design])
+        place = self.said.index(self.roles_said())
+        self.assertTrue(self.said[place - 2].startswith("Total: "))
+        self.assertTrue(self.said[place - 1].startswith("Jev on OpenRouter: "))
+
 
 class ReadAnswerTest(unittest.TestCase):
     """read_answer with a real child process."""
