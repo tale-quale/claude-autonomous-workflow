@@ -350,9 +350,8 @@ Two facts for that project:
 - In the loop `/lawyer` and `/accountant` write a row with nobody watching (D197).
   Every role there trusts a row for 90 days (`business-roles.md`, section 6).
 
-Nothing is written in `checkup` by this session: a loop run was active there. The
-correction is an item in `TODO.md ## Now` that waits for the owner. It changes no role
-file and no code.
+Done in a session of that project, reported by the owner on 2026-12-28. The correction
+changes no role file and no code.
 
 ## Later: the review of role answers
 

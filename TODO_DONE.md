@@ -1648,3 +1648,8 @@ Search it by keyword and read only the matching item. Never read it whole.
   `docs/epics/soft-stop.md`, "The owner's check". It waits for the owner: only he can
   press a key in a real run. After the item above. Closed when he says that the three
   conditions held; a key line that does not come is a finding for `## Discovered`.
+- [x] [phase 12] The epics of `checkup` say that no role runs in the loop — D194, D197.
+  It waits for the owner: a session of this repo does not write in another project, and
+  a loop run was active there on 2026-12-23. The list: `docs/epics/roles-in-loop.md`,
+  "What changes in `checkup`". A session in `outer_audit_tool` corrects the three
+  sentences and records the two facts. Closed when he says that it is done.

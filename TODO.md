@@ -2,11 +2,6 @@
 
 ## Now
 
-- [ ] [phase 12] The epics of `checkup` say that no role runs in the loop — D194, D197.
-  It waits for the owner: a session of this repo does not write in another project, and
-  a loop run was active there on 2026-12-23. The list: `docs/epics/roles-in-loop.md`,
-  "What changes in `checkup`". A session in `outer_audit_tool` corrects the three
-  sentences and records the two facts. Closed when he says that it is done.
 ## Discovered
 
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
