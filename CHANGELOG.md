@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-27 — Two checks in real loop runs passed
+
+The owner reported both. Roles (D198, D200): a run ended with `Roles in 2 of 2 designs:
+/ciso 1, /cmo 1, /lawyer 1. Answers: 1 changed the design, 2 changed nothing.`, with no
+part `wrote no roles line`. Phase 12 is done. Ctrl+X (D158, D160): the soft stop works in
+a real console.
+
 ## 2026-12-23 — The roles lines of a loop design stand in its final reply
 
 `skills/brainstorming/auto-design.md`, `docs/auto-loop-manual.md` (D200). A design session

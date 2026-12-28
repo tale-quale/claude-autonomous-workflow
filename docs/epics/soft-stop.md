@@ -137,6 +137,8 @@ run, in the window he uses:
 If the key line does not come, the terminal kept the key; that is a finding for
 `## Discovered`.
 
+Result, reported by the owner on 2026-12-27: it works.
+
 ## Out of scope
 
 - The key on Linux and macOS. It needs another terminal mode for the whole run.

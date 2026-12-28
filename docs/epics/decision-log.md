@@ -1708,22 +1708,6 @@ code for a test).
 
 Epic: [soft-stop](soft-stop.md)
 
-**Understanding.**
-
-- A key for `auto_loop.py`: the current session finishes, and the run starts no new one.
-- Ctrl+C, the only way by hand today, kills the session and loses its work.
-- It is for the owner, who watches a run in a console window.
-- Ctrl+C keeps its meaning, and the key never changes how a session ends.
-- No model tokens: the script reads the key itself.
-- It works when the owner sees one short line at once and the run ends cleanly after the
-  session, with exit code 0.
-- Not wanted: a way to take the request back, a new option, a stop file, other keys.
-
-**Assumptions,** confirmed with the design: the key is on only on Windows with a console;
-the `--ask` question takes no key check; waits wake every second, not every minute; a
-short new epic, no `PLAN.md` line; phase 7; the owner's check in a real run is a
-`[phase 999]` item, so no session spends tokens on it.
-
 ### D158 — Ctrl+X stops the run after the current session
 
 **Short:** Ctrl+X asks the run to stop after the session that runs; the run prints one
@@ -2413,18 +2397,6 @@ file whole); a file of its own for the done phases (one more file to keep).
 
 ## 2026-12-23 — Auto design: the roles lines stand in the final reply
 
-Understanding: a loop design session used a role and wrote no roles line, so the run
-counted 0 roles (the live check of phase 12, its only run). The session wrote text only
-in its final reply, and the general progress rule forbids `PROGRESS:` lines there. The
-owner chose the lines and the count (D196) and no second live run. The design moves the
-lines to the one text that every session writes. Design: `docs/epics/roles-line-place.md`.
-
-Assumptions: the model writes the lines when they are part of the end form of step 7
-(no run has shown it); the final reply reaches the script as a text block of the
-session's own message; the owner accepts a roles line at the end of a design session;
-his next loop run in a project with a roles list is the proof, and phase 12 stays open
-until then. No role looked at this design: this project has no roles list.
-
 ### D200 — The roles lines of a loop design stand in its final reply
 
 **Short:** Decided by the model (review, fact: decisions; it changes D196): a loop
@@ -2440,18 +2412,3 @@ loop run, and closes on an end line with at least one design with a role and no 
 every build and triage session); a script that reads `## Roles` in the epic file (a
 design with one decision has no epic file); plain role lines with no `PROGRESS:` word
 (new script code for the same thing).
-
-The review, by the model, one Skeptic helper at effort high, 8 objections, verdict
-REVISE. Accepted: 2, the exception did not name the rule that it breaks (step 7 names
-it); 3, the closing condition could pass with only none lines (it needs a design with a
-role); 7, step 7 named roles lines for a project with no list (it starts with "With a
-roles list"); 8, a line kept from step 2 could be stale after a review, and the
-exception could cover other progress lines (step 2 no longer says "keep"; the exception
-holds for the roles lines only). Rejected: 1, the cause is not known (true and recorded;
-the fix is two text edits and one test, and a miss shows in the end line); 4, the
-session must remember step 2 (the findings stand in its own files, and a resumed
-session keeps its context); 5, a bullet or a code block around the line (the
-`AUTO DESIGN` line has the same risk and works; a miss shows); 6, no live run shows
-that the final reply reaches `take` (the stream holds it as any other message of the
-session; the closing condition asks for this fact on a miss). The second check
-answered `review` again; no second review ran.

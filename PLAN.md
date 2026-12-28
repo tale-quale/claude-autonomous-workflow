@@ -115,7 +115,7 @@ The loop spends its tokens by what the plan limit really counts.
   new skills leave the start-up text; the design review reads a small roles file —
   [workflow-audit](docs/epics/workflow-audit.md) · done 2026-12-22
 
-## Phase 12 — Roles look at a new design
+## Phase 12 — Roles look at a new design · done 2026-12-27
 
 Before a design is written down, the owner hears which role skills are worth a look. In
 the loop, the fitting roles look at the design themselves.
@@ -125,7 +125,7 @@ the loop, the fitting roles look at the design themselves.
   [role-proposal](docs/epics/role-proposal.md) · done 2026-12-23
 - A design session of the loop lets the roles that fit its design look at it, as their
   files say; a role can make the design wait, and the run shows a line per role and a
-  count — [roles-in-loop](docs/epics/roles-in-loop.md)
+  count — [roles-in-loop](docs/epics/roles-in-loop.md) · done 2026-12-27
 
 **Done when:** the text checks of both epics pass, and a real loop run counts a role
 line — [roles-line-place](docs/epics/roles-line-place.md), "Proof".

@@ -130,6 +130,9 @@ role line prints, the role counts, and the design counts as decided.
   closes nothing. A miss goes to `## Discovered` with the session's id, and with the
   fact whether the line stood in the session's final reply.
 
+Result, reported by the owner on 2026-12-27: passed. The run's end line: `Roles in 2 of 2
+designs: /ciso 1, /cmo 1, /lawyer 1. Answers: 1 changed the design, 2 changed nothing.`
+
 ## Not picked
 
 - Stronger words for a line in the middle of the session. The session of the live check

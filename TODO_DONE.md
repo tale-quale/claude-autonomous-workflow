@@ -1634,3 +1634,17 @@ Search it by keyword and read only the matching item. Never read it whole.
      come at the end of the design session, directly before its outcome.
   Done when: `git diff` of `auto-design.md` shows only the two texts; the new test and
   the full test suites pass; the manual holds the sentence. Start no headless run.
+- [x] [phase 12] The live check of the roles rule — D198, D200. Its one run is done,
+  2026-12-23: conditions 1, 3 and 5 held, 2 and 4 failed (`docs/epics/roles-in-loop.md`,
+  "The live check's result"). No second run. It waits for the owner, after the item
+  above is built: his next loop run in a project with a roles list
+  (`docs/epics/roles-line-place.md`, "Proof"). Closed when he reports a run whose end
+  line says `Roles in N of M designs` with N at least 1, and has no part
+  `wrote no roles line`; then mark phase 12 done in `PLAN.md`, and add a `CHANGELOG.md`
+  line. A run with only none lines closes nothing. A miss is a finding for
+  `## Discovered`, with the session's id and the fact whether the line stood in the
+  session's final reply.
+- [x] [phase 999] The owner's check of Ctrl+X in a real console — D158, D160. Design:
+  `docs/epics/soft-stop.md`, "The owner's check". It waits for the owner: only he can
+  press a key in a real run. After the item above. Closed when he says that the three
+  conditions held; a key line that does not come is a finding for `## Discovered`.
