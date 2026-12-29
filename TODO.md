@@ -36,7 +36,7 @@
   whether the build skill gets a red-first rule. Numbers:
   docs/epics/agent-skills-ideas.md, "Result". A session on this entry starts from that
   file.
-- [phase 1] The new macOS/Linux warning in `README.md` ("The first command overwrites your
+- [phase 1] [owner] The new macOS/Linux warning in `README.md` ("The first command overwrites your
   global `~/.claude/CLAUDE.md`") stands outside the folding block and does not name macOS
   or Linux. It comes right after the Windows steps, so a Windows reader can take it for
   `link.ps1`. The text and the place are fixed in `docs/epics/readme-style.md`, section 4.
