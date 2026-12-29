@@ -152,7 +152,7 @@ While the loop runs in a project, no manual session changes that project.
 **Done when:** both test files pass, and the two real runs of the proof hold —
 [loop-lock](docs/epics/loop-lock.md), "Proof".
 
-## Phase 16 — Do new tests guard their change?
+## Phase 16 — Do new tests guard their change? · done 2026-12-29
 
 A script measures it on past builds. The owner decides on a red-first rule after it.
 

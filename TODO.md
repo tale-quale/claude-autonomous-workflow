@@ -9,28 +9,6 @@
   running loop. Closed when he says that it is good; then mark phase 14 done in
   `PLAN.md`, and add a `CHANGELOG.md` line. What he finds wrong is a finding for
   `## Discovered`.
-- [ ] [phase 16] **16.1 The red-first measurement** — D216, D217. Design:
-  `docs/epics/agent-skills-ideas.md`, Part 3; read that part, and no other part. Build:
-  - New `docs/epics/red-first-measure.py`, as "The script" to "Per commit" say. It
-    takes a project folder and the kind of run (`unittest` or `pytest`) as arguments
-    and prints the counts and the list of "The result". It writes only into temp
-    folders and never into a project.
-  - Run it once on this repo and once on
-    `C:/Users/taleq/Develop/Cybersecurity/outer_audit_tool`. Give each run its own
-    command with the tool's longest time limit.
-  - Write the two results into "Result" of the epic, in place of its one line. For a
-    project that was not measured, write the reason.
-  - Append one entry to `## Discovered`: `[phase 16] [owner] [draft] Red-first: <the
-    count of new tests and of those that passed on the old code, per project>. The
-    owner decides whether the build skill gets a red-first rule. Numbers:
-    docs/epics/agent-skills-ideas.md, "Result". A session on this entry starts from
-    that file.`
-  Change no skill file and no `CLAUDE.md`. No headless run.
-  Closed when: the script is committed; "Result" holds, per project, the counts or the
-  reason; for each measured project the five result counts and the renamed count add
-  up to its count of new test functions; the `## Discovered` entry is there; `PLAN.md`
-  marks phase 16 done; `CHANGELOG.md` has a line.
-
 ## Discovered
 
 - [phase 1] [owner] `PLAN.md` has 153 lines before phase 16 and about 163 with it. The global
@@ -62,3 +40,8 @@
   `docs/business/role-notes.md` of `outer_audit_tool`, where weak answers of the roles
   are collected (D192). A session on this entry starts from the epic file and first sorts
   the collected lines by cause.
+- [phase 16] [owner] [draft] Red-first: this repo has 185 new tests, and 15 of them passed
+  on the old code (8%); `outer_audit_tool` has 289, and 32 passed (11%). The owner decides
+  whether the build skill gets a red-first rule. Numbers:
+  docs/epics/agent-skills-ideas.md, "Result". A session on this entry starts from that
+  file.

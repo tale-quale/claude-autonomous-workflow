@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — Measured: 8–11% of new tests pass without their change
+
+`docs/epics/red-first-measure.py` (D216, D217) runs the new tests of the newest 30 fitting
+commits on the code from before each commit. 15 of 185 passed in this repo and 32 of 289 in
+`outer_audit_tool`. The numbers and the list stand in `docs/epics/agent-skills-ideas.md`,
+"Result". No rule was added; the owner decides. Item 16.1 and phase 16 are closed.
+
 ## 2026-12-29 — Manual sessions keep off a running loop
 
 `auto_loop.py` holds a lock file in `.git` while it runs, and the hook is installed in the

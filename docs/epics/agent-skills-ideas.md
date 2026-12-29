@@ -147,7 +147,81 @@ skill gets a red-first rule. The measurement adds no rule.
 
 ### Result
 
-Not measured yet. Item 16.1 fills this part.
+Measured 2026-12-29 with `red-first-measure.py`, the newest 30 fitting commits per project.
+
+| | this repo | `outer_audit_tool` |
+|---|---|---|
+| Commits measured | 28 | 30 |
+| Commits not measured | 2 | 0 |
+| New test functions | 185 | 289 |
+| Renamed | 0 | 0 |
+| **Passed on the old code** | **15 (8%)** | **32 (11%)** |
+| Failed (an assertion) | 39 | 90 |
+| Error | 106 | 108 |
+| Did not load | 25 | 58 |
+| Skipped | 0 | 1 |
+
+The two commits not measured made their first code file themselves, so the old code has no
+module to import: `a07dbd5` (`loop_lock.py`, 16 new tests) and `8f9af8f`
+(`context_line.py`, 19 new tests). Their tests are not in the counts.
+
+Control: the same tests on the code of their own commit. All pass, 220 of 220 here (the
+two commits above included) and 288 of 289 there; the last one is skipped. So the temp
+folder causes no red result. Most errors on the old code are a missing name
+(`AttributeError`): they show that the test uses new code, not that its check is right.
+
+**Passed on the old code, this repo** (all 15):
+
+- 42ef0b0 The library update holds back skills with hidden characters (D193, phase 5) — skills/find-skill/test_skill_update.py::UpdateTest.test_content_of_a_file_with_a_nul_byte_is_not_checked
+- 42ef0b0 The library update holds back skills with hidden characters (D193, phase 5) — skills/find-skill/test_skill_update.py::UpdateTest.test_edited_and_unchanged_folders_are_not_checked
+- 6782e60 Auto loop: an edited item stays blocked, and the list shows only the latest idle build (D180, D181, D182, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_34b_a_new_title_frees_that_item_alone
+- 6782e60 Auto loop: an edited item stays blocked, and the list shows only the latest idle build (D180, D181, D182, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_90_a_build_that_closed_an_item_and_an_idle_build_are_both_listed
+- 6782e60 Auto loop: an edited item stays blocked, and the list shows only the latest idle build (D180, D181, D182, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_91_a_build_that_added_an_entry_is_not_idle
+- 6782e60 Auto loop: an edited item stays blocked, and the list shows only the latest idle build (D180, D181, D182, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_92_one_idle_build_is_listed_with_no_further_line
+- 0716388 Auto loop: a build that the run answered leaves "Waits for you:" (D178, D179, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_80_a_parked_entry_or_a_draft_keeps_the_build_on_the_list
+- 0716388 Auto loop: a build that the run answered leaves "Waits for you:" (D178, D179, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_81_a_build_that_handed_nothing_over_stays_listed
+- 0716388 Auto loop: a build that the run answered leaves "Waits for you:" (D178, D179, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_83_an_entry_with_no_design_mark_or_no_text_does_not_count
+- 17b6b0e The loop's new order: a wait blocks only its item, stuck work first, a design's finding last (D141-D143, phase 9) — skills/brainstorming/test_auto_loop.py::LoopTest.test_32_a_build_that_waits_and_changed_nothing_blocks_every_open_item
+- 17b6b0e The loop's new order: a wait blocks only its item, stuck work first, a design's finding last (D141-D143, phase 9) — skills/brainstorming/test_auto_loop.py::LoopTest.test_40_an_entry_that_a_build_adds_is_not_held
+- 44c5d39 The loop has no phase step (D140, phase 9) — skills/brainstorming/test_judge.py::DesignTest.test_04_changed_decision_gives_review_and_still_waits_at_the_limit
+- 44c5d39 The loop has no phase step (D140, phase 9) — skills/brainstorming/test_judge.py::DesignTest.test_08_a_design_sends_the_line_about_a_finding_and_no_policy
+- e86fd50 Allow the project's MCP tools in every loop session (D137, D138, phase 7) — skills/brainstorming/test_auto_loop.py::LoopTest.test_25_no_mcp_file_leaves_the_command_as_it_was
+- f27e455 Remove a closed item's HANDOVER.md section in move_done.py (D121, phase 8) — skills/autonomous-development/test_move_done.py::MoveDoneTest.test_13_no_handover_file_or_no_move_works_as_today
+
+**Passed on the old code, `outer_audit_tool`** (all 32):
+
+- 531e372 ZAP: five notes for the operator make no finding; the fix text by rule number, then by level (D287, D288) — tests/test_zap_step.py::test_fix_text_goes_by_the_worse_level_of_two_sites
+- d2447e4 The papers name the owner as the sender while there is no company (D281 to D283) — tests/test_report_sender.py::test_a_filled_brand_file_prints_the_company
+- d2447e4 The papers name the owner as the sender while there is no company (D281 to D283) — tests/test_report_sender.py::test_a_company_needs_no_person_key
+- d2447e4 The papers name the owner as the sender while there is no company (D281 to D283) — tests/test_report_sender.py::test_only_the_exact_placeholder_is_refused
+- d2447e4 The papers name the owner as the sender while there is no company (D281 to D283) — tests/test_report_sheet.py::test_a_sheet_with_a_company_names_both_and_prints_no_line
+- 2593daf Report: the appendix line of a domain with no names says "got no names", and that this does not mean there are none (D280) — tests/test_report_discovered.py::test_an_empty_subfinder_answer_gives_the_domain
+- 69b16be Re-check: a takeover finding whose DNS record is deleted shows as Fixed (D278) — tests/test_dns_assets.py::test_takeover_a_name_with_a_cname_wins
+- 69b16be Re-check: a takeover finding whose DNS record is deleted shows as Fixed (D278) — tests/test_dns_assets.py::test_takeover_one_cname_target_answered_is_no_error
+- 69b16be Re-check: a takeover finding whose DNS record is deleted shows as Fixed (D278) — tests/test_dns_assets.py::test_a_failed_dnsx_command_gives_the_takeover_step_no_target
+- 9084033 Server report: the kernel name rule takes a flavour that starts with a digit (D277) — tests/test_server_adapters.py::test_d277_a_hostile_name_of_100_characters_gives_a_result
+- 9084033 Server report: the kernel name rule takes a flavour that starts with a digit (D277) — tests/test_server_adapters.py::test_d277_686_and_686_pae_are_two_groups
+- 9084033 Server report: the kernel name rule takes a flavour that starts with a digit (D277) — tests/test_server_adapters.py::test_d277_limit_a_stable_32_bit_kernel_next_to_a_running_backports_kernel_stays
+- 2e10249 Report: an Ubuntu server with no kernel package says that the kernel was not checked (D275) — tests/test_report_server.py::test_d275_an_empty_package_list_prints_no_line
+- 1be2040 Re-check: a name that the DNS steps checked leaves the rule 11 line (D274) — tests/test_changes.py::test_rule_11_does_not_read_the_list_of_a_third_step
+- 1be2040 Re-check: a name that the DNS steps checked leaves the rule 11 line (D274) — tests/test_dns_assets.py::test_a_run_records_the_check_of_an_excluded_name
+- 49950b2 M8: the report names the earlier runs that the pick skipped (D271) — tests/test_earlier.py::test_the_hand_controls_print_no_skip_line
+- 52594bf M8: the Earlier line of the re-check names its hosts when it holds for only some of the row (D270) — tests/test_changes.py::test_earlier_line_of_the_whole_row_names_no_host
+- 273954d M8: the first-seen names line prints only for a run that looked for names (D269) — tests/test_changes.py::test_a_look_that_gave_only_scope_names_keeps_the_count
+- 273954d M8: the first-seen names line prints only for a run that looked for names (D269) — tests/test_changes.py::test_other_not_tested_lines_leave_the_count_alone
+- e2e0143 M8: a name of the later scope leaves the rule 11 line of the re-check (D268) — tests/test_hosting.py::test_every_in_scope_name_of_subfinder_is_a_hosting_target
+- ceb2a04 Report: a line under the package table explains "Fixed in" for a kernel package (D265) — tests/test_report_server.py::test_d265_no_line_under_an_empty_table
+- 1f86d06 M8: checkup purge deletes due runs, or one client now (D258, D260) — tests/test_purge.py::test_purge_ends_an_unmarked_checkup_itself
+- 1f86d06 M8: checkup purge deletes due runs, or one client now (D258, D260) — tests/test_purge.py::test_other_folders_and_files_stay
+- 1f86d06 M8: checkup purge deletes due runs, or one client now (D258, D260) — tests/test_purge.py::test_a_link_stays_and_is_an_error
+- 1f86d06 M8: checkup purge deletes due runs, or one client now (D258, D260) — tests/test_purge.py::test_yes_needs_a_client
+- ba0294e M8: each finished report writes stats.json (D260) — tests/test_finding_ids.py::test_no_check_id_holds_its_asset
+- 5a60c79 M8: the client_type line of the scope file (D260) — tests/test_scope.py::test_client_type_unknown_value_is_refused
+- fb5bb97 M8: the delete dates, checkup close and the notices (D257, D259) — tests/test_retention.py::test_the_numbers
+- fb5bb97 M8: the delete dates, checkup close and the notices (D257, D259) — tests/test_retention.py::test_no_folder_and_no_database_give_no_notice_and_no_file
+- 7a60922 M8: the re-check page and the line on the owner page (D256) — tests/test_report_changes.py::test_no_earlier_run_or_no_recheck_gives_no_page_and_no_line
+- c6fe95c Server report: a Debian run with an unchecked kernel says so (D253) — tests/test_report_server.py::test_d253_a_tree_file_that_cannot_be_read_raises
+- fe29283 The server report says how the Debian kernel is checked; epics updated (D251, part 2) — tests/test_report_server.py::test_d251_no_debian_kernel_sentence_when_trivy_did_not_answer
 
 ## The review, 2026-12-29 (D217)
 
