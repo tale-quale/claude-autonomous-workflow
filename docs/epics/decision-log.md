@@ -2670,3 +2670,34 @@ line, and one more while the file has 150 lines or more. One sentence of the bui
 skill names the cut, about 8 tokens. Rejected: a rule that the model shortens done
 phases by hand (D199 was one, and was not applied); a cut inside `cut_log.py` (that
 file is about the decision log); a cut at every session start (costs a call each time).
+
+## 2026-12-29 — Jev 1.16
+
+Epic: [auto-triage](auto-triage.md), "The switch to Jev 1.16". Phase 3.
+
+Understanding:
+
+- `judge.py` asks Jev 1.16 instead of 1.14, for the auto triage and the auto loop.
+- Why: 1.16 is the newest release, has long-term support until at least 2028-12-16, and
+  stops heavy changes with a wider margin.
+- All lines and limits stay: pass line 0.65, review line 0.70, `TOUCH_LIMIT`,
+  `WAIT_LIMIT`.
+- Success: the unit tests pass and both live checks pass on 1.16.
+- Not in scope: new lines, new cases, new questions, a change of the policy.
+
+Assumptions:
+
+- The version stays pinned; the alias stays rejected, as in D117.
+- A small fix: no new epic file, no `PLAN.md` line, one `## Now` item.
+- If a live check fails in the build, the build stops and reports; the owner decides
+  again.
+
+### D220 — Jev 1.16 in both modes, same lines, pinned version
+
+**Short:** The owner chose this, 2026-12-29: `judge.py` asks `typesafe/jev-1.16` in the
+triage and in the design mode; every line stays. Both live checks passed on 1.16 at
+today's lines, but the triage passed 5 light cases of 7, where 1.14 passed 7: more
+light fixes may stop for the owner. Rejected: stay on 1.14 (nothing gained, and 1.14
+has no support promise); 1.16 with moved lines, so the two light cases pass again (a
+looser line weakens the guard, and one run is too little data to tune on). Numbers:
+`auto-triage.md`, "Measured 2026-12-29".

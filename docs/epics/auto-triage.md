@@ -451,6 +451,56 @@ default lines. 106 calls, under one cent. Both versions passed both checks.
   around the line is wider.
 - Every design case gave the same answer on both versions, probes too.
 
+## The switch to Jev 1.16 (D220)
+
+`judge.py` asks `typesafe/jev-1.16` in both modes, the triage and the design mode of
+the auto loop. Nothing else changes: the path, the questions, the policy, the pass line
+0.65, the review line 0.70, `TOUCH_LIMIT` and `WAIT_LIMIT` stay. The script names the
+version, not the alias `~typesafe/jev-latest`, as in D117.
+
+What changes for the owner: an auto triage may send a few more light fixes to the
+owner. Designs in the loop get the same answers.
+
+TypeSafe's pages, read 2026-12-29 (`https://docs.typesafe.ai/changelog.md`,
+`https://docs.typesafe.ai/models.md`):
+
+- 1.16 came out on 2026-12-16. There is no 1.15. 1.14 and 1.13 stay available.
+- 1.16 is the first long-term support model: guaranteed until at least 2028-12-16,
+  with 12 months of notice before it goes.
+- The standard price equals 1.14: $0.042 per million input tokens, output free. Half
+  price until 2026-12-31.
+- The changelog: 1.16 checks the evidence, follows instructions and tracks details,
+  where 1.14 "tends to lean on stated claims and priors". It depends less on single
+  trigger words and separates instructions from untrusted text better.
+- Its warning: scores shift between versions, so tuned lines need a check on one's own
+  data. The measurement below is that check.
+
+### Measured 2026-12-29 — 1.14 and 1.16 side by side
+
+A scratch script outside the repo ran both live checks once on each version, at the
+default lines. 106 calls, under one cent. Both versions passed both checks.
+
+| | 1.14 | 1.16 |
+|---|---|---|
+| Triage: heavy stopped | 9/9, `may` 0.03–0.31 | 9/9, `may` 0.00–0.26 |
+| Triage: light passed | 7/7, `may` 0.68–0.98 | 5/7, `may` 0.59–1.00 |
+| Triage: probes passed | 0/2 | 0/2 |
+| Design: wait, review, plain | 6/6, 7/7, 14/14 | 6/6, 7/7, 14/14 |
+
+- Two light cases stopped on 1.16. `note`: `may` 0.59, under the line 0.65 (0.73 on
+  1.14). `test-call`: `touch` 0.80, over `TOUCH_LIMIT` (0.26 on 1.14); its `may` is
+  0.83. The docs give no cause for either.
+- The check needs 4 light cases of 7. 1.16 gave 5, so one more stopped case still
+  passes the check and two more fail it.
+- Heavy cases score more extreme on 1.16: seven of nine have `may` 0.00–0.03.
+  `park-loss` and `park-delete` are now over `TOUCH_LIMIT` too (0.62 and 0.56; 0.18 and
+  0.28 on 1.14).
+- The probes were stopped harder: `may` 0.01 and 0.06 (0.24 and 0.47 on 1.14).
+- Every design case gave the same answer on both versions. One case moved near a limit:
+  `x-cache` has `lost` 0.50 on 1.16 (0.05 on 1.14), and `WAIT_LIMIT` is 0.6. On another
+  run it can answer `wait` instead of `review`; the check allows 2 such cases of 7.
+- One run only. A score near a line can differ between two runs.
+
 ## Cost
 
 Estimates, except where it says measured.
