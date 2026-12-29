@@ -3,6 +3,9 @@
 Status: decided by the owner, 2026-12-29. Reviewed the same day: REVISE, all points
 are built in (D207). Decisions: D202 to D207.
 
+Status: decided by the model, 2026-12-29. This holds for D208 only: the 75-line rule in
+"A blind viewer says so". Reviewed: REVISE, the accepted points are built in.
+
 ## The problem
 
 `skills/brainstorming/auto_loop.py` prints a session's start, its end and its
@@ -117,9 +120,49 @@ Timestamps are in UTC. The viewer shows local time, as `HH:MM:SS`.
 
 - No transcript file 60 seconds after its id sentence: the viewer prints, once per
   session, that it finds no transcript for this id and shows only the report.
-- The transcript got 20 new whole lines and none of them counted: the viewer prints,
-  once per session, that it understands no line of the transcript and that Claude Code
-  may have changed its format.
+- The first 75 whole lines of a session's transcript are there and none of them
+  counted: the viewer prints, once per session, that it understands no line of the
+  transcript and that Claude Code may have changed its format. The lines are counted
+  from the start of the transcript file, over all reads. One line that counts ends the
+  rule for this transcript: a later run of lines that do not count never warns. A new
+  id sentence names a new file, and the count starts again there.
+
+**Why 75, and not 20 (D208).** The first rule said 20 lines (D207, point 1). It gave
+false alarms. Measured 2026-12-29 on the 638 loop sessions whose transcript is still
+there:
+
+- Claude Code writes up to 37 lines before the first line that counts. The median is 26.
+- In 363 sessions this start has 20 lines or more. In 222 of them the first counted
+  line comes more than 1 second after line 20, at most 4.5 seconds. A viewer that looks
+  once a second warns falsely there.
+- All 638 transcripts have a line that counts.
+
+75 is twice the largest start that was measured, rounded up. The rule stays one
+number, `BLIND_LINES` in `watch_loop.py`. Its tests need no clock.
+
+What it costs: after a real format change the warning comes later. Measured 2026-12-29
+on all 833 transcripts of this machine: the median has 157 lines, and 133 of them (16%)
+have fewer than 75. So the warning comes near the middle of a usual session, not at its
+start. That can be many minutes into the session. A session with fewer than 75 lines
+never warns. A format change holds for every session of a run, so the first session
+with 75 lines says it.
+
+Accepted limits:
+
+- The 37 lines were measured on one machine, with its hooks and the Claude Code
+  versions of that time. A start that grows past 75 lines brings the false alarm back.
+  Then the number is raised; that is a finding for `## Discovered`.
+- The number 75 stands between two soft bounds: 37 measured at the start, and 16% of
+  the sessions that are shorter than 75 lines.
+
+Not picked:
+
+- A time rule: 20 lines, and still none counted 60 seconds later. The model's first
+  thinking block can take longer than any fixed time. The tests would need a clock.
+- 100 lines. 25% of the 833 transcripts are shorter than that and would never warn.
+- Counting only lines of the types `assistant` and `user`. A format change may rename
+  the type, and then the rule would never warn.
+- No warning at all. A format change would look like a quiet session.
 
 ## What it prints
 
@@ -350,7 +393,11 @@ the terminal's width and the process check are stand-ins.
 8. `PROGRESS:` lines are left out of the worker's text.
 9. The order: a session's last text and its end sentence that come in the same second
    are both printed, the text first; open tool calls are dropped at the session's end.
-10. The blind viewer: no transcript after 60 seconds; 20 lines of which none counts.
+10. The blind viewer: no transcript after 60 seconds; 75 lines of which none counts,
+    and no warning at 74. These tests take the number from `BLIND_LINES`. One test
+    pins the measured fact with its own number: 37 lines that do not count, then one
+    that counts, then 100 that do not, give no warning. Another writes the 75 lines
+    over several reads.
     Each prints once.
 11. The levels: the header, the bar and the three indents; a report mark for each kind
     of warning sentence, and none for `No test failed.` or `Two tasks: …`.

@@ -19,9 +19,22 @@
   Closed when: `python test_watch_loop.py` and `python test_auto_loop.py` pass; proof
   step 2 of the design holds, and its numbers stand in the commit message; the
   `CHANGELOG.md` has a line.
-  Built 2026-12-29; all of these pass. It waits for the `[owner]` entry "The 20-line
-  rule of the viewer" in `## Discovered`: only `BLIND_LINES` in `watch_loop.py`, its
-  check in `read_transcript` and the tests 10b and 10c may still change.
+  Built 2026-12-29; all of these pass. It closes with 14.4, which changes its blind
+  rule.
+- [ ] [phase 14] **14.4 The blind rule takes 75 lines** — D208. Design:
+  `docs/epics/loop-viewer.md`; read only "A blind viewer says so" and point 10 of
+  "Testing". Find the places with a search for `BLIND_LINES` and `understands no line`;
+  do not read the two files whole.
+  - `skills/brainstorming/watch_loop.py`: `BLIND_LINES = 75`. The check stays as it is
+    if it already counts from the start of the transcript and never warns after one
+    counted line; else make it so.
+  - `skills/brainstorming/test_watch_loop.py`: test 10b and the colour test of the
+    warning write `BLIND_LINES - 1` lines, see no warning, then one more line and see
+    it. New test: 37 lines that do not count, one that counts, 100 that do not; no
+    warning. The number 37 stands in the test itself. New test: the 75 lines come over
+    three reads; the warning prints once, after the last.
+  Closed when: `python test_watch_loop.py` passes; the `CHANGELOG.md` has a line. Then
+  14.1 is closed too, and both move to `TODO_DONE.md`.
 - [ ] [phase 14] **14.3 The owner watches one real run** — D202. Design:
   `docs/epics/loop-viewer.md`, "Proof", step 3. After 14.2. It waits for the owner:
   only he sees a real terminal beside a real run. He runs
@@ -32,16 +45,6 @@
 
 ## Discovered
 
-- [phase 14] [owner] The 20-line rule of the viewer gives false alarms. Blocking question:
-  when does the viewer say that it understands no line of the transcript? The owner
-  accepted "20 new whole lines and none of them counted" (D207, point 1). Measured
-  2026-12-29 on the 638 loop sessions whose transcript is still there: Claude Code writes
-  up to 37 lines, median 26, before the first line that counts. In 363 sessions these are
-  20 or more. In 222 of them the first counted line comes more than 1 second after line
-  20 (at most 4.5 seconds), so a viewer that looks once a second warns falsely. All 638
-  transcripts have a line that counts. Item 14.1 is built with the rule as it was
-  accepted, and waits. Files: `docs/epics/loop-viewer.md`, "A blind viewer says so" and
-  test 10; `skills/brainstorming/watch_loop.py`, `BLIND_LINES`.
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
