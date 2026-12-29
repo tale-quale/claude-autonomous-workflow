@@ -9,10 +9,22 @@
   running loop. Closed when he says that it is good; then mark phase 14 done in
   `PLAN.md`, and add a `CHANGELOG.md` line. What he finds wrong is a finding for
   `## Discovered`.
+- [ ] [phase 1] **Done phases in `PLAN.md` are cut by a script** — D218, D219. Design:
+  `docs/epics/plan-cut.md`; build "The script" and "Testing" as written there.
+  1. `skills/autonomous-development/cut_plan.py`: new, built like `cut_log.py`.
+  2. `skills/autonomous-development/test_cut_plan.py`: the cases 1–8 and 10 of "Testing".
+  3. `skills/autonomous-development/move_done.py`: call the cut where `cut_log.cut` is
+     called; case 9 in `test_move_done.py`.
+  4. `skills/autonomous-development/SKILL.md`, step 8: the one changed sentence of the
+     epic, word for word. Change nothing else in the file.
+  5. `README.md`: one line for the new script, where `cut_log.py` is named, if it is.
+  Done when both test files and `test_cut_log.py` pass; and, after this item is closed
+  by the script itself, `wc -l PLAN.md` gives less than 150, every phase heading is
+  still there, phase 14 is byte-equal, and a second run of `cut_plan.py` changes
+  nothing. Then write the lines and bytes of `PLAN.md`, before and after, under a new
+  heading "Result" in the epic, and add a `CHANGELOG.md` line.
 ## Discovered
 
-- [phase 1] [owner] `PLAN.md` has 153 lines before phase 16 and about 163 with it. The global
-  `CLAUDE.md` says under 150. Counted 2026-12-29.
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,

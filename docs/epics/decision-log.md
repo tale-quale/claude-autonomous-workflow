@@ -2393,7 +2393,8 @@ the next loop run of a project with no list). The Skeptic helper used 30,038 tok
 phase marked done loses its "Done when" paragraph; its heading, goal line and outcome
 lines with their epic links stay. An open phase keeps its "Done when". Git history keeps
 the removed text. Rejected: a higher limit than 150 lines (every build session reads the
-file whole); a file of its own for the done phases (one more file to keep).
+file whole); a file of its own for the done phases (one more file to keep). Superseded by
+D218 in one point: a done phase keeps its heading and its links only.
 
 ## 2026-12-23 — Auto design: the roles lines stand in the final reply
 
@@ -2668,3 +2669,57 @@ tests left uncommitted escape a guard (the loop fails such a session); the manua
 costs tokens (no session loads the manual). The objections 1, 3, 4, 5, 6 and 8 were
 accepted and fall away with the guard. The table: `agent-skills-ideas.md`, "The
 review".
+
+## 2026-12-29 — Auto design: done phases in `PLAN.md` shrink by a script
+
+**Understanding.** `PLAN.md` has 163 lines; the global `CLAUDE.md` says under 150. Every
+build session reads the file whole, about 2,000 tokens (estimate). Each phase adds about
+10 lines, and 14 of 15 phases are done. The rule of D199 was applied by hand, and three
+done phases missed it in six days; applied, it gives 155 lines. So done phases get
+shorter, and a script does it. Success: the file is under 150 lines and stays there for
+about 13 more phases, at 0 model tokens. Not a goal: a new limit, a second file, any
+change to an open phase. Design: `plan-cut.md`.
+
+**Assumptions.** The goal sentence of a done phase is not needed in the plan. Other
+projects write a done phase as `## … · done <date>`; counted in 13 other plans, two
+change and both have this repo's shape. A link list is enough for a session that needs
+a phase's history. `PLAN.md` gets no line for this fix.
+
+### D218 — A done phase keeps its heading and its links only
+
+**Short:** Decided by the model (review fact:decisions): in `PLAN.md`, a phase whose
+heading ends with `· done` or `· done <date>` keeps its heading and a list of its
+`[text](target)` links, one per line. Its goal sentence, outcome text and "Done when"
+paragraph leave; an open phase stays whole. About 85 lines and 1,000 tokens (estimate).
+This changes D199 in what stays. Rejected: a limit above 150 lines (every build session
+reads the file whole); a file for done phases (one more file, D199); keeping the goal
+sentence (about 125 lines, over 150 again after a few phases); all links on one wrapped
+line (needs wrap rules).
+
+The review, one Skeptic helper at effort high: REVISE, applied. 10 objections. Accepted:
+(2) the sentence "one `git revert` brings it back" was false and is gone, and "no switch
+per project" is a written limit; (3) the guard compares without line endings, because
+`core.autocrlf` gives LF for a CRLF file, and the script prints ASCII only; (5, part)
+the heading must end with the done mark; (6, part) a phase marked done in this session
+is cut one item later, written as behaviour; (7) one link per line, since the example
+broke its own wrap rule; (9, part) the build writes the real sizes; (1, part) the other
+plans were counted. Rejected, and written as limits: (4) notes with no heading after the
+last phase, and `## ` in a code block (no plan has either, and git keeps the text); (8)
+labels, other link forms, dead links; (5, part) an open outcome under a done heading
+(the heading is the status); (6, part) the guard looks at the whole committed file (it
+only has to prove that git holds the line); (9, part) the warning returns after about
+13 phases (that is its job); (10) a model's decision reaches every project (two plans
+change, both in git). Constraint Guardian: no objection. User Advocate: the owner sees
+slugs, not sentences, in done phases. The table: `plan-cut.md`, "The review".
+
+### D219 — `move_done.py` cuts done phases through a new `cut_plan.py`
+
+**Short:** Decided by the model (review fact:decisions): a new script
+`skills/autonomous-development/cut_plan.py`, called by `move_done.py` after a move,
+does the cut of D218 when a build session closes an item, at 0 model tokens. It cuts a
+phase only when the committed `PLAN.md` holds every line it removes, so git keeps the
+text; with no git repo it cuts nothing. A done phase with no link stays. It prints one
+line, and one more while the file has 150 lines or more. One sentence of the build
+skill names the cut, about 8 tokens. Rejected: a rule that the model shortens done
+phases by hand (D199 was one, and was not applied); a cut inside `cut_log.py` (that
+file is about the decision log); a cut at every session start (costs a call each time).
