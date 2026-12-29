@@ -61,7 +61,7 @@ To hand it over, don't invoke `brainstorming`. Append a `[phase N] [design]` ent
 
 Use the project's existing tests and tools before inventing new ones. Strongest applicable evidence, in order: automated tests or smoke suites, deterministic runtime checks, runtime inspection, reproducible manual verification, static inspection. For bug fixes, reproduce the failure and verify it's gone. For measurable changes, record before and after. Compilation is not behavioral proof.
 
-**Test scope.** While you work, run only the tests of what you changed: the test files that name the changed files or what they define. When no test names them, wait for the full run. When the work is done, after your last change to code or data, run each full test suite of the project once, before the commit. Give each suite its own command with the tool's longest time limit; never put two suites in one command. If a suite fails because of this item, fix the cause and run every full suite again.
+**Test scope.** While you work, run only the tests of what you changed: the test files that name the changed files or what they define. When no test names them, wait for the full run. When the work is done, after your last change to code or data, run each full test suite of the project once, before the commit. Give each suite its own command with the tool's longest time limit; never put two suites in one command. If a suite fails because of this item, fix the cause and run every full suite again. An item that changed only documentation — files that no code and no test reads — needs no test run. When the project's `CLAUDE.md` names the final test run, that run replaces "each full test suite" here.
 
 ## Stop
 
