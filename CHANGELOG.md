@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 — The owner watched a real run with the viewer
+
+The owner ran `watch_loop.py` beside a real run of this project and said that it looks good
+(D202). Item 14.3 and phase 14 are closed.
+
 ## 2026-12-29 — Done phases in `PLAN.md` are cut by a script
 
 When a build session closes an item, `move_done.py` now also runs the new `cut_plan.py`

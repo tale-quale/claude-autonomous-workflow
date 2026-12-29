@@ -2,13 +2,6 @@
 
 ## Now
 
-- [ ] [phase 14] **14.3 The owner watches one real run** — D202. Design:
-  `docs/epics/loop-viewer.md`, "Proof", step 3. After 14.2. It waits for the owner:
-  only he sees a real terminal beside a real run. He runs
-  `python ~/.claude/skills/brainstorming/watch_loop.py` in the project folder of a
-  running loop. Closed when he says that it is good; then mark phase 14 done in
-  `PLAN.md`, and add a `CHANGELOG.md` line. What he finds wrong is a finding for
-  `## Discovered`.
 ## Discovered
 
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of

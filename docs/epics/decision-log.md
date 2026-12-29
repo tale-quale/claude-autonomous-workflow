@@ -2431,30 +2431,6 @@ license asks for it).
 
 ## 2026-12-29 — A live viewer for the loop
 
-**Understanding.** `auto_loop.py` prints a session's start, its end and its
-`PROGRESS:` lines; between them the owner sees nothing for up to 20 minutes, and a
-Claude session that watches the run costs tokens. Built is `watch_loop.py`, a read-only
-script for a second terminal: it shows the loop's report sentences, the worker's text
-in full, one line per tool call, failed calls, commits, a status line, and clear lines
-when the worker waits, the run ends or the loop's process dies. It is for the owner,
-during a run. Constraints: no model and no tokens, the standard library only, the
-Windows terminal first, no write to the project, the report or the loop; an unknown
-transcript line never stops it. Success: he sees each tool call within about 2
-seconds, and silence never looks like a crash. Not part of this: control of the loop,
-a summary, a history browser, saved state. Design: `docs/epics/loop-viewer.md`.
-
-**Assumptions.** The plan use is the last value of the report, with its time: the
-transcript holds no plan numbers (measured). The item of a build in the status line is
-the first open item of `## Now`, shown as `likely:`, because the worker picks its item
-itself. No state file: a restart shows the current session again. The transcript is
-found by its id in any folder under `~/.claude/projects`. Only `assistant` and `user`
-lines with a timestamp count. A report of an older loop has no process id: the viewer
-shows the quiet time only. Output that is no terminal gets no colours and no status
-line. Files are read once a second, the process is checked every 15 seconds. The
-script and its tests sit beside `auto_loop.py`; the manual gets a short part. The
-outcome is phase 14 in `PLAN.md`: the role-learning entry uses the number 13. No search
-of the skill library for this phase: it is one small script of the standard library.
-
 ### D202 — The viewer is a separate script that reads the report and the transcript
 
 **Short:** The owner chose it, 2026-12-29: `skills/brainstorming/watch_loop.py` reads
