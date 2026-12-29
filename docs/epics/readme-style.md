@@ -90,8 +90,8 @@ as a block of its own: not inside a list item, not inside a `<summary>` line. So
 smallest rewording is allowed here:
 
 - **Warning, macOS/Linux.** Today the warning is only a comment in the code block. A new
-  alert stands above the folding block of section 5: "The first command overwrites your
-  global `~/.claude/CLAUDE.md`. Back it up first." The comment stays.
+  alert stands above the folding block of section 5. The comment stays. The alert names
+  its systems; the text is in "Change: the macOS/Linux warning names its systems".
 - **Warning, the loop.** The paragraph "Don't work in the project while a run goes on…"
   becomes the alert, with its words.
 - **Note, cache reads.** The list item "One caveat: …" leaves its list and becomes the
@@ -163,3 +163,71 @@ The README is not loaded by any session. Tokens per use and per session: 0.
 
 One Skeptic helper, 8 objections, about 19,000 tokens. Verdict: REVISE; the accepted
 points are built into the text above. The list and the outcome: D226.
+
+## Change: the macOS/Linux warning names its systems
+
+Status: decided by the model, 2026-12-29 (D227). It changes one wording that D226,
+point 4, fixed.
+
+**The fault.** The built alert reads "The first command overwrites your global
+`~/.claude/CLAUDE.md`. Back it up first." It stands right after the Windows steps and
+does not name macOS or Linux. The commands it means are folded away below it. So a
+Windows reader can take "the first command" for `.\link.ps1`. That is false:
+`link.ps1` changes nothing when the file holds real rules text.
+
+**The design.** The alert stays where it is: a block of its own, above the folding
+block. Only its text changes, to:
+
+```markdown
+> [!WARNING]
+> **macOS or Linux:** the first of the manual commands below overwrites your global
+> `~/.claude/CLAUDE.md`. Back it up first.
+```
+
+The alert says nothing about Windows. Step 2 of "Install" already says what `link.ps1`
+does, and stays the only place for it. Nothing else in `README.md` changes. The comment
+in the code block stays.
+
+**Not picked.**
+
+- Move the alert into the folding block, next to the command. GitHub's documents say an
+  alert cannot be nested in other elements, and nobody sees the page drawn before the
+  push (the limit D226 accepted). A folded warning is also easier to miss.
+- Leave it as it is. Then a Windows reader may back up a file for no reason, or fear to
+  run `link.ps1`.
+
+**Assumptions.**
+
+- A warning that is seen before the reader opens the block is worth more than a
+  warning that sits next to the command.
+- The label "macOS or Linux:" is enough for a Windows reader to skip the alert.
+- Bold text inside an alert is drawn by GitHub, as in any quote block.
+- Tokens per session: 0. No session loads the README.
+
+**Risks.**
+
+- "The commands below" is wrong if a later edit puts another block between the two, or
+  another command first. Checked against `README.md` today: the folding block follows
+  the alert directly, and its first command is the `echo … > ~/.claude/CLAUDE.md` line.
+  No test guards this later; the README has no test.
+
+**Check.** `README.md` holds the new text once, the old sentence no more, and still four
+alerts. The alert has an empty line before and after it. The next block after the alert
+is the `<details>` block, and the first line of its code block is the `echo` line.
+
+**Review, 2026-12-29.** One Skeptic helper, 6 objections; verdict REVISE, built in above.
+
+1. Accepted. The Windows sentence was false for one case: `link.ps1` replaces a file
+   that holds a single `@` import line. The sentence is gone.
+2. Accepted. "Real rules text" was not defined for the reader. Gone with the sentence.
+3. Accepted. The bold label sent the Windows reader away from the one sentence meant
+   for them. Without that sentence the label does the right thing.
+4. Accepted. "On Windows" named the system, not the script; a WSL reader runs the manual
+   commands. Gone with the sentence.
+5. Accepted in part. "The block below" could mean two things; the text now says "the
+   first of the manual commands below", and the check looks at the first command.
+   Rejected: the reader cannot see the command while the block is folded (the summary
+   line names macOS and Linux, and the comment at the command repeats the warning).
+6. Accepted in part. The claim about `link.ps1` no longer stands in two places, and the
+   check covers the alert's place. Rejected: a lasting guard for the README's text (no
+   test harness for the README; a new one is not worth it for one alert).
