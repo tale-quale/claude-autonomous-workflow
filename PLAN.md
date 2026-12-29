@@ -14,7 +14,7 @@ Agents read only what the current step needs.
 
 - Closed items leave `TODO.md` for `TODO_DONE.md`, moved by a script; MeshBowl and
   craftland cleaned up once — [todo-done-split](docs/epics/todo-done-split.md) · done 2026-09-29
-- The workflow lives in its own private git repo, and `~/.claude` points at it —
+- The workflow lives in its own git repo (public since 2026-12, D201), and `~/.claude` points at it —
   [workflow-repo](docs/epics/workflow-repo.md) · done 2026-10-01
 - The skill pack leaves the global skill list; brainstorming picks each project's
   skills — [skill-archive](docs/epics/skill-archive.md) · done 2026-10-01

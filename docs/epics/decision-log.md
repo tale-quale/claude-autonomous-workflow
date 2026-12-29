@@ -38,7 +38,7 @@ Epic: [workflow-repo](workflow-repo.md)
 
 ### D7 — The GitHub repo is private
 
-**Short:** The GitHub repo is private. Rejected: a public repo (license and credit work for the community `brainstorming` skill; the commit email and personal notes would be public).
+**Short:** The GitHub repo is private. Rejected: a public repo (license and credit work for the community `brainstorming` skill; the commit email and personal notes would be public). Superseded by D201: the owner made the repo public on purpose, about 2026-12-20.
 
 ### D8 — The backups become the first commits
 
@@ -2412,3 +2412,39 @@ loop run, and closes on an end line with at least one design with a role and no 
 every build and triage session); a script that reads `## Roles` in the epic file (a
 design with one decision has no epic file); plain role lines with no `PROGRESS:` word
 (new script code for the same thing).
+
+## 2026-12-29 — The repo is public
+
+**Understanding.** The GitHub repo `tale-quale/claude-autonomous-workflow` answers an
+anonymous request (checked 2026-12-29), while D7 says it is private. The owner made it
+public on purpose and accepts that his commit email is visible in every commit. The
+`brainstorming` skill and its review roles began from two community skills, so a public
+repo names them. Not part of this: a rewrite of the git history; removing the name
+"Jev", the user folder paths or the English level from the files; an offer of the
+workflow to `addyosmani/agent-skills`.
+
+**Assumptions.** The date is about 2026-12-20, from the commit of `README.md` and
+`LICENSE`. The credit stands in `README.md` only, which no session loads. The build
+step reads the collection's sources file for an earlier author. A credit line is the
+usual honest way, not legal advice.
+
+**Measured 2026-12-29.** No key, password or token in the tracked files or in the git
+history; the only key-like text is a dummy value in two test files. The collection
+`sickn33/agentic-awesome-skills` gives its written texts under CC BY 4.0
+(`LICENSE-CONTENT`) and its code under MIT. `skills/brainstorming/SKILL.md` shares one
+full line with the original `brainstorming` skill, its `description:`; the structure
+and about ten typical phrases remain, the four review roles of
+`multi-agent-brainstorming` among them.
+
+### D201 — The GitHub repo is public
+
+**Short:** The GitHub repo is public, by the owner's choice, since about 2026-12-20; it
+replaces D7. The commit email stays in the history. `PLAN.md` and
+`docs/epics/workflow-repo.md` stop saying "private"; `CHANGELOG.md` and `TODO_DONE.md`
+keep their old words, as history. `README.md` gets a credit paragraph for the
+`brainstorming` skill and its review roles: the two community skills, their collection
+`sickn33/agentic-awesome-skills`, its CC BY 4.0 license, and that the owner rewrote the
+text. Rejected: a rewrite of the history to remove the email (a forced push, hard to
+undo, and copies may exist); the repo back to private (the owner wants it public); a
+credit line in the skill file (it loads in every brainstorming session); no credit (the
+license asks for it).

@@ -16,7 +16,8 @@ history and Claude Code's own files.
 
 ## What changes
 
-- A private GitHub repo, `tale-quale/claude-autonomous-workflow`, lives at
+- A GitHub repo, `tale-quale/claude-autonomous-workflow` (private at first, public
+  since about 2026-12-20, D201), lives at
   `C:\Users\taleq\Develop\Claude-plugins\claude-autonomous-workflow`. It holds the
   only copy of the workflow: the global rules, the two skills, and the workflow's
   own planning files.
@@ -205,7 +206,7 @@ folder and runs `powershell -NoProfile -ExecutionPolicy Bypass -File link.ps1` w
 - Making `~/.claude` itself the repository: it holds credentials and session history.
 - A file symlink for `CLAUDE.md`, which needs Developer Mode or admin rights, and a
   hard link, which git breaks (D6).
-- A public repo (D7).
+- A public repo (D7). No longer true: D201 made the repo public.
 - Any change to the rule text, MeshBowl or craftland.
 
 ## Risks
