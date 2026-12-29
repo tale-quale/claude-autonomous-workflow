@@ -1653,3 +1653,17 @@ Search it by keyword and read only the matching item. Never read it whole.
   a loop run was active there on 2026-12-23. The list: `docs/epics/roles-in-loop.md`,
   "What changes in `checkup`". A session in `outer_audit_tool` corrects the three
   sentences and records the two facts. Closed when he says that it is done.
+- [x] [phase 1] The README gives credit for the `brainstorming` skill — D201. In
+  `README.md`, under "License", add one short paragraph: the `brainstorming` skill and
+  its review roles (`skills/brainstorming/review-roles.md`) began from the skills
+  `brainstorming` and `multi-agent-brainstorming` of the collection
+  `sickn33/agentic-awesome-skills` (https://github.com/sickn33/agentic-awesome-skills);
+  the collection gives its written texts under CC BY 4.0 (link its `LICENSE-CONTENT`
+  file); the owner rewrote the text. Before writing, search the collection's
+  `docs/sources/sources.md` for `brainstorming` with a command, and read only the
+  matching lines, never the whole file: when they name an earlier author or source for
+  one of the two skills, name it and its license in the paragraph too. Closed when: the
+  paragraph is in `README.md` with both skill names, the collection's link, the license
+  name with its link, and the words that the text was changed; `CHANGELOG.md` has one
+  line: the repo is public (D201) and the README gives the credit. Text check only, no
+  headless run.

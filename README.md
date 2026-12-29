@@ -381,3 +381,17 @@ Issues and ideas are welcome.
 
 [MIT](LICENSE). You may use, change and share it, also in commercial work. Keep the
 license text with your copy.
+
+The `brainstorming` skill and its review roles
+([`review-roles.md`](skills/brainstorming/review-roles.md)) began from the skills
+`brainstorming` and `multi-agent-brainstorming` of the collection
+[sickn33/agentic-awesome-skills](https://github.com/sickn33/agentic-awesome-skills). The
+text was changed: I rewrote it for this workflow. The collection gives its written texts
+under [CC BY 4.0](https://github.com/sickn33/agentic-awesome-skills/blob/main/LICENSE-CONTENT),
+unless a text names its own license. These two skills name the MIT license:
+`brainstorming` is adapted from [obra/superpowers](https://github.com/obra/superpowers)
+([MIT](https://github.com/obra/superpowers/blob/a08f088968d0789a44a4f5f5f7d8d6bbe46a0b44/LICENSE),
+Copyright (c) 2025 Jesse Vincent), and `multi-agent-brainstorming` was submitted by
+munir-abbasi
+([MIT](https://github.com/sickn33/agentic-awesome-skills/blob/ae3d038711182b5f81b7f6b1588be38a6aa6b12e/LICENSE),
+Copyright (c) 2026 Antigravity User).

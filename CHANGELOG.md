@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 — The README credits the source of the `brainstorming` skill
+
+The repo is public (D201), and the README gives the credit: both skills, the collection, its
+CC BY 4.0 license, and the MIT notices of the two earlier authors.
+
 ## 2026-12-27 — Two checks in real loop runs passed
 
 The owner reported both. Roles (D198, D200): a run ended with `Roles in 2 of 2 designs:
