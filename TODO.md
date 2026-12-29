@@ -60,7 +60,7 @@
 
 ## Discovered
 
-- [phase 1] `PLAN.md` has 153 lines before phase 16 and about 163 with it. The global
+- [phase 1] [owner] `PLAN.md` has 153 lines before phase 16 and about 163 with it. The global
   `CLAUDE.md` says under 150. Counted 2026-12-29.
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
