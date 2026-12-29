@@ -1,0 +1,376 @@
+# A live viewer for the loop: `watch_loop.py`
+
+Status: decided by the owner, 2026-12-29. Reviewed the same day: REVISE, all points
+are built in (D207). Decisions: D202 to D207.
+
+## The problem
+
+`skills/brainstorming/auto_loop.py` prints a session's start, its end and its
+`PROGRESS:` lines. Between them the owner sees nothing, for up to 20 minutes. A long
+command and a crash look the same. Today a Claude session watches the run and explains
+it. That costs tokens.
+
+## What is built
+
+`skills/brainstorming/watch_loop.py`: a read-only script for a second terminal. It
+shows, live and in plain words, what the running session does. It uses no model and no
+tokens.
+
+It is a separate script, not an option of the loop (D202). It can start before, during
+or after a run. Closing it does not touch the loop. A bug in it cannot stop a run.
+
+Not built:
+
+- No control of the loop: no stop, no answer, no pause.
+- No summary and no history browser. The report file is the history.
+- No saved state. A restart shows the current session again from its start.
+- No quiet mode and no detail levels (D203).
+- No view of a helper's own work (D204).
+
+## Measured, 2026-12-29
+
+Three build sessions of the GTB run `GTB-20261228-2335`, read by a script:
+
+| | Session 2 | Session 3 | Session 4, still running |
+|---|---|---|---|
+| Transcript size | 0.7 MB, 151 lines | 3.6 MB, 205 lines | 6.6 MB, 150 lines |
+| Tool calls | 15 | 20 | 18 |
+| Worker texts | 6, 2,099 characters | 8, 2,483 characters | 3, 290 characters |
+| Shell calls without a description | 11 of 11 | 0 of 17 | 0 of 10 |
+| Failed tool calls | 0 | 0 | 1 |
+| Longest silence | 600 s, one command | 514 s, one command | 600 s, one command |
+| Tool calls copied without a timestamp | 9 | 10 | 12 |
+| Lines that are no JSON | 0 | 0 | 0 |
+
+- A session prints about 30 to 50 lines in the viewer. So one detail level is enough.
+- The copies without a timestamp stand in lines of other types, such as
+  `api-request-blob`. Only lines of the types `assistant` and `user` carry the real
+  calls, and all of them have a timestamp.
+- The transcript holds no plan-use numbers. Only the loop's own stream has them.
+- None of the three sessions used a helper. A helper writes its own file:
+  `<session id>/subagents/agent-<id>.jsonl`, beside the transcript.
+- Every transcript line with a `cwd` names the project folder.
+
+## The two sources
+
+1. **The report**: `~/.claude/auto-loop-reports/<project>-<YYYYMMDD-HHMM>.txt`, or the
+   same name with `-2`, `-3`. A line is `HH:MM |  text`. A long sentence goes on in
+   lines that start with `      |  `.
+2. **The transcript** of the session that runs:
+   `~/.claude/projects/<any folder>/<session id>.jsonl`. The viewer finds it by the id
+   alone, with a search over the folders. It needs no rule for the folder's name.
+
+Both files are read the same way: from a kept byte position, only whole lines. A last
+line without its line end stays for the next read. Text is decoded as UTF-8, and a bad
+byte becomes a replacement mark.
+
+**A report sentence** is a line with a time and the continuation lines after it. The
+loop writes each line with its own write, so the viewer can read between two of them.
+A sentence is complete when the next line with a time comes, or when one read a second
+later brings no new line. Only a complete sentence is printed. The viewer wraps it
+again for its own width.
+
+**The order.** Each second the viewer reads the transcript first, then the report. When
+a report sentence ends a session or replaces its id, the viewer reads the old
+transcript one last time before it lets it go. So a session's last text is never lost.
+The tool calls that still wait for a result are dropped then.
+
+### What the viewer takes from report sentences
+
+The text of a sentence is what follows `HH:MM |  `. Each rule matches at the start of
+the text.
+
+| Text starts with | What it gives |
+|---|---|
+| `Process id: <N>.` | the loop's process, see "The loop's one change" |
+| `Session <N> started: <step> of ` | the session's number and its step: `build`, `triage` or `design` |
+| `Entry: ` | the entry of a design session |
+| `Session <N> id: <id>` | the transcript to follow; a later id of the same session replaces it |
+| `Session <N> finished after `, `Session <N> was cut `, `Session <N> stopped by Ctrl+C` | the session's part is over |
+| `Run stopped: ` | no session runs any more |
+| `The report is saved in `, `The report could not be saved in ` | the report's end line: the run ended in the normal way |
+
+The plan use is the text between `Plan used: ` or `Plan used now: ` and the next full
+stop, anywhere in a sentence. It is kept with the sentence's time.
+
+Every report sentence is printed, whether the viewer knows it or not.
+
+### What the viewer takes from transcript lines
+
+A line counts only when all of these hold: it is a JSON object; its `type` is
+`assistant` or `user`; it has a `timestamp`; `isSidechain` is not true; its
+`message.content` is a list. Every other line is skipped. A block inside the list that
+has an unknown type, or lacks a field, is skipped the same way. No line can make the
+viewer stop.
+
+- A `text` block of an `assistant` line is the worker's text.
+- A `tool_use` block is a tool call. The viewer keeps its id, tool, label and time
+  until the result comes.
+- A `tool_result` block ends the call with its `tool_use_id`. With `is_error` true the
+  call failed. Its `content` is a text, or a list of blocks; of a list, the `text`
+  values are joined.
+
+Timestamps are in UTC. The viewer shows local time, as `HH:MM:SS`.
+
+**A blind viewer says so.** A format change must not look like a quiet session:
+
+- No transcript file 60 seconds after its id sentence: the viewer prints, once per
+  session, that it finds no transcript for this id and shows only the report.
+- The transcript got 20 new whole lines and none of them counted: the viewer prints,
+  once per session, that it understands no line of the transcript and that Claude Code
+  may have changed its format.
+
+## What it prints
+
+### The three levels
+
+```
+17:35     Run started in GTB. It runs until the weekly limit reaches 100% …
+━━ Session 4 · build ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+│ 00:17     Session 4 started: build of 14 open items. Opus, effort medium …
+│ 00:17:42      Skill   autonomous-development
+│ 00:18:03      Read    TODO.md
+│ 00:18:40    I start item 1.8. First I read the tests of the car model.
+│ 00:19:02      Bash    Run the replay tests
+│ 00:21:10      FAILED  Bash  Run the replay tests: AssertionError: 3 != 4 …
+│ 00:25:31      COMMIT  1.8 The bot steals a car
+│ 00:37     Session 4 finished after 20 minutes: 1 item closed. Plan used: …
+```
+
+1. **The run.** Report sentences outside a session have no bar: the start lines and
+   the end of the run.
+2. **A session.** A header line opens it, as wide as the terminal, with the session's
+   number and step. Every line of the session starts with a bar. A session's block
+   starts at `Session <N> started` and ends before the next `Session <M> started` with
+   another number, or before `Run stopped:`. So the changes that a session's end lists
+   stand inside its block.
+3. **Inside a session.** A report sentence stands at the bar. The worker's text is
+   moved in by 2 columns. A tool call is moved in by 4 columns. A text of several rows
+   keeps its indent in every row.
+
+The time column is 8 characters wide: `HH:MM` of a report sentence is filled with
+spaces, so all texts start in one column.
+
+### The lines
+
+- **Report sentences**, in full.
+- **The worker's text**, in full, wrapped to the terminal's width. Lines that start
+  with `PROGRESS:` are left out: the report shows them.
+- **One line per tool call**: the time, the tool, a label. The label is the first of
+  these that the call has: `description`, `file_path`, `pattern`, `skill`, `command`,
+  `prompt`, then the first text value of its input. A path inside the project folder is
+  shown from that folder. Line breaks become spaces. The line is cut to one row.
+- **`FAILED`**: a call whose result has `is_error` true. The tool, its label, and the
+  first 200 characters of the error.
+- **`COMMIT`**: a shell call whose command holds `git commit`, whose result is no
+  error, and whose result has a line `[<branch> <hash>] <subject>`. The viewer shows
+  the subject. Without such a line there is no `COMMIT`. A failed commit prints
+  `FAILED` only.
+- **`WAITS FOR YOU`**: after a worker text whose last line that is not empty holds
+  `AWAITING USER DECISION`.
+- **A helper** (the tool `Agent`) is a normal tool line. Nothing more is shown of it
+  (D204).
+- **`RUN ENDED`**: see "How a run ends".
+- **`LOOP PROCESS IS GONE`**: see "How a run ends".
+
+**A report mark.** A report sentence is a warning when its text starts with
+`Warning:`, `Run stopped:` or `Waits for you:`, or fits `Session <N> was cut`,
+`Session <N> stopped by Ctrl+C` or `Session <N> asks:`, or is a
+`Session <N> finished after …: ` sentence whose part after the colon starts with
+`it failed`, `it ran over` or `it ended without`. The build checks these words against
+the `say` calls of `auto_loop.py` with a search, and corrects the list where the loop
+says it another way.
+
+### The colours (D206)
+
+The owner's wish, 2026-12-29: sessions and the actions inside them are easy to tell
+apart; the levels above do it without colour, and colour is added on top.
+
+| What | Colour | ANSI code |
+|---|---|---|
+| A session's header, its bar and the status line | the session's colour: bright cyan, bright magenta, bright blue, in turn by the session's number | `96`, `95`, `94` |
+| Times | grey | `90` |
+| Report sentences | bold | `1` |
+| Report sentences that are a warning | bold yellow | `1;93` |
+| The worker's text | bright white | `97` |
+| A tool that looks: `Read`, `Grep`, `Glob` | the whole line grey | `90` |
+| A tool that runs: `Bash`, `PowerShell` | the tool's name bold white | `1;97` |
+| A tool that changes files: `Edit`, `Write`, `NotebookEdit` | the tool's name orange | `38;5;208` |
+| `Skill` and `Agent` | the tool's name violet | `38;5;141` |
+| Any other tool | no colour | |
+| `FAILED` and its line | bright red | `91` |
+| `COMMIT` and its line | bright green | `92` |
+| `WAITS FOR YOU` | bold yellow | `1;93` |
+| `RUN ENDED` | bold | `1` |
+| `LOOP PROCESS IS GONE` | bold bright red | `1;91` |
+| The two "blind viewer" lines | bold yellow | `1;93` |
+
+Red, green and yellow belong to the marks alone. No session and no tool uses them. Two
+sessions that follow each other never have the same colour.
+
+Without colours the output reads the same: the levels, the header and the words of the
+marks stay. The header is then `== Session 4 · build ==`, and the bar is `|`.
+
+### The status line
+
+One line at the bottom, drawn again every second, in the session's colour:
+
+`Session 4 · build · likely: 1.8 Steal a car · 12 min · quiet 0:40 · plan: 5-hour 1%, week 55% (00:17)`
+
+- **Session and step**: from the report.
+- **Item**: for a build, the word `likely:` and the title of the first open item under
+  `## Now` in the project's `TODO.md`, read once when the session starts. An open item
+  is a line that starts with `- [ ]`. Its title is the bold text at its start, or else
+  its first 40 characters. The project folder is the `cwd` of the transcript. It is a
+  guess: the worker picks its item itself. For a design: the first 40 characters of
+  its entry. For a triage: nothing.
+- **Time in this session**: since the first timestamp of the transcript. Before the
+  transcript is there: since the session's start sentence, with its `HH:MM` taken as
+  the last such time that is not in the future.
+- **Quiet**: the time now, less the newer of these two: the timestamp of the last
+  transcript line that counted, and the time of the report file's last change. So it
+  is right at once when the viewer starts in the middle of a silence.
+- **Plan**: the last plan use of the report, and the time of that sentence.
+- **`still running: <label>, N min`**: added when a tool call has had no result for
+  more than 2 minutes. It names the newest such call.
+
+Between sessions the line says `between sessions` in place of the session's parts.
+
+**How it is drawn.** The line is cut to the terminal's width less one column, and the
+width is read again at every drawing. So it never wraps, and a resize is followed.
+Before a normal line is printed, the viewer goes to the row's start and clears the
+row; after it, it draws the status line again.
+
+**Where it is not drawn.** At its start the viewer turns on the ANSI codes of the
+Windows console with `ctypes` (`SetConsoleMode`, virtual terminal processing). When
+the output is no terminal, or this call fails, there are no colours and no status
+line. Then `still running: <label>, N min` is printed as a normal line, every 5
+minutes.
+
+## How it starts
+
+`python ~/.claude/skills/brainstorming/watch_loop.py [project]`
+
+The project is the name of the current folder, or the argument. The viewer takes the
+project's newest report, by the stamp in its name, then by its number. A name must fit
+`<project>-<8 digits>-<4 digits>` with an optional `-<number>`, so `GTB` never takes a
+report of `GTB-tools`.
+
+- **The run is live.** The viewer prints the report from the last
+  `Session <N> started` sentence, or the whole report when no session started yet.
+  Then it prints that session's transcript from its start. Then it follows both files.
+  One limit: after such a start, the session's progress sentences stand above the tool
+  calls that led to them. From then on the order is right to a second.
+- **The run has ended.** The viewer prints the report from the last
+  `Session <N> started` sentence to its end, without the transcript. Then the end
+  line, see "How a run ends". Then it waits for the next run.
+- **No report yet.** It says that it waits for a run of this project.
+
+While it waits or follows, it looks once a second for a newer report of the project.
+When one comes, it says `New run` and follows that one. Ctrl+C closes the viewer with
+one line and exit code 0.
+
+## How a run ends
+
+- **The normal end is read from the report alone.** The report has its end line, and no
+  new line came for 5 seconds: the viewer prints `RUN ENDED`, with the date and time
+  of the report's last change. So an old run never looks live. The process is not
+  asked.
+- **The death is read from the process.** The report has no end line, and two process
+  checks in a row say that the process is not there. The viewer reads the report one
+  more time. Still no end line: it prints `LOOP PROCESS IS GONE`, says that the run
+  died, and names the report file.
+- A process check that fails, takes more than 10 seconds or prints nothing counts as
+  "unknown". It never counts as "not there".
+
+After either end the viewer waits for the next run.
+
+## The loop's one change (D205)
+
+The loop writes one sentence into its report, not on the console, as the last of its
+start lines (`start_lines` in `auto_loop.py`):
+
+`Process id: 1234.`
+
+The viewer asks Windows with `tasklist /FI "PID eq 1234" /FO CSV /NH`, every 15
+seconds. The process is there when a row has this id and its name starts with
+`python`. On another system it uses `os.kill(pid, 0)`.
+
+Two limits, both accepted:
+
+- A report of an older loop has no such sentence. Then the viewer cannot see a death.
+  The status line shows the quiet time, and no more.
+- Windows can give the id of a dead loop to another Python program. Then the viewer
+  never says that the process is gone. The quiet time grows, and that is the sign.
+
+## Errors and edge cases
+
+- A file that cannot be opened or read is tried again at the next read.
+- The transcript appears some seconds after its id sentence. Until then the viewer
+  waits; after 60 seconds it says so.
+- At its start the viewer sets its output to UTF-8 with replacement, so no character
+  stops it.
+- A transcript line can be several megabytes. The viewer reads files in binary and
+  parses each whole line once. A start in a 6 MB transcript takes about a second.
+- Two runs of one project at the same time: the viewer follows the newest.
+
+## Cost
+
+- Tokens per use: 0. Tokens per session: 0. No session loads any new text.
+- The loop's file grows by about 2 lines.
+- The viewer reads a few megabytes per session from disk, once.
+
+## Testing
+
+`skills/brainstorming/test_watch_loop.py`, run as `python test_watch_loop.py`, with
+`unittest` and no network, like `test_auto_loop.py`. The tests build a report and a
+transcript in a temporary folder and call the viewer's functions on them. The clock,
+the terminal's width and the process check are stand-ins.
+
+1. A half-written last line is not read; after its end comes, it is read once.
+2. Report sentences: continuation lines are joined; a sentence whose continuation
+   comes in a later read is printed once and whole; the newest sentence is printed
+   after one quiet read.
+3. Report facts: a session's number, step, id, a replaced id, its end, the plan use,
+   the process id, the end line; an unknown sentence is printed as it is.
+4. Report names: `GTB` does not take `GTB-tools-…`; the newest stamp wins, then the
+   number.
+5. Transcript: a copy without a timestamp, a sidechain line, a line of another type, a
+   line that is no JSON and a block without its fields print nothing and raise nothing.
+6. Tool line: each label source; a shell call without a description shows the start of
+   its command on one row; a path inside the project is shown from its folder; UTC
+   becomes local time.
+7. `FAILED` with a result as text and as a list; `COMMIT` with its subject; no
+   `COMMIT` for `git commit --dry-run` without the `[branch hash]` line; a failed
+   commit prints `FAILED` only; `WAITS FOR YOU` also for `**AWAITING USER DECISION**`.
+8. `PROGRESS:` lines are left out of the worker's text.
+9. The order: a session's last text and its end sentence that come in the same second
+   are both printed, the text first; open tool calls are dropped at the session's end.
+10. The blind viewer: no transcript after 60 seconds; 20 lines of which none counts.
+    Each prints once.
+11. The levels: the header, the bar and the three indents; a report mark for each kind
+    of warning sentence, and none for `No test failed.` or `Two tasks: …`.
+12. The colours: each row of the table; two sessions in a row differ; no red, green or
+    yellow for a session or a tool.
+13. The status line: its parts, `likely:`, its cut to the width less one, the time over
+    midnight, the quiet time at a start in the middle of a silence, `still running`
+    after 2 minutes, `between sessions`.
+14. The run's end: `RUN ENDED` from the report alone, with a living process;
+    `LOOP PROCESS IS GONE` only after two checks; an "unknown" check prints nothing; a
+    report without a process id.
+15. The start: a live run, an ended run, no report, and a newer report that appears.
+16. No terminal, and a terminal whose ANSI call fails: no ANSI code in the output, and
+    `still running` as a line every 5 minutes.
+
+`test_auto_loop.py` gets one test: the report holds `Process id: <number>.` as the last
+start line, and the console does not.
+
+## Proof
+
+1. Both test files pass.
+2. The build calls the viewer's functions from a small throw-away script on a real
+   ended report of `~/.claude/auto-loop-reports` and on the transcript of one of its
+   sessions. No error; at least one tool line, one worker text and one report sentence
+   are printed; no "blind viewer" line. The script is not committed.
+3. The owner runs the viewer beside one real run and says that it is good. Until then
+   the last item stays open.

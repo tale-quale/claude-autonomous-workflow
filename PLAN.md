@@ -129,3 +129,14 @@ the loop, the fitting roles look at the design themselves.
 
 **Done when:** the text checks of both epics pass, and a real loop run counts a role
 line — [roles-line-place](docs/epics/roles-line-place.md), "Proof".
+
+## Phase 14 — The owner watches a run without tokens
+
+A second terminal shows live what the running session does. No model reads the run.
+
+- `watch_loop.py` follows the loop's report and the worker's transcript, and prints
+  report sentences, the worker's text, tool calls, failures, commits and a status
+  line, in three levels with colours — [loop-viewer](docs/epics/loop-viewer.md)
+
+**Done when:** both test files pass, and the owner watched one real run with it —
+[loop-viewer](docs/epics/loop-viewer.md), "Proof".

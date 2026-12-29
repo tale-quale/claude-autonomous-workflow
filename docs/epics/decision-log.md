@@ -2448,3 +2448,105 @@ text. Rejected: a rewrite of the history to remove the email (a forced push, har
 undo, and copies may exist); the repo back to private (the owner wants it public); a
 credit line in the skill file (it loads in every brainstorming session); no credit (the
 license asks for it).
+
+## 2026-12-29 — A live viewer for the loop
+
+**Understanding.** `auto_loop.py` prints a session's start, its end and its
+`PROGRESS:` lines; between them the owner sees nothing for up to 20 minutes, and a
+Claude session that watches the run costs tokens. Built is `watch_loop.py`, a read-only
+script for a second terminal: it shows the loop's report sentences, the worker's text
+in full, one line per tool call, failed calls, commits, a status line, and clear lines
+when the worker waits, the run ends or the loop's process dies. It is for the owner,
+during a run. Constraints: no model and no tokens, the standard library only, the
+Windows terminal first, no write to the project, the report or the loop; an unknown
+transcript line never stops it. Success: he sees each tool call within about 2
+seconds, and silence never looks like a crash. Not part of this: control of the loop,
+a summary, a history browser, saved state. Design: `docs/epics/loop-viewer.md`.
+
+**Assumptions.** The plan use is the last value of the report, with its time: the
+transcript holds no plan numbers (measured). The item of a build in the status line is
+the first open item of `## Now`, shown as `likely:`, because the worker picks its item
+itself. No state file: a restart shows the current session again. The transcript is
+found by its id in any folder under `~/.claude/projects`. Only `assistant` and `user`
+lines with a timestamp count. A report of an older loop has no process id: the viewer
+shows the quiet time only. Output that is no terminal gets no colours and no status
+line. Files are read once a second, the process is checked every 15 seconds. The
+script and its tests sit beside `auto_loop.py`; the manual gets a short part. The
+outcome is phase 14 in `PLAN.md`: the role-learning entry uses the number 13. No search
+of the skill library for this phase: it is one small script of the standard library.
+
+### D202 — The viewer is a separate script that reads the report and the transcript
+
+**Short:** The owner chose it, 2026-12-29: `skills/brainstorming/watch_loop.py` reads
+the loop's report file and the worker's transcript file, and writes nothing. It can
+start before, during or after a run; closing it does not touch the loop; a bug in it
+cannot stop a run. Its cost is 0 tokens per use and per session. It depends on the
+transcript format, which Claude Code can change: an unknown line is skipped, and a
+viewer that understands nothing says so (D207). Rejected: a `--verbose` option of
+`auto_loop.py` (it cannot join a running run, a bug in it can break a run, and the
+loop's file of about 21,000 tokens grows for every later session that works on it);
+an activity file that the loop writes for a small viewer (two pieces to build and
+test, the loop's code grows, one more file per run).
+
+### D203 — One detail level, no quiet mode
+
+**Short:** Decided by the model, confirmed by the owner, 2026-12-29: the viewer has
+one detail level. Measured on three build sessions of GTB: 15 to 20 tool calls and 3
+to 8 worker texts per session, so about 30 to 50 lines in 20 minutes. Rejected: a quiet
+mode (it would hide almost nothing); a replay of a whole ended run (the report file is
+the history).
+
+### D204 — A helper is one tool line
+
+**Short:** Decided by the model, confirmed by the owner, 2026-12-29: a call of the
+tool `Agent` prints as a normal tool line, and the status line says `still running`
+while it works. The helper's own tool calls are not shown. Rejected: following the
+helper's own file under `<session id>/subagents/` (more code, and none of the three
+measured builds used a helper); a `Helper finished` line (the review: a helper that
+runs in the background returns at once, so the line could be false).
+
+### D205 — The loop writes its process id into the report
+
+**Short:** Decided by the model, confirmed by the owner, 2026-12-29: `auto_loop.py`
+writes `Process id: <N>.` as the last of its start lines, into the report only, not on
+the console. The viewer needs it to see that the loop died. It is the loop's only
+change. A report without the sentence gets no process check. Accepted limit: Windows
+can give the id to another Python program, and then the viewer never says that the
+process is gone. Rejected: the process id as an argument of the viewer (the owner
+would look it up by hand); a search for the process by its command line (slow, and
+unclear with two runs); no process check (a dead loop would look like a long command).
+
+### D206 — Three levels, and colours on top
+
+**Short:** The owner asked for it, 2026-12-29: sessions and the actions inside them
+are easy to tell apart, by hierarchy first and colour on top. The output has three
+levels: the run; a session, with a header line and a bar before each of its lines;
+inside it, report sentences at the bar, the worker's text moved in by 2, tool calls by
+4. A session's header, bar and status line take cyan, magenta and blue in turn. A tool
+is coloured by its kind: looking is grey, running is bold white, changing files is
+orange, `Skill` and `Agent` are violet. Red, green and yellow belong to the marks
+alone: `FAILED`, `COMMIT`, and the warnings with `WAITS FOR YOU`. The model chose the
+exact colours; the table stands in `loop-viewer.md`, "The colours". Without colours
+the levels and the marks' words stay. Rejected: a colour per session only (actions
+would all look alike); colour without levels (nothing left in a file or an old
+console).
+
+### D207 — The review of the viewer: REVISE, all points built in
+
+**Short:** The owner accepted the proposed verdict, 2026-12-29. The Skeptic raised 8
+objections; all are built into `loop-viewer.md`, two in part. (1) A blind viewer says
+so: no transcript after 60 seconds, or 20 lines of which none counts. (2) The
+transcript is read before the report, and once more when a session ends; open calls
+are dropped then; accepted limit: after a start in the middle of a session, its
+progress sentences stand above its tool calls. (3) The normal end is read from the
+report alone; the death needs two "not there" checks in a row, and a failed check is
+"unknown"; accepted limit: a reused process id. (4) A report sentence is complete at
+the next line with a time, or after one quiet read. (5) The session's time comes from
+the transcript's first timestamp, the quiet time from real timestamps, and the item is
+shown as `likely:`. (6) Report marks match at the start of a sentence; `COMMIT` needs
+git's `[branch hash]` line; a failed commit is `FAILED` only; both forms of a tool
+result are named. (7) The viewer turns on the console's ANSI codes itself, and works
+as for a file when that fails; the status line is one column short of the width. (8)
+The proof calls the viewer's functions on real files; `Helper finished` is removed
+(D204). The User Advocate added: `RUN ENDED` names the date and time of the run. The
+Constraint Guardian had no objection.

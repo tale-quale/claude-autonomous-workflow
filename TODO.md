@@ -16,6 +16,43 @@
   name with its link, and the words that the text was changed; `CHANGELOG.md` has one
   line: the repo is public (D201) and the README gives the credit. Text check only, no
   headless run.
+- [ ] [phase 14] **14.1 The viewer follows a run and prints it** — D202, D203, D204, D205,
+  D207. Design: `docs/epics/loop-viewer.md`; read it whole first. Build, without colours
+  and without the status line:
+  - In `skills/brainstorming/auto_loop.py`, `start_lines` writes `Process id: <N>.` as
+    its last sentence, with `console=False`. Read only `start_lines` and `say`; find
+    them with a search, and do not read the file whole. `test_auto_loop.py` gets the one
+    test of "Testing", last paragraph; find the tests of the start lines with a search.
+  - New `skills/brainstorming/watch_loop.py`: "The two sources" whole, "The three
+    levels" with the plain header `== Session 4 · build ==` and the bar `|`, "The lines",
+    and "How it starts" whole. A warning sentence prints like any report sentence; one
+    function tells whether a sentence is a warning, and 14.2 colours by it. Of "How a
+    run ends": only the normal end, `RUN ENDED`.
+  - New `skills/brainstorming/test_watch_loop.py`: tests 1 to 11 and 15 of "Testing"; of
+    test 11 the levels and the function that tells a warning sentence.
+  Closed when: `python test_watch_loop.py` and `python test_auto_loop.py` pass; proof
+  step 2 of the design holds, and its numbers stand in the commit message; the
+  `CHANGELOG.md` has a line.
+- [ ] [phase 14] **14.2 Colours, the status line and the process check** — D205, D206,
+  D207. Design: `docs/epics/loop-viewer.md`, "The colours", "The status line", "How a
+  run ends", "The loop's one change". After 14.1. Build in `watch_loop.py`: the ANSI
+  start with `ctypes` and its fallback; the colours of the table, the header line and
+  the bar `│` in the session's colour; the status line with all its parts and its
+  drawing rules; `still running`, also as a line every 5 minutes without a terminal;
+  the process check and `LOOP PROCESS IS GONE`. In `test_watch_loop.py`: tests 12, 13,
+  14 and 16, and the rest of test 11. In `docs/auto-loop-manual.md`: a short part "Watch
+  a run" with the command, what the three levels and the marks mean, and the two
+  accepted limits of D205; one line in "FILES" for the process id sentence of the
+  report. Closed when: both test files pass; proof step 2 holds again with colours on
+  (the output holds ANSI codes with a terminal stand-in, and none without);
+  `CHANGELOG.md` has a line.
+- [ ] [phase 14] **14.3 The owner watches one real run** — D202. Design:
+  `docs/epics/loop-viewer.md`, "Proof", step 3. After 14.2. It waits for the owner:
+  only he sees a real terminal beside a real run. He runs
+  `python ~/.claude/skills/brainstorming/watch_loop.py` in the project folder of a
+  running loop. Closed when he says that it is good; then mark phase 14 done in
+  `PLAN.md`, and add a `CHANGELOG.md` line. What he finds wrong is a finding for
+  `## Discovered`.
 
 ## Discovered
 
