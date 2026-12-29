@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — Done phases in `PLAN.md` are cut by a script
+
+When a build session closes an item, `move_done.py` now also runs the new `cut_plan.py`
+(D218, D219): a done phase keeps its heading and its links, and git keeps the rest. This
+repo's plan went from 163 to 85 lines, 7,979 to 2,880 bytes. It works in every project that
+uses the build skill. Design and numbers: `docs/epics/plan-cut.md`.
+
 ## 2026-12-29 — Measured: 8–11% of new tests pass without their change
 
 `docs/epics/red-first-measure.py` (D216, D217) runs the new tests of the newest 30 fitting

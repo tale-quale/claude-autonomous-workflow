@@ -1762,3 +1762,17 @@ Search it by keyword and read only the matching item. Never read it whole.
   up to its count of new test functions; the `## Discovered` entry is there; `PLAN.md`
   marks phase 16 done; `CHANGELOG.md` has a line.
 
+- [x] [phase 1] **Done phases in `PLAN.md` are cut by a script** — D218, D219. Design:
+  `docs/epics/plan-cut.md`; build "The script" and "Testing" as written there.
+  1. `skills/autonomous-development/cut_plan.py`: new, built like `cut_log.py`.
+  2. `skills/autonomous-development/test_cut_plan.py`: the cases 1–8 and 10 of "Testing".
+  3. `skills/autonomous-development/move_done.py`: call the cut where `cut_log.cut` is
+     called; case 9 in `test_move_done.py`.
+  4. `skills/autonomous-development/SKILL.md`, step 8: the one changed sentence of the
+     epic, word for word. Change nothing else in the file.
+  5. `README.md`: one line for the new script, where `cut_log.py` is named, if it is.
+  Done when both test files and `test_cut_log.py` pass; and, after this item is closed
+  by the script itself, `wc -l PLAN.md` gives less than 150, every phase heading is
+  still there, phase 14 is byte-equal, and a second run of `cut_plan.py` changes
+  nothing. Then write the lines and bytes of `PLAN.md`, before and after, under a new
+  heading "Result" in the epic, and add a `CHANGELOG.md` line.

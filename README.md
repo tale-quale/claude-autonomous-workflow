@@ -364,6 +364,7 @@ link.ps1                  links CLAUDE.md and the skills into ~/.claude
 skills/
   brainstorming/          design skill, auto triage, auto design, auto_loop.py
   autonomous-development/ build skill, move_done.py, cut_log.py
+                          cut_plan.py: cuts done phases in PLAN.md to heading and links
   find-skill/             library search and update scripts
   genre-research/         store review research
 docs/

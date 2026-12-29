@@ -6,6 +6,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -94,10 +95,10 @@ class MoveDoneTest(unittest.TestCase):
         self.todo = self.root / "TODO.md"
         self.done = self.root / "TODO_DONE.md"
 
-    def run_move(self):
+    def run_move(self, *args):
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = move_done.main(["--dir", str(self.root)])
+            code = move_done.main(["--dir", str(self.root), *args])
         return code, out.getvalue(), err.getvalue()
 
     def assertFiles(self, *names):
@@ -255,6 +256,28 @@ class MoveDoneTest(unittest.TestCase):
                 self.assertEqual(self.done.read_bytes(), encode(
                     HEADER + "## Now\n- [x] last item\n  its last line has no line break\n", eol
                 ))
+
+    def test_11_plan_is_cut_after_a_move_and_not_in_a_dry_run(self):
+        """Case 9 of docs/epics/plan-cut.md. There is no decision log here."""
+        plan = self.root / "PLAN.md"
+        done = "## Phase 1 \u00b7 done 2026-01-01\n\n"
+        text = encode("# Plan\n\n" + done + "A goal, [one](one.md).\n")
+        plan.write_bytes(text)
+        self.todo.write_bytes(encode(MIXED))
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "start"]):
+            subprocess.run(["git", "-C", str(self.root), "-c", "user.name=test",
+                            "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false",
+                            "-c", "core.autocrlf=false", *args], check=True, capture_output=True)
+
+        code, out, _ = self.run_move("--dry-run")
+        self.assertEqual(code, 0)
+        self.assertNotIn("PLAN.md", out)
+        self.assertEqual(plan.read_bytes(), text)
+
+        code, out, _ = self.run_move()
+        self.assertEqual(code, 0)
+        self.assertIn("PLAN.md: cut 1 done phase, 5 to 5 lines", out)
+        self.assertEqual(plan.read_bytes(), encode("# Plan\n\n" + done + "- [one](one.md)\n"))
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 """Move closed items from TODO.md to TODO_DONE.md, word for word.
 
 A closed item is a top-level item whose first line starts with "- [x]" or
-"- [X]". After a move it runs cut_log.py on the decision log and prints its
-line. Run it from the project root:
+"- [X]". After a move it runs cut_log.py on the decision log and cut_plan.py on
+PLAN.md, and prints their lines. Run it from the project root:
 
     python move_done.py [--dir PROJECT] [--dry-run]
 
 Exit codes: 0 moved or nothing to move; 1 safety check failed, nothing written,
-or the cut failed; 2 no TODO.md. Design: ~/.claude/docs/epics/todo-done-split.md.
+or a cut failed; 2 no TODO.md. Design: ~/.claude/docs/epics/todo-done-split.md.
 """
 
 import argparse
@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cut_log  # noqa: E402
+import cut_plan  # noqa: E402
 
 HEADER = """\
 # TODO_DONE
@@ -267,12 +268,15 @@ def main(argv: list[str] | None = None) -> int:
         replace_file(todo_path, new_todo, todo_path)
         report.append(f"moved {items}; TODO.md is now {len(new_todo):,} bytes")
     print("\n".join(report))
-    if args.dry_run or not (root / cut_log.LOG).is_file():
+    if args.dry_run:
         return 0
     # The moved items no longer name their decisions, so those can be cut now.
-    code, line = cut_log.cut(root)
-    print(line, file=sys.stderr if code else sys.stdout)
-    return code
+    results = [cut_log.cut(root)] if (root / cut_log.LOG).is_file() else []
+    results.append(cut_plan.cut(root))
+    for code, line in results:
+        if line:
+            print(line, file=sys.stderr if code else sys.stdout)
+    return max(code for code, _ in results)
 
 
 if __name__ == "__main__":

@@ -155,6 +155,19 @@ repo's `PLAN.md`. Then `PLAN.md` has under 150 lines, every phase heading is sti
 there, and phase 14 is unchanged. The build writes the lines and bytes, before and
 after, under "Result" in this file.
 
+## Result
+
+Built 2026-12-29. The script cut this repo's `PLAN.md` when the item of this epic was closed.
+
+| | Lines | Bytes | Tokens (4 bytes each, an estimate) |
+|---|---|---|---|
+| Before | 163 | 7,979 | about 2,000 |
+| After | 85 | 2,880 | about 700 |
+
+14 done phases were cut. All 15 phase headings and the text above them are unchanged,
+phase 14 is byte-equal, and a second run changed no byte. The warning for 150 lines or
+more also comes when nothing is left to cut, because then only a new rule helps.
+
 ## Assumptions
 
 - The goal sentence of a done phase is not needed in the plan. The heading says enough.
