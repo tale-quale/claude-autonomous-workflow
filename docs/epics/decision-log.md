@@ -2616,3 +2616,67 @@ starts; (7, part) scripts that commit, aliases and `gh`, by D210; (8, part) file
 of an MCP server. The hook still passes when Python is missing. The Constraint Guardian
 had no objection; the User Advocate noted that an unusual reading command is refused
 during a loop.
+
+## What the workflow takes from `agent-skills` (2026-12-29)
+
+**Understanding.** The owner asked for a comparison with `addyosmani/agent-skills` and
+for the best ideas to take. The library already holds 25 of its 26 skills, so the
+question was which ideas enter the core: the two skills, `CLAUDE.md` and the loop. The
+one gap found: nothing looks at built code a second time; a build's only proof is tests
+that the same agent wrote. Two ideas for the gap were designed, a guard for weaker
+tests and a measurement for a red-first rule. Token cost comes first: no new text in a
+session without a measured gain. Not a goal: a code review by helpers, any change to
+the skills now. Design and numbers: `agent-skills-ideas.md`.
+
+**Assumptions.** Only ideas are taken, no text and no code, so the README needs no new
+credit line. The measurement runs on two Python projects, this repo and
+`outer_audit_tool`. Its script is kept in `docs/epics/` and has no test file.
+`PLAN.md` gets a short phase 16, so the item has a phase.
+
+### D214 — Nothing of `agent-skills` is copied into the core
+
+**Short:** Found 2026-12-29: `~/.claude/skills-archive/` holds 25 of the repo's 26
+skills under the same names, and `/find-skill` reaches them. The owner took none of
+the other ideas into the core. Rejected: the session-start text `using-agent-skills`
+(about 2,700 tokens in every session; their own hook file says not to use it on Claude
+Code); tables of excuses and checklists in the two skills (about 600 tokens per skill
+in every session, estimate, no measured gain); `SPEC.md` and the `tasks/` files (the
+same job as the epics, `PLAN.md` and `## Now`); a code review by new helpers after each
+build (15,000 to 30,000 tokens per helper before it reads anything, and `/ship` starts
+three; Claude Code's own `/code-review` can be run by hand); the Skeptic on another
+model (reopens D152 to D156, costly to test).
+
+### D215 — No guard for weaker tests now
+
+**Short:** The owner chose this after the review, 2026-12-29: `build_guard.py` and its
+call in the loop are not built. Measured on 646 commits of his 11 projects that touch
+test files: 31 have a test file with fewer checks; about 27 of them are planned by
+their title and the names of the removed tests, about 4 are unclear, none is a proven
+weakening. Rejected: the guard with a report sentence and a `## Discovered` entry for
+triage, the owner's first choice (five sessions to build, a triage cost with no upper
+limit, the loop's first write to a project file); the guard with a report sentence
+only (three sessions, and a warning that is planned 27 times in 31); a guard that
+blocks (about 1 build in 21 would stop for a planned change). A real case of a
+weakened test reopens this; `agent-skills-ideas.md`, Part 2.
+
+### D216 — The red-first rule waits for a measurement
+
+**Short:** The owner chose this, 2026-12-29: the build skill gets no rule "a new test
+must fail before the code makes it pass" now. A script first runs the new tests of 30
+past commits of two projects on the code from before each commit and counts the tests
+that pass anyway; then the owner decides. Rejected: the rule now (about 40 tokens in
+every build session and one more test run per item, with no measured gain); no
+measurement (the question stays open, and one session can answer it).
+
+### D217 — The review of the guard and the measurement: REVISE
+
+**Short:** The owner chose option 1 of the proposed verdict, 2026-12-29. The Skeptic
+raised 10 objections. The strongest, "the guard rests on zero proven cases", was
+confirmed by a list of the 31 commits and is the reason for D215. Built into the
+measurement: renamed tests are left out, the script is committed, and the time limit
+is per commit (9, 10). Written down as accepted limits: tests that cannot load look
+red, no Godot project, today's interpreter runs old tests (9, 10). Rejected: weak
+tests left uncommitted escape a guard (the loop fails such a session); the manual text
+costs tokens (no session loads the manual). The objections 1, 3, 4, 5, 6 and 8 were
+accepted and fall away with the guard. The table: `agent-skills-ideas.md`, "The
+review".

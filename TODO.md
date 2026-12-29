@@ -36,8 +36,32 @@
   the commit message; a new manual session lists no hook error; `PLAN.md` marks phase
   15 done; `CHANGELOG.md` has a line.
 
+- [ ] [phase 16] **16.1 The red-first measurement** — D216, D217. Design:
+  `docs/epics/agent-skills-ideas.md`, Part 3; read that part, and no other part. Build:
+  - New `docs/epics/red-first-measure.py`, as "The script" to "Per commit" say. It
+    takes a project folder and the kind of run (`unittest` or `pytest`) as arguments
+    and prints the counts and the list of "The result". It writes only into temp
+    folders and never into a project.
+  - Run it once on this repo and once on
+    `C:/Users/taleq/Develop/Cybersecurity/outer_audit_tool`. Give each run its own
+    command with the tool's longest time limit.
+  - Write the two results into "Result" of the epic, in place of its one line. For a
+    project that was not measured, write the reason.
+  - Append one entry to `## Discovered`: `[phase 16] [owner] [draft] Red-first: <the
+    count of new tests and of those that passed on the old code, per project>. The
+    owner decides whether the build skill gets a red-first rule. Numbers:
+    docs/epics/agent-skills-ideas.md, "Result". A session on this entry starts from
+    that file.`
+  Change no skill file and no `CLAUDE.md`. No headless run.
+  Closed when: the script is committed; "Result" holds, per project, the counts or the
+  reason; for each measured project the five result counts and the renamed count add
+  up to its count of new test functions; the `## Discovered` entry is there; `PLAN.md`
+  marks phase 16 done; `CHANGELOG.md` has a line.
+
 ## Discovered
 
+- [phase 1] `PLAN.md` has 153 lines before phase 16 and about 163 with it. The global
+  `CLAUDE.md` says under 150. Counted 2026-12-29.
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
   about 100,000 tokens of context: 129,000, 147,000, 178,000 and 201,000. The largest,
   the Klein grid pilot (10 subjects with pictures, 112 calls), used 2.37 million units,
