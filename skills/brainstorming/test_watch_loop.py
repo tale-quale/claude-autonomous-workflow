@@ -1,7 +1,9 @@
 """Tests of watch_loop.py: a report and a transcript in a temporary folder, no network. Run: python test_watch_loop.py"""
 
+import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -64,10 +66,18 @@ class ViewerTest(unittest.TestCase):
             patch.start()
             self.addCleanup(patch.stop)
         self.now, self.columns, self.shown = BASE, 100, []
+        self.there, self.checks, self.bottom = True, [], []
         self.report = self.reports / f"GTB-{STAMP}.txt"
 
-    def viewer(self, project="GTB"):
-        return watch_loop.Viewer(project, out=self.shown.append, clock=lambda: self.now, width=lambda: self.columns)
+    def viewer(self, project="GTB", terminal=False):
+        return watch_loop.Viewer(
+            project,
+            out=self.shown.append,
+            clock=lambda: self.now,
+            width=lambda: self.columns,
+            status=(lambda words, code="": self.bottom.append((words, code))) if terminal else None,
+            there=lambda process: self.checks.append(process) or self.there,
+        )
 
     def write(self, lines, path=None, end="\n"):
         path = path or self.report
@@ -89,12 +99,12 @@ class ViewerTest(unittest.TestCase):
             viewer.tick()
         return self.shown[before:]
 
-    def following(self):
+    def following(self, terminal=False):
         """A viewer in the middle of session 4, with everything up to here printed."""
         self.write(START + SESSION)
-        viewer = self.viewer()
+        viewer = self.viewer(terminal=terminal)
         self.tick(viewer, 3)
-        self.assertEqual(self.shown[-1], "| 23:36     Session 4 id: aaa-1")
+        self.assertIn("Session 4 id: aaa-1", self.shown[-1])
         return viewer
 
     def after(self, *lines):
@@ -367,6 +377,237 @@ class ViewerTest(unittest.TestCase):
     def test_11c_terminal_codes_of_a_command_do_not_reach_the_terminal(self):
         shown = self.after(text("\x1b[31mred\x1b[0m\x07 \x1b]0;title\x07words"))
         self.assertEqual(shown, [f"{local(0)}    red words"])
+
+    def test_12_the_colours_of_the_lines(self):
+        viewer = self.following(terminal=True)
+        self.assertEqual(self.shown[0], "\x1b[96m" + "━━ Session 4 · build ".ljust(99, "━") + "\x1b[0m")
+        bar, when = "\x1b[96m│\x1b[0m ", f"\x1b[90m{local(0)}\x1b[0m"
+        self.assertEqual(self.shown[-1], f"{bar}\x1b[90m23:36\x1b[0m     \x1b[1mSession 4 id: aaa-1\x1b[0m")
+        for tool, code in (
+            *((tool, "1;97") for tool in ("Bash", "PowerShell")),
+            *((tool, "38;5;208") for tool in ("Edit", "Write", "NotebookEdit")),
+            *((tool, "38;5;141") for tool in ("Skill", "Agent")),
+        ):
+            with self.subTest(tool):
+                self.log(call(tool, description="Do it"))
+                gap = " " * max(8 - len(tool), 1)
+                self.assertEqual(self.tick(viewer), [f"{bar}{when}      \x1b[{code}m{tool}\x1b[0m{gap}Do it"])
+        for tool in ("Read", "Grep", "Glob"):
+            with self.subTest(tool):
+                self.log(call(tool, pattern="x"))
+                self.assertEqual(self.tick(viewer), [f"{bar}{when}      \x1b[90m{tool:<7} x\x1b[0m"])
+        self.log(call("Other", description="Do it"))
+        self.assertEqual(self.tick(viewer), [f"{bar}{when}      Other   Do it"])
+        self.log(text("Hello."))
+        self.assertEqual(self.tick(viewer), [f"{bar}{when}    \x1b[97mHello.\x1b[0m"])
+
+    def test_12b_the_colours_of_the_marks(self):
+        viewer = self.following(terminal=True)
+        self.log(
+            call("Bash", command="git commit"), result("[main 0f3a9bc] Done"),
+            call("Bash", description="Run"), result("no", failed=True),
+            text("Which?\nAWAITING USER DECISION"),
+        )  # fmt: skip
+        shown = "\n".join(self.tick(viewer))
+        for part in ("\x1b[92mCOMMIT  Done\x1b[0m", "\x1b[91mFAILED  Bash  Run: no\x1b[0m", "\x1b[1;93mWAITS FOR YOU\x1b[0m"):
+            self.assertIn(part, shown)
+        self.write(["23:40 |  Warning: the 5-hour limit is 90% used."])
+        self.assertIn("\x1b[1;93mWarning: the 5-hour limit is 90% used.\x1b[0m", self.tick(viewer, 2)[0])
+        self.log(*[{"type": "new"}] * 20, session="bbb-2")
+        self.write(["23:40 |  Session 4 id: bbb-2"])
+        self.assertIn("\x1b[1;93mThe viewer understands no line", "\n".join(self.tick(viewer, 3)))
+        self.write(["23:40 |  Session 4 id: ccc-3"])
+        self.tick(viewer, 2)
+        self.now += 60
+        self.assertIn("\x1b[1;93mThe viewer finds no transcript", self.tick(viewer)[0])
+        self.write(END)
+        self.assertEqual(self.tick(viewer, 9)[-1], "\x1b[1mRUN ENDED  2026-12-28 23:41\x1b[0m")
+
+    def test_12c_the_colours_of_sessions_differ_and_are_no_marks(self):
+        codes = []
+        for number in range(1, 8):
+            viewer = self.viewer()
+            viewer.session = number
+            codes.append(viewer.colour())
+        self.assertEqual(codes[:4], ["96", "95", "94", "96"])
+        self.assertTrue(all(one != two for one, two in zip(codes, codes[1:])))
+        marks = {"91", "92", "93", "31", "32", "33"}
+        for code in (*codes, *watch_loop.TOOLS.values(), watch_loop.GREY):
+            self.assertFalse(marks & set(code.split(";")), code)
+
+    def test_13_the_status_line_of_a_build(self):
+        folder = self.root / "GTB"
+        folder.mkdir()
+        self.write(
+            ["# TODO", "- [ ] Not this", "## Now", "- [x] **1.7 Old**", "- [ ] [phase 1] **1.8 Steal", "  a car** — D1.", "- [ ] **1.9 Later**"],
+            folder / "TODO.md",
+        )
+        viewer = self.following(terminal=True)
+        self.assertEqual(self.bottom[-1], ("Session 4 · build · 4 min · quiet 0:03 · plan: 5-hour 1%, week 55% (23:35)", "96"))
+        self.now = BASE + 730
+        self.log(text("I start.", cwd=str(folder)), text("On.", at=690))
+        os.utime(self.report, (BASE, BASE))
+        self.tick(viewer)
+        start = "Session 4 · build · likely: 1.8 Steal a car · 12 min · "
+        self.assertEqual(self.bottom[-1][0], start + "quiet 0:41 · plan: 5-hour 1%, week 55% (23:35)")
+        (folder / "TODO.md").write_text("## Now\n- [ ] **1.9 Later**\n", encoding="utf-8")  # it is read once
+        self.log(call("Bash", at=700, description="Run the tests"), call("Read", "t2", at=690, file_path="a"))
+        self.now = BASE + 819
+        self.tick(viewer)
+        self.assertTrue(self.bottom[-1][0].endswith("(23:35) · still running: a, 2 min"))
+        self.tick(viewer)
+        self.assertTrue(self.bottom[-1][0].endswith("(23:35) · still running: Run the tests, 2 min"))
+        self.write(["23:55 |  Session 4 finished after 13 minutes: done."])
+        self.tick(viewer, 2)
+        self.assertEqual(self.bottom[-1][0], "between sessions · quiet 0:02 · plan: 5-hour 1%, week 55% (23:35)")
+        self.write(["23:55 |  Session 5 started: design of one queue entry.", "23:55 |  Entry: [phase 2] " + "x" * 50])
+        self.tick(viewer, 2)
+        self.assertIn("Session 5 · design · [phase 2] " + "x" * 30 + " · ", self.bottom[-1][0])
+        self.assertEqual(self.bottom[-1][1], "95")
+        self.write(["23:55 |  Session 6 started: triage of 2 entries."])
+        self.tick(viewer, 2)
+        self.assertRegex(self.bottom[-1][0], r"^Session 6 · triage · \d+ min · quiet")
+
+    def test_13b_the_title_of_an_item(self):
+        for lines, title in (
+            ("## Now\n- [ ] **A** b", "A"),
+            ("## Now\n- [ ] " + "y" * 50, "y" * 40),
+            ("## Now\n- [ ] first\n- [ ] **second**", "first"),
+            ("## Now\n\n## Discovered\n- [ ] **no**", ""),
+            ("no section", ""),
+        ):
+            with self.subTest(lines):
+                (self.root / "TODO.md").write_text(lines, encoding="utf-8")
+                self.assertEqual(watch_loop.likely_item(str(self.root)), title)
+        self.assertEqual(watch_loop.likely_item(str(self.root / "none")), "")
+
+    def test_13c_the_time_over_midnight(self):
+        viewer = self.following(terminal=True)
+        self.now = datetime(2026, 12, 29, 0, 6).timestamp()
+        self.tick(viewer)
+        self.assertIn(" · 30 min · quiet 26:01 · ", self.bottom[-1][0])
+
+    def test_13d_the_screen_cuts_the_status_line_at_every_drawing(self):
+        stream, columns = io.StringIO(), [21]
+        screen = watch_loop.Screen(stream, width=lambda: columns[0])
+        clear = "\r\x1b[0m\x1b[2K"
+        screen.status("x" * 50, "94")
+        self.assertEqual(stream.getvalue(), f"{clear}\x1b[?7l\x1b[94m{'x' * 19}…\x1b[0m\x1b[?7h")
+        columns[0] = 11
+        stream.truncate(0), stream.seek(0)
+        screen.line("A line")
+        self.assertEqual(stream.getvalue(), f"{clear}A line\n\x1b[?7l\x1b[94m{'x' * 9}…\x1b[0m\x1b[?7h")
+        stream.truncate(0), stream.seek(0)
+        screen.status("")
+        self.assertEqual(stream.getvalue(), clear)
+
+    def test_14_a_dead_loop(self):
+        self.there = False
+        viewer = self.following(terminal=True)
+        self.assertEqual(self.checks, [1234])
+        self.assertNotIn("GONE", "\n".join(self.shown))
+        self.log(text("The last words."))
+        shown = self.tick(viewer, 15)
+        self.assertEqual(self.checks, [1234, 1234])
+        self.assertIn("The last words.", shown[0])
+        self.assertEqual(shown[1:], [f"\x1b[1;91mLOOP PROCESS IS GONE  The run died. Its report: {self.report}\x1b[0m"])
+        self.assertEqual(self.bottom[-1][0], "")
+        self.assertEqual(self.tick(viewer, 40), [])
+
+    def test_14b_only_two_misses_in_a_row_count(self):
+        viewer = self.following()
+        self.log(text("Hello."))
+        self.tick(viewer)
+        for answer in (False, None, False, True, False, None, None):
+            self.there = answer
+            self.assertEqual(self.tick(viewer, 15), [])
+        self.assertGreaterEqual(len(self.checks), 7)
+
+    def test_14c_the_last_read_finds_the_end_line(self):
+        self.there = False
+        viewer = self.following()
+        self.tick(viewer, 12)
+        self.write(END)
+        shown = self.tick(viewer, 20)
+        self.assertNotIn("GONE", "\n".join(shown))
+        self.assertTrue(shown[-1].startswith("RUN ENDED"))
+
+    def test_14d_who_is_not_asked(self):
+        self.write(START[:3] + SESSION)  # a report of an older loop
+        self.tick(self.viewer(), 40)
+        self.write(START[3:] + END)  # an ended run
+        self.tick(self.viewer(), 40)
+        self.assertEqual(self.checks, [])
+
+    def test_14e_the_answer_of_windows(self):
+        ours = b'"python.exe","1234","Console","1","11,628 K"\r\n'
+        for output, code, there in (
+            (ours, 0, True),
+            (ours.replace(b"python", b"chrome"), 0, False),
+            (ours.replace(b"1234", b"12345"), 0, False),
+            (b"INFO: No tasks are running which match the specified criteria.\r\n", 0, False),
+            (b"", 0, None),
+            (b"ERROR", 1, None),
+        ):
+            with (
+                self.subTest(output),
+                mock.patch.object(watch_loop.sys, "platform", "win32"),
+                mock.patch.object(watch_loop.subprocess, "run", return_value=mock.Mock(stdout=output, returncode=code)) as run,
+            ):
+                self.assertIs(watch_loop.process_there(1234), there)
+                self.assertEqual(run.call_args.args[0], ["tasklist", "/FI", "PID eq 1234", "/FO", "CSV", "/NH"])
+        for error in (OSError(), subprocess.TimeoutExpired("tasklist", 10)):
+            with mock.patch.object(watch_loop.sys, "platform", "win32"), mock.patch.object(watch_loop.subprocess, "run", side_effect=error):
+                self.assertIsNone(watch_loop.process_there(1234))
+        self.assertTrue(watch_loop.process_there(os.getpid()))  # the real check, on this Python
+
+    def test_16_without_a_terminal_a_long_call_is_a_line(self):
+        viewer = self.following()
+        self.log(call("Bash", description="Run the tests"))
+        self.now = BASE + 10
+        self.tick(viewer)
+        shown = self.tick(viewer, 111)
+        self.assertEqual(shown, ["| 23:42     still running: Run the tests, 2 min"])
+        self.assertEqual(self.tick(viewer, 298), [])
+        self.assertEqual(self.tick(viewer), ["| 23:47     still running: Run the tests, 7 min"])
+        self.log(result("ok"))
+        self.assertEqual(self.tick(viewer, 400), [])
+        self.write(END)
+        self.tick(viewer, 9)
+        self.assertNotIn("\x1b", "\n".join(self.shown))
+
+    def test_16b_who_gets_colours(self):
+        terminal, pipe = mock.Mock(), mock.Mock()
+        terminal.isatty.return_value, pipe.isatty.return_value = True, False
+        self.assertFalse(watch_loop.turn_on_ansi(pipe))
+        kernel = mock.Mock()
+        with (
+            mock.patch.object(watch_loop.sys, "platform", "win32"),
+            mock.patch.object(watch_loop.ctypes, "WinDLL", create=True, return_value=kernel) as load,
+        ):
+            kernel.GetStdHandle.return_value = 7
+            kernel.GetConsoleMode.return_value = kernel.SetConsoleMode.return_value = 1
+            self.assertTrue(watch_loop.turn_on_ansi(terminal))
+            kernel.SetConsoleMode.return_value = 0
+            self.assertFalse(watch_loop.turn_on_ansi(terminal))
+            load.side_effect = OSError
+            self.assertFalse(watch_loop.turn_on_ansi(terminal))
+
+    def test_16c_a_failed_ansi_call_gives_plain_output(self):
+        self.write(START + SESSION)
+        for ansi in (False, True):
+            stream = io.StringIO()
+            stream.reconfigure = lambda **_: None
+            with (
+                self.subTest(ansi),
+                mock.patch.object(watch_loop, "turn_on_ansi", return_value=ansi),
+                mock.patch.object(watch_loop.time, "sleep", side_effect=KeyboardInterrupt),
+                mock.patch.object(watch_loop, "process_there", return_value=True),
+                mock.patch.object(watch_loop.sys, "stdout", stream),
+            ):
+                self.assertEqual(watch_loop.main(["GTB"]), 0)
+            self.assertIn("Session 4", stream.getvalue())
+            self.assertEqual("\x1b" in stream.getvalue(), ansi)
 
     def test_15_a_start_beside_a_live_run(self):
         old = ["23:35 |  Session 3 started: build of 15 open items.", "23:35 |  Session 3 id: old-1", "23:35 |  Session 3 finished after 1 minute: done."]

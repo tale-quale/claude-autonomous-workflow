@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 — The viewer gets colours, a status line and a check of the loop's process
+
+`skills/brainstorming/watch_loop.py` (D205 to D207): each session has its own colour, and
+failures, commits and waiting questions stand out. A line at the bottom shows the likely
+item, the time, the silence, the plan use and a long command. When the loop's process is
+gone, the viewer says so. Without a terminal the output stays plain. The manual has a new
+part, "Watch a run".
+
 ## 2026-12-29 — `watch_loop.py` follows a run of the loop, without colours
 
 `skills/brainstorming/watch_loop.py` (D202 to D207): in a second terminal it prints the

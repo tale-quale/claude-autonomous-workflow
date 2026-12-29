@@ -440,12 +440,47 @@ is real money on your OpenRouter account. One check costs about $0.00002, so the
 usually says `less than $0.01`. If OpenRouter gives no number, the line counts the
 checks only. Claude sessions show no dollars, because your plan covers them.
 
+## WATCH A RUN
+
+`python ~/.claude/skills/brainstorming/watch_loop.py [project]`
+
+Run it in a second terminal, in the project's folder or with the project's name. It shows
+live what the running session does. It only reads files and uses no tokens. Ctrl+C closes
+the viewer, never the loop.
+
+Three levels:
+
+1. **The run:** the report's start and end lines, with no bar.
+2. **A session:** a header line, then a bar in the session's colour before each line.
+3. **Inside a session:** the report's sentences stand at the bar. The worker's text is moved
+   in, and its tool calls are moved in further.
+
+The marks:
+
+- `FAILED` (red): a tool call failed. The start of its error follows.
+- `COMMIT` (green): the session made a commit.
+- `WAITS FOR YOU` (yellow): the worker needs your answer. Warnings are yellow too.
+- `RUN ENDED`: the run ended in the normal way.
+- `LOOP PROCESS IS GONE` (red): the loop died without its end line.
+
+The line at the bottom shows the session, its time, how long nothing new came (`quiet`)
+and the plan use. `likely:` is a guess: the first open item of `TODO.md`. `still running:`
+names a command that has run for more than 2 minutes. Without a terminal there are no
+colours and no bottom line; `still running:` then comes as a normal line every 5 minutes.
+
+Two limits. In both cases a growing `quiet` time is the only sign of a dead loop:
+
+- The report of an older loop has no process id, so the viewer cannot see that it died.
+- Windows can give the id of a dead loop to another Python program. Then the viewer takes
+  that program for the loop.
+
 ## FILES
 
 `~/.claude/auto-loop-reports/<project>-<YYYYMMDD-HHMM>.txt`
 : The report of a run: every line it printed. A second run in the same minute adds
   `-2`, `-3` and so on. Each line is written at once, so the file keeps what was
-  printed even when the window is closed.
+  printed even when the window is closed. Its start lines end with `Process id: <N>.`,
+  which the console does not show; the viewer uses it.
 
 `~/.claude/auto-loop-reports/<project>-<YYYYMMDD-HHMM>.jev`
 : Jev's log during a run: one line per check. The run reads it for Jev's cost and

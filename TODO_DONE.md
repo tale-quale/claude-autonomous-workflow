@@ -1667,3 +1667,16 @@ Search it by keyword and read only the matching item. Never read it whole.
   name with its link, and the words that the text was changed; `CHANGELOG.md` has one
   line: the repo is public (D201) and the README gives the credit. Text check only, no
   headless run.
+- [x] [phase 14] **14.2 Colours, the status line and the process check** — D205, D206,
+  D207. Design: `docs/epics/loop-viewer.md`, "The colours", "The status line", "How a
+  run ends", "The loop's one change". After 14.1. Build in `watch_loop.py`: the ANSI
+  start with `ctypes` and its fallback; the colours of the table, the header line and
+  the bar `│` in the session's colour; the status line with all its parts and its
+  drawing rules; `still running`, also as a line every 5 minutes without a terminal;
+  the process check and `LOOP PROCESS IS GONE`. In `test_watch_loop.py`: tests 12, 13,
+  14 and 16, and the rest of test 11. In `docs/auto-loop-manual.md`: a short part "Watch
+  a run" with the command, what the three levels and the marks mean, and the two
+  accepted limits of D205; one line in "FILES" for the process id sentence of the
+  report. Closed when: both test files pass; proof step 2 holds again with colours on
+  (the output holds ANSI codes with a terminal stand-in, and none without);
+  `CHANGELOG.md` has a line.

@@ -222,7 +222,8 @@ One line at the bottom, drawn again every second, in the session's colour:
 - **Session and step**: from the report.
 - **Item**: for a build, the word `likely:` and the title of the first open item under
   `## Now` in the project's `TODO.md`, read once when the session starts. An open item
-  is a line that starts with `- [ ]`. Its title is the bold text at its start, or else
+  is a line that starts with `- [ ]`. Its title is the bold text at its start, after tags
+  such as `[phase 2]`, or else
   its first 40 characters. The project folder is the `cwd` of the transcript. It is a
   guess: the worker picks its item itself. For a design: the first 40 characters of
   its entry. For a triage: nothing.
@@ -237,6 +238,7 @@ One line at the bottom, drawn again every second, in the session's colour:
   more than 2 minutes. It names the newest such call.
 
 Between sessions the line says `between sessions` in place of the session's parts.
+Before the first report and after a run's end there is no status line.
 
 **How it is drawn.** The line is cut to the terminal's width less one column, and the
 width is read again at every drawing. So it never wraps, and a resize is followed.
@@ -246,8 +248,8 @@ row; after it, it draws the status line again.
 **Where it is not drawn.** At its start the viewer turns on the ANSI codes of the
 Windows console with `ctypes` (`SetConsoleMode`, virtual terminal processing). When
 the output is no terminal, or this call fails, there are no colours and no status
-line. Then `still running: <label>, N min` is printed as a normal line, every 5
-minutes.
+line. Then `still running: <label>, N min` is printed as a normal line: when the call passes
+2 minutes, then every 5 minutes.
 
 ## How it starts
 
