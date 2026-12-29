@@ -19,7 +19,7 @@
   Closed when: `python test_watch_loop.py` and `python test_auto_loop.py` pass; proof
   step 2 of the design holds, and its numbers stand in the commit message; the
   `CHANGELOG.md` has a line.
-  Built 2026-12-29; all of these pass. It waits for the `[design]` entry "The 20-line
+  Built 2026-12-29; all of these pass. It waits for the `[owner]` entry "The 20-line
   rule of the viewer" in `## Discovered`: only `BLIND_LINES` in `watch_loop.py`, its
   check in `read_transcript` and the tests 10b and 10c may still change.
 - [ ] [phase 14] **14.2 Colours, the status line and the process check** — D205, D206,
@@ -45,7 +45,7 @@
 
 ## Discovered
 
-- [phase 14] [design] The 20-line rule of the viewer gives false alarms. Blocking question:
+- [phase 14] [owner] The 20-line rule of the viewer gives false alarms. Blocking question:
   when does the viewer say that it understands no line of the transcript? The owner
   accepted "20 new whole lines and none of them counted" (D207, point 1). Measured
   2026-12-29 on the 638 loop sessions whose transcript is still there: Claude Code writes
