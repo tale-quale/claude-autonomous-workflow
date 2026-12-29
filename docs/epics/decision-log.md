@@ -2741,3 +2741,48 @@ session's errors go to a pipe, the `--ask` reader prints no prompt); the viewer 
 while the owner types (`read_answer` calls no tick); the viewer swallows Ctrl+C (no
 code of `Viewer` catches it); a broken console stops the run (the same holds without
 the option); the search for a missing transcript is slow (one folder level).
+
+## 2026-12-29 — The README gets a GitHub look and a logo
+
+Epic: [readme-style](readme-style.md). Phase 1.
+
+**Understanding.** The README gets the usual visual signs of a GitHub project, and the
+project gets a logo. It is for a visitor of the GitHub page. The sections, their order
+and their words stay. No skill, rule or shipped script changes. Done when the checks of
+the epic pass. Not included: moving text to `docs/`, emoji in headings, a GIF, a CI
+setup.
+
+**Assumptions.** The logo is 160 px wide in the README. The `---` lines between
+sections go away. The contents list and all `##` headings stay. The "Keywords" block
+moves to the end. One `## Now` item, no `PLAN.md` line. Tokens per session: 0, since no
+session loads the README.
+
+### D225 — Light polish of the README, and a logo made by the model
+
+**Short:** The owner chose it, 2026-12-29: a centered title block with a logo and four
+static badges, GitHub alert boxes at four places, folding blocks for three optional
+parts, fresh numbers in "About this project". The logo is a hand-written SVG: a ring of
+two arcs that do not touch (decide and build) and a dot in one gap (the agent waits for
+the owner). The owner does not approve the picture and asked the model to confirm the
+design after the review. Rejected: a short landing page with the long parts moved to
+`docs/` (more files to keep in sync, readers must click for details); emoji headings
+and a banner or GIF (the anchors change, the owner must make or approve pictures); a
+"tests passing" badge (no CI proves it).
+
+### D226 — The review of the README design: REVISE, the accepted points are built in
+
+**Short:** Decided by the model on the owner's word ("review it and auto confirm
+after"), 2026-12-29. The Skeptic raised 8 objections; the review cost about 19,000
+tokens, one helper. Built into `readme-style.md`: (1) the logo's geometry and colors
+are fixed in the epic, as dashed circles, so no arc flag can break the picture, and the
+build looks at it when a browser tool is at hand; (2) the arcs differ in length and the
+dot in shape, so the picture does not rest on color; (3) the 32 px icon use is dropped;
+(4) an alert stands only as a block of its own, and the four smallest rewordings are
+named; (5) the title block is plain HTML and quotes the present pitch; (6) no folded
+part holds a heading, each summary line is given, the link check is a throw-away
+script; (7) each count has its command, and the numbers carry "as of December 2026";
+(8) each badge has its text, color and link, "tested on: Windows" replaces "Windows",
+only bare `---` lines outside code blocks go, and "Keywords" stands last. Accepted as a
+limit: nobody sees the alerts and folding blocks drawn before the push. Rejected: the
+numbers are stale the next day (the section held dated counts before); the "Keywords"
+move breaks "the order stays" (the owner confirmed the move).
