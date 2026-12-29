@@ -7,6 +7,10 @@
   2. `skills/brainstorming/test_judge.py`: the model name in requests and answers becomes 1.16 (`typesafe/jev-1.16`, and the dated answer form `typesafe/jev-1.16-<date>`), in 4 places.
   3. Docs that name the current model: `docs/epics/auto-triage.md` (the line "Jev is TypeSafe's decision model" and the `"model"` line of the request body), and the `judge.py` line in `docs/epics/genre-research.md`. Old records keep their version: `CHANGELOG.md`, the decision log, the measured parts, "The switch to Jev 1.14".
   4. Done when: `python skills/brainstorming/test_judge.py` passes; `judge.py --cases skills/brainstorming/judge_cases.json` and `judge.py --design --cases skills/brainstorming/design_cases.json` both exit 0 (about 53 Jev calls, under one cent); `grep -rn "jev-1.14" skills/ --include=*.py` finds nothing; a `CHANGELOG.md` line. If a live check fails, stop and report its lines; do not change cases, lines, questions or the policy.
+  **Status 2026-12-29:** steps 1 to 3 are done, and the unit tests pass. This item waits
+  for the owner to run the two live checks of step 4 in their own terminal. A build
+  session of the loop has no `OPENROUTER_API_KEY`, on purpose (`auto-loop.md`). Still
+  owed after they pass: the `CHANGELOG.md` line and the tick.
 
 ## Discovered
 
@@ -42,3 +46,7 @@
   whether the build skill gets a red-first rule. Numbers:
   docs/epics/agent-skills-ideas.md, "Result". A session on this entry starts from that
   file.
+- [phase 15] `test_lock_e_every_worker_environment_names_the_worker` fails when the suite
+  runs inside a session of the loop — test_auto_loop.py:3464. The session has
+  `AUTO_LOOP_WORKER=1`, and the test asserts that its own environment lacks it. With the
+  variable unset all 126 tests pass. Observed in a build session, 2026-12-29.
