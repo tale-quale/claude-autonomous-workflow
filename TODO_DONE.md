@@ -1713,3 +1713,14 @@ Search it by keyword and read only the matching item. Never read it whole.
     three reads; the warning prints once, after the last.
   Closed when: `python test_watch_loop.py` passes; the `CHANGELOG.md` has a line. Then
   14.1 is closed too, and both move to `TODO_DONE.md`.
+- [x] [phase 15] **15.1 The hook of the loop lock** — D209, D210, D212, D213. Design:
+  `docs/epics/loop-lock.md`; read it whole first. In this order:
+  1. "Proof", step 1: the one or two headless runs with `--settings` and a temp file.
+     Start them from PowerShell. Note which command form starts the hook; the later
+     steps and 15.2 use it. If neither form works, stop and report.
+  2. New `skills/brainstorming/loop_lock.sh` and `skills/brainstorming/loop_lock.py`:
+     "The hook" whole.
+  3. New `skills/brainstorming/test_loop_lock.py`: tests 1 to 5 of "Testing".
+  Do not touch `~/.claude/settings.json` and `auto_loop.py`; 15.2 does.
+  Closed when: `python test_loop_lock.py` passes; the result of step 1 and the command
+  form stand in the commit message; `CHANGELOG.md` has a line.

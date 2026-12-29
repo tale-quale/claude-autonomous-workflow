@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — The hook of the loop lock is built, not yet installed
+
+`skills/brainstorming/loop_lock.sh` and `loop_lock.py` (D209, D210, D212, D213): while a
+fresh lock file is in a project, the hook refuses the file tools and changing git commands
+of manual sessions. Without a lock it uses 0 tokens. Nothing starts it yet; item 15.2
+makes the lock and installs the hook. Item 15.1 is closed.
+
 ## 2026-12-29 — The viewer says that it is blind after 75 lines, not 20
 
 `skills/brainstorming/watch_loop.py` (D208): the warning "understands no line of the

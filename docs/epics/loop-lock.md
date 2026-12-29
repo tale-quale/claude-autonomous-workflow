@@ -62,7 +62,7 @@ and no `date`, so it is the same on Windows, macOS and Linux:
 
 1. `AUTO_LOOP_WORKER` is set: exit 0.
 2. From `$CLAUDE_PROJECT_DIR`, walk up to the first folder that holds a folder `.git`.
-   None: exit 0.
+   None, or a file `.git` comes first: exit 0.
 3. No file `.git/auto-loop.lock`: exit 0.
 4. Else start `loop_lock.py` with the project folder as its argument, stdin passed on,
    and end with its exit code. It tries `python`, then `python3`.
@@ -76,7 +76,8 @@ Step 2, `loop_lock.py`, standard library only:
 - `Edit`, `Write`, `NotebookEdit`: refuse when the target path lies inside the project
   folder. A path outside, such as a memory file, passes.
 - `Bash`, `PowerShell`: look at every `git` that stands at a command's place: at the
-  start, or after `&&`, `||`, `;`, `|`, `(` or a line break. Skip its options (`-C x`,
+  start, or after `&&`, `||`, `;`, `|`, `(`, `&`, `{` or a line break, also behind `then`,
+  `do`, `else`, `!` or `NAME=value`. The text of a heredoc is not looked at. Skip its options (`-C x`,
   `-c x`, and words that start with `-`) and read the subcommand. These pass: `status`,
   `log`, `diff`, `show`, `blame`, `grep`, `ls-files`, `rev-parse`, and `git` with no
   subcommand. Every other subcommand is refused. A `git` inside a quoted text or as an
