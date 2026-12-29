@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 — The viewer says that it is blind after 75 lines, not 20
+
+`skills/brainstorming/watch_loop.py` (D208): the warning "understands no line of the
+transcript" no longer comes at the start of a normal session. Claude Code writes up to 37
+lines there before the first one that counts. Items 14.1 and 14.4 are closed.
+
 ## 2026-12-29 — The viewer gets colours, a status line and a check of the loop's process
 
 `skills/brainstorming/watch_loop.py` (D205 to D207): each session has its own colour, and

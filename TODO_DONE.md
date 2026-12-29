@@ -1680,3 +1680,36 @@ Search it by keyword and read only the matching item. Never read it whole.
   report. Closed when: both test files pass; proof step 2 holds again with colours on
   (the output holds ANSI codes with a terminal stand-in, and none without);
   `CHANGELOG.md` has a line.
+- [x] [phase 14] **14.1 The viewer follows a run and prints it** — D202, D203, D204, D205,
+  D207. Design: `docs/epics/loop-viewer.md`; read it whole first. Build, without colours
+  and without the status line:
+  - In `skills/brainstorming/auto_loop.py`, `start_lines` writes `Process id: <N>.` as
+    its last sentence, with `console=False`. Read only `start_lines` and `say`; find
+    them with a search, and do not read the file whole. `test_auto_loop.py` gets the one
+    test of "Testing", last paragraph; find the tests of the start lines with a search.
+  - New `skills/brainstorming/watch_loop.py`: "The two sources" whole, "The three
+    levels" with the plain header `== Session 4 · build ==` and the bar `|`, "The lines",
+    and "How it starts" whole. A warning sentence prints like any report sentence; one
+    function tells whether a sentence is a warning, and 14.2 colours by it. Of "How a
+    run ends": only the normal end, `RUN ENDED`.
+  - New `skills/brainstorming/test_watch_loop.py`: tests 1 to 11 and 15 of "Testing"; of
+    test 11 the levels and the function that tells a warning sentence.
+  Closed when: `python test_watch_loop.py` and `python test_auto_loop.py` pass; proof
+  step 2 of the design holds, and its numbers stand in the commit message; the
+  `CHANGELOG.md` has a line.
+  Built 2026-12-29; all of these pass. It closes with 14.4, which changes its blind
+  rule.
+- [x] [phase 14] **14.4 The blind rule takes 75 lines** — D208. Design:
+  `docs/epics/loop-viewer.md`; read only "A blind viewer says so" and point 10 of
+  "Testing". Find the places with a search for `BLIND_LINES` and `understands no line`;
+  do not read the two files whole.
+  - `skills/brainstorming/watch_loop.py`: `BLIND_LINES = 75`. The check stays as it is
+    if it already counts from the start of the transcript and never warns after one
+    counted line; else make it so.
+  - `skills/brainstorming/test_watch_loop.py`: test 10b and the colour test of the
+    warning write `BLIND_LINES - 1` lines, see no warning, then one more line and see
+    it. New test: 37 lines that do not count, one that counts, 100 that do not; no
+    warning. The number 37 stands in the test itself. New test: the 75 lines come over
+    three reads; the warning prints once, after the last.
+  Closed when: `python test_watch_loop.py` passes; the `CHANGELOG.md` has a line. Then
+  14.1 is closed too, and both move to `TODO_DONE.md`.

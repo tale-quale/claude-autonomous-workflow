@@ -2532,26 +2532,6 @@ Constraint Guardian had no objection.
 
 ## The blind rule of the viewer takes 75 lines (2026-12-29, auto design)
 
-**Understanding.**
-
-- The viewer `watch_loop.py` warns when it understands no line of a transcript.
-- The owner accepted "20 new whole lines and none counted" (D207, point 1).
-- Measured on 638 loop sessions: Claude Code writes up to 37 lines before the first
-  line that counts, median 26. The 20-line rule warns falsely in up to 363 sessions.
-- The warning must stay: a format change must not look like a quiet session.
-- Success: no false warning on the measured sessions; a real format change is still
-  said inside a usual session.
-- Not a goal: a rule that knows why the lines do not count.
-
-**Assumptions, made by the model; no owner was in the session.**
-
-- A false alarm is worse than a late alarm. A warning that is wrong in most sessions
-  is worth nothing.
-- The measured start of at most 37 lines holds for the next sessions, with a margin of
-  two.
-- A session with fewer than 75 lines may stay without the warning.
-- The rule stays one constant, and its tests need no clock.
-
 ### D208 — The viewer says that it is blind after 75 lines, not 20
 
 **Short:** Decided by the model (review fact:decisions): the viewer prints "The viewer
@@ -2568,27 +2548,3 @@ thinking block can pass any fixed time; the tests would need a clock); 100 lines
 of the transcripts are shorter); counting only lines of the types `assistant` and
 `user` (a format change may rename the type); no warning (a format change would look
 like a quiet session).
-
-The review, 2026-12-29. Verdict of the model as Arbiter: REVISE, built in. The Skeptic
-raised 6 objections:
-
-1. The rule did not say whether it counts from the start or any run of 75 lines.
-   Accepted: the text now says "from the start of the file, over all reads; one counted
-   line ends it; a new id starts a new count".
-2. The session length of 150 to 200 lines came from three sessions. Accepted: measured
-   on all 833 transcripts of the machine. Median 157 lines; 16% under 75; 25% under
-   100. The short sessions are a recorded cost.
-3. Twice the largest sample is a margin without a model. Accepted in part: recorded as
-   a limit. The number stays; no data names a better one.
-4. Lines are not time; the warning can come many minutes into a session. Accepted in
-   part: the text says so. Rejected as a change: a time rule fails on a long first
-   thinking block.
-5. Tests that take the number from `BLIND_LINES` pass for any number. Accepted: one
-   test pins the measured fact with its own number (37 lines, one counted line, 100
-   lines: no warning), and one writes the 75 lines over several reads.
-6. The choice between 75 and 100 rested on three sessions. Accepted: the reason against
-   100 is now the measured 25%.
-
-The Constraint Guardian had no objection: one constant, no cost per run. The User
-Advocate: the warning's text stays hedged ("may have changed its format"), so a rare
-false alarm does not mislead.

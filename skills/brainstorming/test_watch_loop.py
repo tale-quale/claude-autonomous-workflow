@@ -299,7 +299,7 @@ class ViewerTest(unittest.TestCase):
 
     def test_10b_a_viewer_that_understands_no_line_says_so_once(self):
         viewer = self.following()
-        self.log(*[{"type": "new"}] * 19)
+        self.log(*[{"type": "new"}] * (watch_loop.BLIND_LINES - 1))
         self.assertEqual(self.tick(viewer), [])
         self.log({"type": "new"})
         self.assertIn("understands no line of the transcript", self.tick(viewer)[0])
@@ -308,8 +308,27 @@ class ViewerTest(unittest.TestCase):
 
     def test_10c_one_line_that_counts_is_enough(self):
         viewer = self.following()
-        self.log(text("Hello."), *[{"type": "new"}] * 50)
+        self.log(text("Hello."), *[{"type": "new"}] * watch_loop.BLIND_LINES)
         self.assertEqual(len(self.tick(viewer)), 1)
+
+    def test_10d_the_start_of_a_real_transcript_gives_no_warning(self):
+        viewer = self.following()
+        self.log(*[{"type": "new"}] * 37)  # the largest start of 638 measured sessions (D208)
+        self.assertEqual(self.tick(viewer), [])
+        self.log(text("Hello."))
+        self.assertEqual(len(self.tick(viewer)), 1)
+        self.log(*[{"type": "new"}] * 100)
+        self.assertEqual(self.tick(viewer), [])
+
+    def test_10e_the_lines_are_counted_over_all_reads(self):
+        viewer = self.following()
+        shown = []
+        for count in (30, 30, watch_loop.BLIND_LINES - 60):
+            self.assertEqual(shown, [])
+            self.log(*[{"type": "new"}] * count)
+            shown = self.tick(viewer)
+        self.assertEqual("\n".join(shown).count("understands no line of the transcript"), 1)
+        self.assertEqual(self.tick(viewer), [])
 
     def test_11_the_levels(self):
         self.columns = 50
@@ -413,8 +432,10 @@ class ViewerTest(unittest.TestCase):
             self.assertIn(part, shown)
         self.write(["23:40 |  Warning: the 5-hour limit is 90% used."])
         self.assertIn("\x1b[1;93mWarning: the 5-hour limit is 90% used.\x1b[0m", self.tick(viewer, 2)[0])
-        self.log(*[{"type": "new"}] * 20, session="bbb-2")
+        self.log(*[{"type": "new"}] * (watch_loop.BLIND_LINES - 1), session="bbb-2")
         self.write(["23:40 |  Session 4 id: bbb-2"])
+        self.assertNotIn("understands no line", "\n".join(self.tick(viewer, 3)))
+        self.log({"type": "new"}, session="bbb-2")
         self.assertIn("\x1b[1;93mThe viewer understands no line", "\n".join(self.tick(viewer, 3)))
         self.write(["23:40 |  Session 4 id: ccc-3"])
         self.tick(viewer, 2)
