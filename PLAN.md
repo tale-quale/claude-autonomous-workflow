@@ -141,7 +141,7 @@ A second terminal shows live what the running session does. No model reads the r
 **Done when:** both test files pass, and the owner watched one real run with it —
 [loop-viewer](docs/epics/loop-viewer.md), "Proof".
 
-## Phase 15 — Manual sessions keep off a running loop
+## Phase 15 — Manual sessions keep off a running loop · done 2026-12-29
 
 While the loop runs in a project, no manual session changes that project.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 — Manual sessions keep off a running loop
+
+`auto_loop.py` holds a lock file in `.git` while it runs, and the hook is installed in the
+owner's `~/.claude/settings.json` (D209 to D213): a manual session in that project is
+refused file edits and changing git commands until the run ends. The loop's own sessions
+pass. The manual has a new part, "Manual sessions during a run". Item 15.2 and phase 15 are
+closed.
+
 ## 2026-12-29 — The hook of the loop lock is built, not yet installed
 
 `skills/brainstorming/loop_lock.sh` and `loop_lock.py` (D209, D210, D212, D213): while a

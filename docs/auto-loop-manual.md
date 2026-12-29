@@ -474,6 +474,36 @@ Two limits. In both cases a growing `quiet` time is the only sign of a dead loop
 - Windows can give the id of a dead loop to another Python program. Then the viewer takes
   that program for the loop.
 
+## MANUAL SESSIONS DURING A RUN
+
+While a run goes on, a hook holds your other Claude sessions off the project. You install
+it once: `README.md`, "Install". The run touches the lock file every 10 seconds, also
+while it waits for a plan limit.
+
+- **Refused:** the file tools inside the project, and git commands that change the repo,
+  such as `git add`, `git commit` and `git push`. The session tells you that the loop runs.
+- **Passes:** reading, tests, scripts, files outside the project, and `git status`, `log`,
+  `diff`, `show`, `blame`, `grep`, `ls-files` and `rev-parse`.
+- **To write anyway:** stop the loop with Ctrl+X or Ctrl+C. Writes work again when the run
+  ends. After a killed loop they work again within 30 seconds.
+
+The limits:
+
+- Other shell writes pass: `echo > file`, a script that commits, a git alias, `gh`.
+- The hook looks at the folder where the session started. A session from another project
+  can still write here by a full path or `git -C`. A session started here is also refused
+  `git -C ../other commit`.
+- A session that is in the middle of an edit when the loop starts leaves its half-done
+  files in the project.
+- File tools of MCP servers are not checked.
+- For up to 10 seconds after the computer wakes from sleep, the hook lets writes pass.
+- A rare reading command, such as `git shortlog`, is refused.
+- With no folder `.git` in the project (a worktree or a submodule has a file), the run
+  makes no lock and says so at its start.
+- It is tested on Windows only.
+
+Design: [loop-lock](epics/loop-lock.md).
+
 ## FILES
 
 `~/.claude/auto-loop-reports/<project>-<YYYYMMDD-HHMM>.txt`
@@ -486,6 +516,9 @@ Two limits. In both cases a growing `quiet` time is the only sign of a dead loop
 : Jev's log during a run: one line per check. The run reads it for Jev's cost and
   deletes it at the end.
 
+`.git/auto-loop.lock`
+: The lock of a run, an empty file. The run deletes it at its end.
+
 `TODO.md`, `PLAN.md`, `docs/epics/`, `docs/epics/decision-log.md`
 : What the sessions read and write in the project.
 
@@ -497,6 +530,10 @@ Two limits. In both cases a growing `quiet` time is the only sign of a dead loop
 `OPENROUTER_API_KEY`
 : Your OpenRouter key, for Jev. Required. Build sessions do not get it, so a project
   cannot spend from it.
+
+`AUTO_LOOP_WORKER`
+: The run sets it for its own sessions, so that the hook lets them work. Do not set it
+  yourself.
 
 ## EXIT STATUS
 
@@ -567,6 +604,6 @@ python "$HOME\.claude\skills\brainstorming\auto_loop.py" --pass 0.8 --review 0.5
 ## SEE ALSO
 
 [auto-loop](epics/auto-loop.md), [auto-loop-unattended](epics/auto-loop-unattended.md),
-[loop-order](epics/loop-order.md), [soft-stop](epics/soft-stop.md),
+[loop-order](epics/loop-order.md), [loop-lock](epics/loop-lock.md), [soft-stop](epics/soft-stop.md),
 [auto-triage](epics/auto-triage.md), `skills/brainstorming/auto-triage.md`,
 `skills/brainstorming/auto-design.md`.

@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -320,6 +321,8 @@ class LoopTest(unittest.TestCase):
         self.addCleanup(os.chdir, os.getcwd())
         self.root = Path(tmp.name) / "toy"
         (self.root / "docs" / "epics").mkdir(parents=True)
+        (self.root / ".git").mkdir()  # the place of the lock file
+        self.lock_file = self.root / ".git" / "auto-loop.lock"
         os.chdir(self.root)
         (self.root / "PLAN.md").write_bytes(b"# Plan\n\nA one-file greeting script.\n\n## Phase 1\n")
         (self.root / auto_loop.DECISION_LOG).write_bytes("# Decision log\n\n### D1 — The command\n".encode("utf-8"))
@@ -414,6 +417,7 @@ class LoopTest(unittest.TestCase):
         ):
             os.environ.pop(judge.KEY_VAR, None)
             os.environ.pop(judge.COST_LOG_VAR, None)
+            os.environ.pop(auto_loop.WORKER_VAR, None)  # a worker of a real run may run these tests
             if key:
                 os.environ[judge.KEY_VAR] = key
             os.environ.update(environ or {})
@@ -3391,6 +3395,87 @@ class LoopTest(unittest.TestCase):
                 self.assertEqual(said[first - 1], f"Process id: {os.getpid()}.")
                 self.assertNotIn("Process id", out)
                 self.write([ITEM], [MAIN])
+
+    # The lock file: docs/epics/loop-lock.md, "Testing", last paragraph.
+
+    def wait_until(self, true):
+        deadline = time.monotonic() + 10
+        while not true():
+            self.assertLess(time.monotonic(), deadline, "the lock thread did not do it")
+            time.sleep(0.01)
+
+    def test_lock_a_the_lock_is_there_during_the_run_only(self):
+        seen = []
+
+        def session():
+            seen.append(self.lock_file.is_file())
+            return self.then(items=[], commit="Built")()
+
+        self.run_loop("1", sessions=[session])
+        self.assertEqual(seen, [True])
+        self.assertFalse(self.lock_file.exists())
+        self.assertNotIn(auto_loop.NO_LOCK, " ".join(self.said))
+
+    def test_lock_b_ctrl_c_deletes_the_lock(self):
+        seen = []
+
+        def session():
+            seen.append(self.lock_file.is_file())
+            return stream(code=KeyboardInterrupt())
+
+        code, _, _ = self.run_loop("1", sessions=[session])
+        self.assertEqual((code, seen), (1, [True]))
+        self.assertFalse(self.lock_file.exists())
+
+    def test_lock_c_the_thread_touches_the_lock_and_makes_it_again(self):
+        with mock.patch.object(auto_loop, "LOCK_SECONDS", 0.02), auto_loop.hold_lock(self.lock_file):
+            os.utime(self.lock_file, (1, 1))
+            self.wait_until(lambda: self.lock_file.stat().st_mtime > 1)
+            self.lock_file.unlink()
+            self.wait_until(self.lock_file.exists)
+        self.assertFalse(self.lock_file.exists())
+
+    def test_lock_d_the_thread_lives_through_an_oserror(self):
+        real, failed = Path.touch, []
+
+        def touch(path, *args, **more):
+            if len(failed) < 3:
+                failed.append(threading.current_thread())
+                raise PermissionError("in use")
+            real(path, *args, **more)
+
+        with (
+            mock.patch.object(auto_loop, "LOCK_SECONDS", 0.02),
+            mock.patch.object(Path, "touch", touch),
+            auto_loop.hold_lock(self.lock_file),
+        ):
+            self.wait_until(self.lock_file.exists)
+        self.assertEqual(len(failed), 3)
+        self.assertIsNot(failed[2], threading.current_thread())
+        self.assertFalse(self.lock_file.exists())
+
+    def test_lock_e_every_worker_environment_names_the_worker(self):
+        self.write([ITEM], [])
+        build = self.then("Which one?\n\nAWAITING USER DECISION", commit="Waits")
+        self.run_loop("1", "--ask", sessions=[build, self.then(items=[], commit="Built")], answers=["The first."])
+        self.assertEqual((len(self.claude.probes), len(self.claude.calls)), (1, 2))  # the second call resumes the build
+        for _, env, _ in self.claude.probes + self.claude.calls:
+            self.assertEqual(env["AUTO_LOOP_WORKER"], "1")
+        self.assertNotIn("AUTO_LOOP_WORKER", os.environ)
+
+    def test_lock_f_no_folder_git_gives_the_sentence_and_no_lock(self):
+        self.lock_file.parent.rmdir()
+        self.lock_file.parent.write_bytes(b"gitdir: ../main/.git/worktrees/toy\n")
+        self.run_loop("1", sessions=[self.then(items=[], commit="Built")])
+        self.assertEqual(self.said.count(auto_loop.NO_LOCK), 1)
+        self.assertEqual(self.lock_file.parent.read_bytes()[:7], b"gitdir:")
+
+    def test_lock_g_the_lock_is_found_like_the_hook_finds_it(self):
+        (self.root / "sub" / "deep").mkdir(parents=True)
+        os.chdir(self.root / "sub" / "deep")
+        self.assertTrue(os.path.samefile(auto_loop.lock_path().parent, self.lock_file.parent))
+        (self.root / "sub" / ".git").write_bytes(b"gitdir: x\n")
+        self.assertIsNone(auto_loop.lock_path())
 
 
 class ReadAnswerTest(unittest.TestCase):

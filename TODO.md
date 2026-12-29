@@ -9,22 +9,6 @@
   running loop. Closed when he says that it is good; then mark phase 14 done in
   `PLAN.md`, and add a `CHANGELOG.md` line. What he finds wrong is a finding for
   `## Discovered`.
-- [ ] [phase 15] **15.2 The loop makes the lock, and the hook is installed** — D211,
-  D213. Design: `docs/epics/loop-lock.md`, "The lock file", "The loop's own sessions",
-  "Install", "Proof". After 15.1. Build:
-  - In `skills/brainstorming/auto_loop.py`: the project folder by the walk up, the
-    lock with its thread, the delete at the end, the report sentence when there is no
-    lock, and `AUTO_LOOP_WORKER=1` for every `claude` process the loop starts. Find
-    the places with a search for `Popen` and `environ`; do not read the file whole.
-  - In `test_auto_loop.py`: the tests of "Testing", last paragraph.
-  - "Proof", step 3: the two headless runs, started from PowerShell.
-  - Then the hook entry in `~/.claude/settings.json`, with the command form of 15.1;
-    read the file first and change nothing else in it. `README.md` and
-    `docs/auto-loop-manual.md` as "Install" says.
-  Closed when: both test files pass; proof step 3 holds, and its two results stand in
-  the commit message; a new manual session lists no hook error; `PLAN.md` marks phase
-  15 done; `CHANGELOG.md` has a line.
-
 - [ ] [phase 16] **16.1 The red-first measurement** — D216, D217. Design:
   `docs/epics/agent-skills-ideas.md`, Part 3; read that part, and no other part. Build:
   - New `docs/epics/red-first-measure.py`, as "The script" to "Per commit" say. It

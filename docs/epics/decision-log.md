@@ -2551,18 +2551,6 @@ like a quiet session).
 
 ## The loop lock (2026-12-29)
 
-**Understanding.** While `auto_loop.py` runs in a project, a manual Claude session
-must not change that project: its edits and commits can mix with the worker's. The lock
-is for the owner, who opens sessions beside a running loop. It must cost 0 tokens when
-no loop runs and add no start-up text. It is over at most 30 seconds after the loop
-ends, by any way. Not a goal: the owner's editor, every possible shell write, a second
-loop. Design: `loop-lock.md`.
-
-**Assumptions.** The lock is per project. It stays during a plan-limit wait. Headless
-runs outside the loop count as manual sessions. A session with unsaved work stays open
-and writes after the loop. The hook entry lives in `~/.claude/settings.json`, and the
-README shows it.
-
 ### D209 — A hook guards the lock, not a rule
 
 **Short:** The owner asked for the cheapest way, 2026-12-29: a `PreToolUse` hook checks

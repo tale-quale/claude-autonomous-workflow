@@ -184,6 +184,29 @@ start-up text. In `~/.claude/settings.json`:
 `/name`. Hide only skills that you never want the agent to start alone. The full list
 used here and the check: [cheaper-sessions](docs/epics/cheaper-sessions.md), Part 1.
 
+**Optional, if you use the auto loop:** a hook that holds your manual sessions off a
+project while the loop runs in it. Add this to `~/.claude/settings.json`, with your own
+full path:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "C:/Users/you/.claude/skills/brainstorming/loop_lock.sh" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+It refuses file edits and changing git commands there until the loop ends. It uses no
+tokens without a loop, and adds about 0.1 seconds to each edit and shell call (about
+1 second while the loop runs). Tested on Windows only.
+
 ---
 
 ## Make it yours: language level and other settings
@@ -294,7 +317,8 @@ question, and a summary. The report is saved to
 ```
 
 Don't work in the project while a run goes on: a session may commit your unfinished
-edits. Full manual: [docs/auto-loop-manual.md](docs/auto-loop-manual.md).
+edits. An optional hook holds your manual Claude sessions off; see [Install](#install).
+Full manual: [docs/auto-loop-manual.md](docs/auto-loop-manual.md).
 
 ---
 

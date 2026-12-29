@@ -21,10 +21,11 @@ Exit codes: 0 the run ended by its rules or by Ctrl+X; 1 a session failed, left 
 or made no progress; 2 a start check failed, and no session started.
 Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/loop-order.md, docs/epics/limit-resume.md,
 docs/epics/review-effort.md, docs/epics/short-report.md, docs/epics/waits-list.md, docs/epics/fable-designs.md,
-docs/epics/soft-stop.md and docs/epics/roles-in-loop.md in the workflow repo.
+docs/epics/soft-stop.md, docs/epics/roles-in-loop.md and docs/epics/loop-lock.md in the workflow repo.
 """
 
 import argparse
+import contextlib
 import json
 import os
 import queue
@@ -77,6 +78,10 @@ WAITED_WORDS = 4  # of an entry, without its marks: an open item that holds them
 TRIAGE_ENTRIES = 10  # the most entries one triage takes
 RESULT_CHARACTERS = 200  # of a failed session's text
 POLL_SECONDS = 1  # how often the reader of a session looks at the clock and the keys and lets Ctrl+C through
+LOCK_FILE = "auto-loop.lock"  # in the folder .git: loop_lock.sh holds manual sessions off while it is fresh
+LOCK_SECONDS = 10  # how often the run touches it; loop_lock.py takes one of 30 seconds as left by a killed loop
+WORKER_VAR = "AUTO_LOOP_WORKER"  # set for every `claude` process of the run, so that the hook lets it work
+NO_LOCK = "No lock for manual sessions: this project has no .git folder of its own. Do not change files here by hand."
 CTRL_X = "\x18"  # the key that stops the run after the session that runs
 SPECIAL_KEYS = ("\x00", "\xe0")  # the first code of a key that gives two
 KEY_LINE = "Ctrl+X stops the run after the current session. Ctrl+C stops it at once."  # the last start line when the key is on
@@ -189,6 +194,54 @@ def keep_awake(on: bool) -> None:
         ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | (ES_SYSTEM_REQUIRED if on else 0))
     except (AttributeError, OSError):
         pass  # Windows drops the request when the script ends in any way
+
+
+def lock_path() -> Path | None:
+    """The lock file of this project, found the way loop_lock.sh finds it; None with no folder .git on the way up."""
+    for folder in (Path.cwd(), *Path.cwd().parents):
+        found = folder / ".git"
+        if found.is_dir():
+            return found / LOCK_FILE
+        if found.exists():  # a worktree or a submodule
+            return None
+    return None
+
+
+@contextlib.contextmanager
+def hold_lock(path: Path | None):
+    """Keep the lock file fresh while the block runs, also while the run waits for a plan limit; then delete it."""
+    if path is None:
+        yield
+        return
+    ended = threading.Event()
+
+    def touch() -> None:
+        try:
+            path.touch()
+        except OSError:
+            pass  # the next touch tries again
+
+    def keep() -> None:
+        while not ended.wait(LOCK_SECONDS):
+            touch()
+
+    touch()
+    keeper = threading.Thread(target=keep, daemon=True)
+    keeper.start()
+    try:
+        yield
+    finally:
+        ended.set()
+        keeper.join(timeout=10)  # so that no late touch brings the file back
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass  # it is stale after 30 seconds
+
+
+def worker_env() -> dict[str, str]:
+    """The environment of a `claude` process of the run."""
+    return {**os.environ, WORKER_VAR: "1"}
 
 
 def read_lines(stream, put) -> None:
@@ -844,6 +897,7 @@ class Run:
         self.shown_id = ""  # the session id that the id line of that session printed
         self.early = ""  # the warning that a helper start before the pause prints once; empty when none may print
         self.mcp_warned: set[str] = set()  # the `.mcp.json` warnings of this session, over all its parts
+        self.lock = lock_path()  # the lock file of the project; None when the run makes none
         self.key = key_on()  # whether the run checks Ctrl+X
         self.stop_asked = False  # whether the owner pressed Ctrl+X; it cannot be taken back
         self.running = 0  # the number of the session that runs, from its start line to its end line; 0 between sessions
@@ -1077,7 +1131,7 @@ class Run:
             elif isinstance(event, dict) and event.get("type") == "result":
                 self.count(event)
 
-        env = dict(os.environ)
+        env = worker_env()
         env.pop(judge.KEY_VAR, None)
         env.pop(judge.COST_LOG_VAR, None)
         try:
@@ -1191,7 +1245,7 @@ class Run:
         """Run one session and report it: "ok", "failed", "waits", "no progress" or "unchanged"."""
         before = read_state()
         self.announce(number, step, entry, before)
-        env = dict(os.environ)
+        env = worker_env()
         env.pop(judge.COST_LOG_VAR, None)
         if step == "build":
             env.pop(judge.KEY_VAR, None)  # the key is Jev's, and a project must not spend from it
@@ -1515,7 +1569,7 @@ class Run:
 
     def start_lines(self) -> None:
         """The project, the mode and the week line, the cap if any, the plan tier, the four models and efforts, then the
-        plan use from the probe, and the line of Ctrl+X when the key is on."""
+        plan use from the probe, a line when the run makes no lock, and the line of Ctrl+X when the key is on."""
         line = f"{self.week_line}%"
         if self.until == "week":
             mode = f"It runs until the weekly limit reaches {line}, and it waits for each reset of the 5-hour limit."
@@ -1536,6 +1590,8 @@ class Run:
         )
         use = self.plan_use()
         self.say(f"Plan used now: {use}." if use else "Plan used now: unknown. The start probe found no plan numbers.")
+        if self.lock is None:
+            self.say(NO_LOCK)
         if self.key:
             self.say(KEY_LINE)
         self.say(f"Process id: {os.getpid()}.", console=False)  # watch_loop.py reads it
@@ -1729,7 +1785,8 @@ def main(argv: list[str] | None = None) -> int:
         run.unsaved = problem.strerror or str(problem)
     keep_awake(True)
     try:
-        return run.loop()
+        with hold_lock(run.lock):
+            return run.loop()
     finally:
         keep_awake(False)
 
