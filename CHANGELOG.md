@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — Jev 1.16 in both modes
+
+`judge.py` asks `typesafe/jev-1.16` in the auto triage and in the auto loop (D220). The unit
+tests pass. The two live checks did not run on the changed script; the owner closed the item
+without them. The side-by-side run of the same day passed both checks on 1.16. If the next
+auto loop run shows problems with Jev, the item opens again.
+
 ## 2026-12-29 — The lock test passes inside a session of the loop
 
 The test of the worker variable failed when a build session of the loop ran it, because

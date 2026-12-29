@@ -2675,23 +2675,6 @@ file is about the decision log); a cut at every session start (costs a call each
 
 Epic: [auto-triage](auto-triage.md), "The switch to Jev 1.16". Phase 3.
 
-Understanding:
-
-- `judge.py` asks Jev 1.16 instead of 1.14, for the auto triage and the auto loop.
-- Why: 1.16 is the newest release, has long-term support until at least 2028-12-16, and
-  stops heavy changes with a wider margin.
-- All lines and limits stay: pass line 0.65, review line 0.70, `TOUCH_LIMIT`,
-  `WAIT_LIMIT`.
-- Success: the unit tests pass and both live checks pass on 1.16.
-- Not in scope: new lines, new cases, new questions, a change of the policy.
-
-Assumptions:
-
-- The version stays pinned; the alias stays rejected, as in D117.
-- A small fix: no new epic file, no `PLAN.md` line, one `## Now` item.
-- If a live check fails in the build, the build stops and reports; the owner decides
-  again.
-
 ### D220 — Jev 1.16 in both modes, same lines, pinned version
 
 **Short:** The owner chose this, 2026-12-29: `judge.py` asks `typesafe/jev-1.16` in the
