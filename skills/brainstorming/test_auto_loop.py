@@ -239,6 +239,14 @@ def sentences(out):
     return found
 
 
+def printed(report):
+    """What a report holds of the console's lines: all of it but the one process id line, which the console lacks."""
+    text, found = re.subn(rf"(?m)^\d\d:\d\d \|  Process id: {os.getpid()}\.\n", "", report.read_bytes().decode("utf-8"))
+    if found != 1:
+        raise AssertionError(f"{found} process id lines in {report}")
+    return text
+
+
 class FakeGit:
     """Stands in for auto_loop.git: the commits, the lines of the status, and where the folder lies."""
 
@@ -1189,7 +1197,7 @@ class LoopTest(unittest.TestCase):
             ],
         )
         with self.subTest("the file holds every printed line"):
-            self.assertEqual(self.report_file.read_bytes().decode("utf-8"), out)
+            self.assertEqual(printed(self.report_file), out)
         Path("docs/epics/sweep-counts.md").unlink()  # the draft file of the run above would wait in every later run
         self.report_file.unlink()  # the report of the run above would give the next run a name with `-2`
         with self.subTest("an item whose text changes is not closed"):
@@ -1220,13 +1228,13 @@ class LoopTest(unittest.TestCase):
                     "Nothing waits for you.",
                 ],
             )
-            self.assertEqual(self.report_file.read_bytes().decode("utf-8"), out)
+            self.assertEqual(printed(self.report_file), out)
         with self.subTest("each line is in the file when it prints"):
             self.write([ITEM])
             self.report_file.unlink()
 
             def session():
-                self.assertEqual(self.report_file.read_bytes().decode("utf-8"), self.out.getvalue())
+                self.assertEqual(printed(self.report_file), self.out.getvalue())
                 self.assertIn("Session 1 started", self.out.getvalue())
                 return self.then(items=[])()
 
@@ -1257,8 +1265,8 @@ class LoopTest(unittest.TestCase):
         self.assertNotEqual(out, first_out)
         self.assertEqual(sorted(self.reports.iterdir()), [second, self.report_file])
         with self.subTest("each file holds the lines of its own run"):
-            self.assertEqual(self.report_file.read_bytes().decode("utf-8"), first_out)
-            self.assertEqual(second.read_bytes().decode("utf-8"), out)
+            self.assertEqual(printed(self.report_file), first_out)
+            self.assertEqual(printed(second), out)
         with self.subTest("the third run of the same minute"):
             self.write([ITEM])
             _, out, _ = self.run_loop("1", sessions=[self.then()])
@@ -3373,6 +3381,16 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(self.said.count(line), 1)
         self.assertEqual(self.roles_said(), "Roles in 1 of 1 designs: /ciso 1. Answers: 1 changed the design.")
         self.assertIn("Session 1 finished after 5 minutes: decided D2: the greeting moves." + PLAN, self.said)
+
+    def test_the_report_alone_holds_the_process_id_as_its_last_start_line(self):
+        for presses in (None, 0):
+            with self.subTest("the key is off" if presses is None else "the key is on"):
+                _, out, _ = self.run_loop(sessions=[self.then(items=[], entries=[])], presses=presses)
+                said = sentences(self.report_text())
+                first = next(place for place, line in enumerate(said) if line.startswith("Session 1 started: "))
+                self.assertEqual(said[first - 1], f"Process id: {os.getpid()}.")
+                self.assertNotIn("Process id", out)
+                self.write([ITEM], [MAIN])
 
 
 class ReadAnswerTest(unittest.TestCase):

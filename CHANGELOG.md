@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 — `watch_loop.py` follows a run of the loop, without colours
+
+`skills/brainstorming/watch_loop.py` (D202 to D207): in a second terminal it prints the
+report's sentences, the worker's texts, its tool calls, failures and commits, in three
+levels. It uses no tokens. The loop writes `Process id: <N>.` into its report, not on the
+console. Item 14.1 stays open: the rule for "understands no line of the transcript" gives
+false alarms and waits for a decision.
+
 ## 2026-12-29 — The README credits the source of the `brainstorming` skill
 
 The repo is public (D201), and the README gives the credit: both skills, the collection, its

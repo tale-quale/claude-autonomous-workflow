@@ -1538,6 +1538,7 @@ class Run:
         self.say(f"Plan used now: {use}." if use else "Plan used now: unknown. The start probe found no plan numbers.")
         if self.key:
             self.say(KEY_LINE)
+        self.say(f"Process id: {os.getpid()}.", console=False)  # watch_loop.py reads it
 
     def loop(self) -> int:
         """The whole run: the start lines, the sessions, then the report's end and the summary. The exit code."""

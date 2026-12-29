@@ -87,6 +87,7 @@ the text.
 | `Entry: ` | the entry of a design session |
 | `Session <N> id: <id>` | the transcript to follow; a later id of the same session replaces it |
 | `Session <N> finished after `, `Session <N> was cut `, `Session <N> stopped by Ctrl+C` | the session's part is over |
+| `Session <N> goes on ` | the session runs again, after a reset or an answer. The loop prints its id only when it changed, so the viewer reads on in the same transcript |
 | `Run stopped: ` | no session runs any more |
 | `The report is saved in `, `The report could not be saved in ` | the report's end line: the run ended in the normal way |
 
@@ -177,7 +178,8 @@ spaces, so all texts start in one column.
 `Warning:`, `Run stopped:` or `Waits for you:`, or fits `Session <N> was cut`,
 `Session <N> stopped by Ctrl+C` or `Session <N> asks:`, or is a
 `Session <N> finished after …: ` sentence whose part after the colon starts with
-`it failed`, `it ran over` or `it ended without`. The build checks these words against
+`it failed`, `it ran over`, `it ended without`, or another outcome with which the loop
+ends a session as failed (the pattern `WARNING` in `watch_loop.py`). The build checks these words against
 the `say` calls of `auto_loop.py` with a search, and corrects the list where the loop
 says it another way.
 
