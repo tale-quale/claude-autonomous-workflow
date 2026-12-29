@@ -1834,3 +1834,21 @@ Search it by keyword and read only the matching item. Never read it whole.
   waits for the owner. The owner starts one real run with `--watch` in a Windows
   console and says that it is good. Closed on the owner's word. The owner said "is good", 2026-12-29.
 
+- [x] [phase 1] The README gets a GitHub look and a logo — D225, D226. Build exactly
+  what `docs/epics/readme-style.md` says, sections 1 to 7; it is the only design file to
+  read.
+  1. Create `docs/assets/logo.svg` with the SVG text of section 1. Compute the contrast
+     of its three colors against `#ffffff` and `#0d1117`; change a color's lightness
+     only when it is under 3:1.
+  2. Change `README.md`: the title block (section 2), the four badges (section 3), the
+     four alert boxes (section 4), the three folding blocks (section 5), the fresh
+     numbers with "as of December 2026" (section 6), the small moves (section 7).
+     `README.md` has LF line endings; keep them.
+  3. Run the checks of the epic's "Checks" with a throw-away script, and do not commit
+     the script.
+  4. `CHANGELOG.md`: one entry.
+  Closed when: every check of "Checks" passes; `git diff` shows no changed `##` heading
+  line in `README.md`; `git ls-files --eol README.md` still shows `w/lf`. Text and one
+  picture only: no unit tests to write. The owner's look at the page on GitHub after a
+  push does not hold this item open.
+

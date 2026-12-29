@@ -1,7 +1,15 @@
-# claude-autonomous-workflow
-
-**A token-efficient workflow for Claude Code: plan with `/brainstorming`, build with
-`/goal`, and let a script run both for hours without you.**
+<div align="center">
+<img src="docs/assets/logo.svg" width="160" alt="claude-autonomous-workflow logo">
+<h1>claude-autonomous-workflow</h1>
+<p><b>A token-efficient workflow for Claude Code: plan with <code>/brainstorming</code>, build with
+<code>/goal</code>, and let a script run both for hours without you.</b></p>
+<p>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
+<a href="#requirements"><img src="https://img.shields.io/badge/tested%20on-Windows-blue" alt="tested on: Windows"></a>
+<a href="#requirements"><img src="https://img.shields.io/badge/Python%203-no%20dependencies-blue" alt="Python 3: no dependencies"></a>
+<a href="https://claude.com/claude-code"><img src="https://img.shields.io/badge/built%20for-Claude%20Code-D97757" alt="built for: Claude Code"></a>
+</p>
+</div>
 
 This repo holds a complete, tested setup for working with
 [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. It gives you:
@@ -17,12 +25,6 @@ Every rule here was measured on real sessions. The main goal is simple: **get
 reliable work from the agent at the lowest token cost.** Your plan's 5-hour and weekly
 limits then last longer.
 
-> Keywords: Claude Code workflow, CLAUDE.md template, Claude Code skills, autonomous
-> coding agent, AI agent loop, token optimization, prompt caching, headless
-> `claude -p`, `/goal`, AI pair programming, agentic software development.
-
----
-
 ## Contents
 
 - [The idea in one picture](#the-idea-in-one-picture)
@@ -37,8 +39,6 @@ limits then last longer.
 - [Repo layout](#repo-layout)
 - [About this project](#about-this-project)
 - [License](#license)
-
----
 
 ## The idea in one picture
 
@@ -77,8 +77,6 @@ When the agent needs you, its reply ends with the exact line
 `AWAITING USER DECISION`. A loop or a script can match that line. It does not have to
 guess from the text.
 
----
-
 ## How it saves tokens, and how much
 
 Claude Code sends the whole context again on every call. So a long start-up text, a
@@ -111,16 +109,16 @@ the plan limit counts tokens.
 - Some jobs cost **70–90% less**: sorting the queue, searching the skill library,
   reading store reviews.
 - These numbers combine measured parts. The total was not measured in one A/B test.
-- One caveat: a live check suggests that cache reads count almost nothing toward the
-  plan limit. So the start-up savings help your API bill more than your plan limit.
-  Short sessions and fewer sessions help both.
+
+> [!NOTE]
+> A live check suggests that cache reads count almost nothing toward the
+> plan limit. So the start-up savings help your API bill more than your plan limit.
+> Short sessions and fewer sessions help both.
 
 Every number has its source in [docs/epics/](docs/epics/), for example
 [cheaper-sessions](docs/epics/cheaper-sessions.md),
 [one-item-sessions](docs/epics/one-item-sessions.md) and
 [workflow-audit](docs/epics/workflow-audit.md).
-
----
 
 ## Requirements
 
@@ -134,8 +132,6 @@ Every number has its source in [docs/epics/](docs/epics/), for example
   `OPENROUTER_API_KEY`. The auto triage, the auto loop and `/genre-research` need it.
   The auto loop's checks cost less than $0.01 per run. Each auto triage sends the
   project line, the text of the findings and the proposals to OpenRouter.
-
----
 
 ## Install
 
@@ -154,7 +150,11 @@ Every number has its source in [docs/epics/](docs/epics/), for example
 Edit the files in this repo, not in `~/.claude`. Every new session uses them at once.
 Run `.\link.ps1` again after you move or rename the repo folder.
 
-**macOS or Linux:** create the same links by hand:
+> [!WARNING]
+> The first command overwrites your global `~/.claude/CLAUDE.md`. Back it up first.
+
+<details>
+<summary><b>macOS or Linux:</b> create the same links by hand</summary>
 
 ```sh
 echo "@$PWD/CLAUDE.md" > ~/.claude/CLAUDE.md   # overwrites your global CLAUDE.md
@@ -166,8 +166,13 @@ done
 The skills should work there. `auto_loop.py` was never run on macOS or Linux; Ctrl+X
 works only on Windows.
 
-**Optional, but it saves the most:** hide the features you do not use from the
-start-up text. In `~/.claude/settings.json`:
+</details>
+
+> [!TIP]
+> Optional, but it saves the most: hide the features you do not use from the
+> start-up text.
+
+In `~/.claude/settings.json`:
 
 ```json
 {
@@ -184,9 +189,11 @@ start-up text. In `~/.claude/settings.json`:
 `/name`. Hide only skills that you never want the agent to start alone. The full list
 used here and the check: [cheaper-sessions](docs/epics/cheaper-sessions.md), Part 1.
 
-**Optional, if you use the auto loop:** a hook that holds your manual sessions off a
-project while the loop runs in it. Add this to `~/.claude/settings.json`, with your own
-full path:
+<details>
+<summary><b>Optional, if you use the auto loop:</b> a hook that holds your manual sessions off a project</summary>
+
+It holds them off while the loop runs in that project. Add this to
+`~/.claude/settings.json`, with your own full path:
 
 ```json
 {
@@ -207,7 +214,7 @@ It refuses file edits and changing git commands there until the loop ends. It us
 tokens without a loop, and adds about 0.1 seconds to each edit and shell call (about
 1 second while the loop runs). Tested on Windows only.
 
----
+</details>
 
 ## Make it yours: language level and other settings
 
@@ -227,8 +234,6 @@ not fit you. The most useful places:
 `.claude/CLAUDE.md` holds rules for work on this repo only. Its main rule: the agent
 must refuse a skill design that raises token cost, explain why with numbers, and offer
 a cheaper design. You can copy that rule into your own tool projects.
-
----
 
 ## Daily use by hand
 
@@ -257,8 +262,6 @@ a cheaper design. You can copy that rule into your own tool projects.
 
 When the agent ends with `AWAITING USER DECISION`, it waits for you. Answer, and it
 goes on.
-
----
 
 ## The auto loop: `auto_loop.py`
 
@@ -317,11 +320,10 @@ question, and a summary. The report is saved to
 12:15 |  The 5-hour limit is 100% used. The run waits for its reset at 13:30.
 ```
 
-Don't work in the project while a run goes on: a session may commit your unfinished
-edits. An optional hook holds your manual Claude sessions off; see [Install](#install).
-Full manual: [docs/auto-loop-manual.md](docs/auto-loop-manual.md).
-
----
+> [!WARNING]
+> Don't work in the project while a run goes on: a session may commit your unfinished
+> edits. An optional hook holds your manual Claude sessions off; see [Install](#install).
+> Full manual: [docs/auto-loop-manual.md](docs/auto-loop-manual.md).
 
 ## The extra skills
 
@@ -339,8 +341,6 @@ hidden from the skill list, so it costs no start-up tokens.
   It sends public store reviews to OpenRouter. Design:
   [genre-research](docs/epics/genre-research.md).
 
----
-
 ## Does it work with other agents?
 
 Partly.
@@ -353,8 +353,6 @@ Partly.
 - **The tools are Claude Code only.** Skills, `/goal`, the settings keys and
   `auto_loop.py` (it calls `claude -p` and reads Claude Code's plan limits) need Claude
   Code. They were not tried with another agent.
-
----
 
 ## Repo layout
 
@@ -376,17 +374,15 @@ PLAN.md, TODO.md, CHANGELOG.md   this workflow's own plan and history
 
 Run the tests with `python -m unittest` in a skill folder.
 
----
-
 ## About this project
 
 This workflow is built with itself: every change went through `/brainstorming` and
-`/goal`. Since September 2026 it has:
+`/goal`. Since September 2026 it has, as of December 2026:
 
-- 11 phases of work, each with a measurable "done when" condition;
-- 177 recorded decisions, each with its reason and the options it rejected;
-- 29 design documents, many with measured costs before and after;
-- 320 unit tests for its Python scripts.
+- 15 phases of work, each with a measurable "done when" condition;
+- 226 recorded decisions, each with its reason and the options it rejected;
+- 38 design documents, many with measured costs before and after;
+- 449 unit tests for its Python scripts.
 
 What it shows, for a reader who evaluates the author's work:
 
@@ -401,12 +397,13 @@ What it shows, for a reader who evaluates the author's work:
 
 Issues and ideas are welcome.
 
----
-
 ## License
 
 [MIT](LICENSE). You may use, change and share it, also in commercial work. Keep the
 license text with your copy.
+
+<details>
+<summary>Credits for the <code>brainstorming</code> skill</summary>
 
 The `brainstorming` skill and its review roles
 ([`review-roles.md`](skills/brainstorming/review-roles.md)) began from the skills
@@ -421,3 +418,9 @@ Copyright (c) 2025 Jesse Vincent), and `multi-agent-brainstorming` was submitted
 munir-abbasi
 ([MIT](https://github.com/sickn33/agentic-awesome-skills/blob/ae3d038711182b5f81b7f6b1588be38a6aa6b12e/LICENSE),
 Copyright (c) 2026 Antigravity User).
+
+</details>
+
+> Keywords: Claude Code workflow, CLAUDE.md template, Claude Code skills, autonomous
+> coding agent, AI agent loop, token optimization, prompt caching, headless
+> `claude -p`, `/goal`, AI pair programming, agentic software development.

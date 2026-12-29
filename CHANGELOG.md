@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 — The README gets a GitHub look and a logo
+
+`README.md` opens with a logo (`docs/assets/logo.svg`), a centered title and four badges
+(D225, D226). Four alert boxes hold the warnings and tips. Three optional parts fold away:
+the macOS/Linux install, the loop hook and the skill credits. "About this project" has the
+counts of December 2026. No section heading changed. Nobody has seen the page drawn on
+GitHub yet.
+
 ## 2026-12-29 — `--watch`: the loop shows the viewer's screen
 
 `auto_loop.py --watch` (short `-w`) shows live what each session does, in the loop's own
