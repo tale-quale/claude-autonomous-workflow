@@ -314,6 +314,50 @@ class FakeClock:
         self.now += seconds
 
 
+class FakeViewer:
+    """Stands in for the viewer of `--watch`: it notes its calls, and what the report held at each `show`."""
+
+    def __init__(self, fails=None, when=lambda report: True):
+        self.fails, self.when = fails, when  # the method that raises, once the report's text fits
+        self.calls, self.shown = [], []
+
+    def __call__(self, report):  # as auto_loop.make_viewer
+        self.report = report
+        return self
+
+    def note(self, call):
+        self.calls.append(call)
+        if call == self.fails and self.when(self.report.read_text("utf-8")):
+            raise RuntimeError("no luck")
+
+    def show(self):
+        self.shown.append(sentences(self.report.read_text("utf-8"))[-1])
+        self.note("show")
+
+    def tick(self):
+        self.note("tick")
+
+    def clear(self):
+        self.note("clear")
+
+
+class Output(io.StringIO):
+    """A standard output for the real viewer. It raises once, at the first text that holds `bad`."""
+
+    def __init__(self, bad=None):
+        super().__init__()
+        self.bad = bad
+
+    def reconfigure(self, **_):
+        pass
+
+    def write(self, text):
+        if self.bad and self.bad in text:
+            self.bad = None
+            raise OSError("the console is gone")
+        return super().write(text)
+
+
 class LoopTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -362,12 +406,13 @@ class LoopTest(unittest.TestCase):
         return session
 
     def run_loop(self, *args, sessions=(), key=KEY, claude=CLAUDE, environ=None, probe=probe(limits()), sleep=None,
-        answers=(), console=True, tier=PRO, presses=None):  # fmt: skip
+        answers=(), console=True, tier=PRO, presses=None, viewer=None, stdout=None):  # fmt: skip
         """Run main() in the test project. A session that the test did not give is an error.
 
         The config file is a scratch one: with `tier` as its plan tier, a `bytes` text as its whole text, or none.
         `presses`: None, the key is off; a number, the key is on, and that many Ctrl+X wait in the console. A session or
         a sleep may add more to `self.presses`; each check of the key takes one. `self.key_checks` counts the checks.
+        `viewer` stands in for auto_loop.make_viewer; None leaves the real one. `stdout` is where the run prints.
         """
         config = self.root.parent / ".claude.json"
         config.unlink(missing_ok=True)
@@ -396,7 +441,7 @@ class LoopTest(unittest.TestCase):
                 raise answer
             return answer
 
-        self.out, err = io.StringIO(), io.StringIO()
+        self.out, err = stdout or io.StringIO(), io.StringIO()
         with (
             mock.patch.dict(os.environ),
             mock.patch.object(auto_loop, "start_session", self.claude),
@@ -411,6 +456,7 @@ class LoopTest(unittest.TestCase):
             mock.patch.object(auto_loop, "read_answer", read_answer),
             mock.patch.object(auto_loop, "key_on", lambda: presses is not None),
             mock.patch.object(auto_loop, "stop_key", stop_key),
+            mock.patch.object(auto_loop, "make_viewer", viewer or auto_loop.make_viewer),
             mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: console)),
             contextlib.redirect_stdout(self.out),
             contextlib.redirect_stderr(err),
@@ -424,6 +470,8 @@ class LoopTest(unittest.TestCase):
             code = auto_loop.main(list(args))
         out = self.out.getvalue()
         self.assertNotIn(KEY, out + err.getvalue())
+        if "--watch" in args or "-w" in args:  # the screen of the viewer has another form
+            return code, out, err.getvalue()
         self.ids = [line for line in sentences(out) if ID_LINE.match(line)]  # test 23 checks them
         self.lines = sentences(out)  # every line, the tier line and the id lines too
         self.tiers = [line for line in self.lines if TIER_LINE.match(line)]  # the tests of fable-designs.md check it
@@ -1071,7 +1119,7 @@ class LoopTest(unittest.TestCase):
                 "--until week|5h", "--week-line N", "--b-effort LEVEL", "--g-effort LEVEL", "--pass LINE",
                 "--review LINE", "(default: no cap", "(default: week)", "(default: 100)",
                 "(default: triage medium; designs high, on a Max plan medium)",
-                "(default: medium)", "(default: 0.65", "(default: 0.70)", "--r-effort LEVEL",
+                "(default: medium)", "(default: 0.65", "(default: 0.70)", "--r-effort LEVEL", "-w, --watch",
                 "(default: xhigh, on a Max plan high)",
                 "the effort of the review in design sessions: low, medium, high, xhigh, max",
             )  # fmt: skip
@@ -3478,6 +3526,166 @@ class LoopTest(unittest.TestCase):
         self.assertTrue(os.path.samefile(auto_loop.lock_path().parent, self.lock_file.parent))
         (self.root / "sub" / ".git").write_bytes(b"gitdir: x\n")
         self.assertIsNone(auto_loop.lock_path())
+
+    # The viewer inside the loop: docs/epics/loop-viewer.md, "Inside the loop: `--watch`".
+
+    WARNED = "Warning: the viewer failed: no luck. The run goes on with plain lines."
+    HALF = "The first half works."
+
+    def closing(self):
+        """A session that closes the one open item, in a new run."""
+        self.git = FakeGit()
+        self.write([ITEM])
+        self.report_file.unlink(missing_ok=True)
+        return self.then(items=[], commit="Built", progress=[f"PROGRESS: {self.HALF}"])
+
+    def test_watch_a_without_the_option_nothing_is_made_or_loaded(self):
+        made = mock.Mock()
+        self.run_loop(sessions=[self.closing()], viewer=made)
+        made.assert_not_called()
+        self.assertEqual(self.out.getvalue(), printed(self.report_file))
+        sys.modules.pop("watch_loop", None)
+        self.run_loop(sessions=[self.closing()])  # with the real make_viewer
+        self.assertNotIn("watch_loop", sys.modules)
+
+    def test_watch_b_the_viewer_prints_in_place_of_the_loop(self):
+        self.run_loop(sessions=[self.closing()])
+        plain = self.report_file.read_bytes()
+        for option in ("--watch", "-w"):
+            with self.subTest(option):
+                viewer = FakeViewer()
+                code, out, _ = self.run_loop(option, sessions=[self.closing()], viewer=viewer)
+                self.assertEqual((code, out), (0, ""))
+                self.assertEqual(self.report_file.read_bytes(), plain)
+                self.assertEqual(viewer.shown, self.report())  # one call per sentence, each when it was the newest
+                self.assertEqual(viewer.calls[-1], "clear")
+                self.assertEqual(viewer.calls.count("clear"), 1)
+
+    def test_watch_c_a_session_and_a_wait_for_a_reset_tick(self):
+        viewer = FakeViewer()
+        self.run_loop("--watch", sessions=[self.closing()], viewer=viewer)
+        self.assertEqual(viewer.calls.count("tick"), 1)  # the stand-in session ticks once
+
+        viewer, ticks = FakeViewer(), []
+
+        def sleep(seconds):
+            ticks.append(viewer.calls.count("tick"))
+            self.clock.sleep(seconds)
+
+        full = probe(limits(five=1.0, resets=BASE + 600))
+        self.run_loop("--watch", sessions=[self.closing()], viewer=viewer, sleep=sleep, probe=full)
+        self.assertGreater(len(ticks), 100)
+        self.assertEqual(ticks, list(range(1, len(ticks) + 1)))  # one before each sleep
+
+    def test_watch_d_the_status_line_is_gone_before_the_owner_types(self):
+        self.write([ITEM])
+        viewer = FakeViewer()
+        # Ctrl+C in the answer: a clear that came after read_answer would not come at all.
+        self.run_loop("--watch", "--ask", sessions=[self.then(WAITS)], answers=[KeyboardInterrupt()], viewer=viewer)
+        question = next(place for place, line in enumerate(viewer.shown) if line.startswith("Answer, or Enter"))
+        shows = [place for place, call in enumerate(viewer.calls) if call == "show"]
+        self.assertEqual(viewer.calls[shows[question] : shows[question] + 3], ["show", "clear", "show"])
+        self.assertEqual(viewer.shown[question + 1], "Run stopped: you pressed Ctrl+C.")
+        self.assertEqual(viewer.calls[-1], "clear")
+
+    def test_watch_e_a_viewer_that_fails_never_stops_the_run(self):
+        for fails in ("show", "tick"):
+            with self.subTest(fails):
+                viewer = FakeViewer(fails, lambda report: self.HALF in report)
+                code, out, _ = self.run_loop("--watch", sessions=[self.closing()], viewer=viewer)
+                self.assertEqual(code, 0)
+                said, report = sentences(out), self.report()
+                self.assertEqual(report.count(self.WARNED), 1)
+                place = report.index(self.WARNED)
+                self.assertIn(self.HALF, report[place - 1])
+                # A sentence that `show` failed on is plain on the console; at a failed `tick` it was shown before.
+                self.assertEqual(said, report[place - (fails == "show") :])
+                self.assertEqual(said[-1], "Nothing waits for you.")
+                self.assertEqual(viewer.calls[-2:], [fails, "clear"])  # no call after the drop
+
+    def test_watch_f_a_failed_clear_does_not_stop_the_run_either(self):
+        self.write([ITEM])
+        viewer = FakeViewer("clear")
+        code, out, _ = self.run_loop("--watch", "--ask", sessions=[self.then(WAITS)], answers=[""], viewer=viewer)
+        self.assertEqual((code, self.paused), (0, [50]))
+        self.assertEqual(sentences(out)[0], self.WARNED)
+
+    def test_watch_g_a_viewer_that_cannot_load(self):
+        broken = mock.Mock(side_effect=ImportError("No module named 'watch_loop'"))
+        code, out, _ = self.run_loop("--watch", sessions=[self.closing()], viewer=broken)
+        self.assertEqual(code, 0)
+        self.assertEqual(out, printed(self.report_file))
+        warning = "Warning: the viewer failed: No module named 'watch_loop'. The run goes on with plain lines."
+        self.assertEqual((sentences(out)[0], sentences(out).count(warning)), (warning, 1))
+
+    def test_watch_h_no_viewer_without_a_report(self):
+        words = "Warning: no viewer, because the report cannot be written: "
+        with self.subTest("the file cannot be made"):
+            session, made = self.closing(), mock.Mock()
+            self.reports.write_bytes(b"a file in the way")
+            code, out, _ = self.run_loop("--watch", sessions=[session], viewer=made)
+            made.assert_not_called()
+            said = sentences(out)
+            self.assertEqual((code, said[1]), (0, START))
+            self.assertTrue(said[0].startswith(words))
+            self.assertEqual(sum(line.startswith(words) for line in said), 1)
+            self.reports.unlink()
+        with self.subTest("a write fails in the middle of a run"):
+            viewer, build = FakeViewer(), self.closing()
+
+            def session():
+                self.report_file.unlink()
+                self.report_file.mkdir()  # every later write fails
+                return build()
+
+            code, out, _ = self.run_loop("--watch", sessions=[session], viewer=viewer)
+            said = sentences(out)
+            self.assertEqual(code, 0)
+            self.assertTrue(said[0].startswith("Session 1 id: "))  # the first sentence that could not be written
+            self.assertTrue(said[1].startswith(words))
+            self.assertEqual(sum(line.startswith(words) for line in said), 1)
+            self.assertTrue(any(line.startswith("Run stopped: ") for line in said))
+            self.assertEqual(viewer.calls[-1], "clear")
+            self.assertNotIn("tick", viewer.calls)
+
+    def test_watch_i_an_error_out_of_the_loop_clears_the_status_line(self):
+        viewer = FakeViewer()
+        with (
+            mock.patch.object(auto_loop.Run, "sessions", side_effect=RuntimeError("a bug")),
+            self.assertRaisesRegex(RuntimeError, "a bug"),
+        ):
+            self.run_loop("--watch", viewer=viewer)
+        self.assertEqual(viewer.calls[-1], "clear")
+        self.assertEqual(self.awake, [True, False])
+
+    def real_viewer(self, stdout):
+        """A short run with the real viewer in a wide terminal: its exit code and what it printed."""
+        import watch_loop
+
+        with mock.patch.object(watch_loop, "PROJECTS", self.root.parent / "projects"):  # no transcript is there
+            code, out, _ = self.run_loop(
+                "--watch", sessions=[self.closing()], stdout=stdout, environ={"COLUMNS": "400"}
+            )
+        return code, out
+
+    def test_watch_j_the_real_viewer_shows_each_sentence_once(self):
+        code, out = self.real_viewer(Output())
+        self.assertEqual(code, 0)
+        rows = [judge.collapse(row.removeprefix("| ")) for row in out.splitlines()]
+        self.assertEqual(rows.count("== Session 1 · build =="), 1)
+        rows.remove("== Session 1 · build ==")
+        # The whole screen is the report, sentence by sentence, with the start lines and the process id.
+        self.assertEqual([row.split(" ", 1)[1] for row in rows], [judge.collapse(said) for said in self.report()])
+        self.assertIn(START, self.report())
+
+    def test_watch_k_the_real_viewer_loses_its_output(self):
+        code, out = self.real_viewer(Output(self.HALF))
+        self.assertEqual(code, 0)
+        self.assertIn("== Session 1 · build ==", out)
+        plain = sentences(out[re.search(r"(?m)^\d\d:\d\d \|  ", out).start() :])
+        self.assertIn(self.HALF, plain[0])
+        self.assertEqual(plain[1], "Warning: the viewer failed: the console is gone. The run goes on with plain lines.")
+        self.assertEqual(plain, self.report()[-len(plain) :])
 
 
 class ReadAnswerTest(unittest.TestCase):

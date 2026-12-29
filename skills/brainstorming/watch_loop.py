@@ -3,6 +3,7 @@
     python ~/.claude/skills/brainstorming/watch_loop.py [project]
 
 The project is the name of the current folder, or the argument. Ctrl+C closes the viewer, never the loop.
+`auto_loop.py --watch` shows the same screen in the loop's own terminal.
 Design: docs/epics/loop-viewer.md.
 """
 
@@ -280,10 +281,21 @@ def result_text(content) -> str:
 class Viewer:
     """Follows the newest report of a project and the transcript of the session that runs. `tick` runs once a second.
 
-    `status` draws the status line. Without it the output is no terminal: no status line and no colours."""
+    `status` draws the status line. Without it the output is no terminal: no status line and no colours.
+    With `path` it follows only that report, and the loop that writes the report calls it: no `RUN ENDED`."""
 
-    def __init__(self, project: str, out=None, clock=time.time, width=terminal_width, status=None, there=process_there):
+    def __init__(
+        self,
+        project: str,
+        out=None,
+        clock=time.time,
+        width=terminal_width,
+        status=None,
+        there=process_there,
+        path: Path | None = None,
+    ):
         self.project = project
+        self.path = path
         self.out = out or (lambda line: print(line, flush=True))
         self.clock = clock
         self.width = width
@@ -424,9 +436,22 @@ class Viewer:
         self.look()
         self.draw()
 
+    def show(self) -> None:
+        """One look that prints the newest sentence too: the loop calls it after it wrote the sentence whole."""
+        self.look()
+        if self.report:
+            for when, text in self.report.flush():
+                self.sentence(when, text)
+        self.draw()
+
+    def clear(self) -> None:
+        """Take the status line away until the next call."""
+        if self.status:
+            self.status("")
+
     def look(self) -> None:
         """One look at the files: a newer report, then the transcript, then the report."""
-        newest = newest_report(self.project)
+        newest = self.path or newest_report(self.project)
         if newest and (self.report is None or newest != self.report.path):
             self.open(newest)
         elif self.report is None:
@@ -498,7 +523,7 @@ class Viewer:
 
     def check_end(self) -> None:
         """The normal end: the end line is there, and the report is quiet. Without an end line, the process is asked."""
-        if not self.end_line:
+        if not self.end_line or self.path:
             self.check_process()
             return
         changed = self.report.changed()

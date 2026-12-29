@@ -287,6 +287,7 @@ and goes on. Common options:
 | `--until 5h` | Stop near the 5-hour limit, instead of waiting for its reset. |
 | `--week-line 60` | Stop before the weekly limit reaches 60%. Keeps time for your own work. |
 | `--ask` | When a build waits for you, ask at once and pause up to 50 minutes. |
+| `--watch` | Show live what each session does, in the same terminal. |
 | `--g-effort high` | More thinking for builds (default `medium`). Also `--b-effort`, `--r-effort`. |
 | `--pass 0.8` | Let the model decide fewer findings alone. |
 | `--review 0.5` | Send more designs to a review by a Skeptic helper. |

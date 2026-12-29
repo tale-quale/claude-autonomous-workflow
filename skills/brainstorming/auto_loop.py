@@ -4,7 +4,7 @@ A step is a build, an auto triage or the design of one queue entry. The script i
 the loop: it holds no model and uses no tokens. Run it from the project root:
 
     python auto_loop.py [sessions] [--until week|5h] [--week-line N] [--b-effort LEVEL] [--g-effort LEVEL]
-                        [--r-effort LEVEL] [--pass LINE] [--review LINE] [--ask]
+                        [--r-effort LEVEL] [--pass LINE] [--review LINE] [--ask] [--watch]
 
 `sessions` is an optional cap on the sessions of the run. The run goes on until a
 plan limit: at the 5-hour limit it waits for the reset and goes on, also in the middle
@@ -13,7 +13,7 @@ before the weekly use would reach the week line. Each
 line the run prints starts with the time: what a session does, what it finished
 while it runs and how it ended; at the end why the run stopped, the totals, what the
 run did and a short list of what waits for the owner. Each line goes at once to a file
-outside the project.
+outside the project. With `--watch` the terminal shows the screen of watch_loop.py in place of these lines.
 
 On Windows in a console, Ctrl+X stops the run after the session that runs; Ctrl+C stops it at once.
 
@@ -21,7 +21,8 @@ Exit codes: 0 the run ended by its rules or by Ctrl+X; 1 a session failed, left 
 or made no progress; 2 a start check failed, and no session started.
 Design: docs/epics/auto-loop.md, docs/epics/auto-loop-unattended.md, docs/epics/loop-order.md, docs/epics/limit-resume.md,
 docs/epics/review-effort.md, docs/epics/short-report.md, docs/epics/waits-list.md, docs/epics/fable-designs.md,
-docs/epics/soft-stop.md, docs/epics/roles-in-loop.md and docs/epics/loop-lock.md in the workflow repo.
+docs/epics/soft-stop.md, docs/epics/roles-in-loop.md, docs/epics/loop-lock.md and docs/epics/loop-viewer.md in the
+workflow repo.
 """
 
 import argparse
@@ -257,7 +258,7 @@ def start_session(
     """One headless session in the project root, standard input closed: its exit code and its standard error.
 
     Each line of its standard output goes to `take` as it comes; a thread reads each pipe, so neither fills up.
-    `tick` runs at each pass of the read loop, so at least once per POLL_SECONDS: the check of Ctrl+X.
+    `tick` runs at each pass of the read loop, so at least once per POLL_SECONDS: Ctrl+X and the viewer.
     TimeoutError when it ran over its time limit; at that limit and at Ctrl+C the whole session stops.
     The tests replace this function.
     """
@@ -362,6 +363,22 @@ def read_answer(minutes: float) -> str:
             child.kill()
             raise
         return child.stdout.read().strip()
+
+
+def make_viewer(report: Path):
+    """The viewer of `--watch`: the screen of watch_loop.py on this report, in this process. The tests replace this
+    function."""
+    import watch_loop  # only here: a run without the option does not load it
+
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    screen = watch_loop.Screen(sys.stdout) if watch_loop.turn_on_ansi(sys.stdout) else None
+    return watch_loop.Viewer(
+        Path.cwd().name,
+        screen and screen.line,
+        status=screen and screen.status,
+        there=lambda process: True,  # the loop is the process
+        path=report,
+    )
 
 
 def hour(seconds: float) -> str:
@@ -875,6 +892,7 @@ class Run:
         self.report, self.jev = name_report()
         self.unsaved = ""  # why the report could not be written; empty while it can
         self.lines: list[str] = []  # every line the run printed
+        self.viewer = None  # with `--watch`, what prints the run; None without it and after it failed
         self.done: list[tuple[str, list[str]]] = []  # each session's end sentence, and what the session changed
         self.units = 0
         self.totals: dict[str, int] = {}  # per session id, the last `modelUsage` total that counted (D176)
@@ -916,6 +934,7 @@ class Run:
         """One sentence, as lines of at most 100 characters: the first with the time, the others with `      |  `.
 
         Each line goes to the report at once, and with `console` to the console too. A word longer than a line stays whole.
+        With a viewer the console shows what the viewer reads in the report.
         """
         rows = textwrap.wrap(
             plain(judge.collapse(text)),
@@ -925,12 +944,55 @@ class Run:
             break_long_words=False,
             break_on_hyphens=False,
         )
+        watched, lines = self.viewer is not None, []
         for number, row in enumerate(rows):
             line = (f"{hour(clock())} |  " if number == 0 else MORE) + row
+            lines.append(line)
             if console:
-                print(line, flush=True)
+                if not watched:
+                    print(line, flush=True)
                 self.lines.append(line)
             self.save(line)
+        if watched and lines:
+            if self.unsaved:
+                self.drop_viewer(self.no_report(), lines)
+            else:
+                self.view("show", lines)
+
+    def watch(self) -> None:
+        """Make the viewer of `--watch`. It reads the report, so without a report there is none."""
+        if self.unsaved:
+            self.say(self.no_report())
+            return
+        try:
+            self.viewer = make_viewer(self.report)
+        except Exception as problem:
+            self.drop_viewer(self.viewer_failed(problem))
+
+    def view(self, call: str, lines: Sequence[str] = ()) -> None:
+        """Call this method of the viewer, if there is one. An error in it never stops the run: the viewer goes."""
+        if self.viewer is None:
+            return
+        try:
+            getattr(self.viewer, call)()
+        except Exception as problem:
+            self.drop_viewer(self.viewer_failed(problem), lines)
+
+    def drop_viewer(self, why: str, lines: Sequence[str] = ()) -> None:
+        """Go on with plain lines: first those of the sentence that the viewer may not have shown, then why."""
+        viewer, self.viewer = self.viewer, None
+        if viewer is not None:
+            with contextlib.suppress(Exception):
+                viewer.clear()
+        for line in lines:
+            print(line, flush=True)
+        self.say(why)
+
+    def viewer_failed(self, problem: Exception) -> str:
+        return f"Warning: the viewer failed: {problem or type(problem).__name__}. The run goes on with plain lines."
+
+    def no_report(self) -> str:
+        return f"Warning: no viewer, because the report cannot be written: {self.unsaved}. The run goes on with plain lines."
 
     def save(self, line: str) -> None:
         if self.unsaved:
@@ -1038,16 +1100,21 @@ class Run:
             self.say("The 5-hour limit is reset. The run goes on.")
 
     def sleep_until(self, end: float) -> bool:
-        """Sleep until this time, in steps of POLL_SECONDS with a check of Ctrl+X; then forget the use of the 5-hour
-        limit. False when Ctrl+X ended the wait early: only when no session runs; the wait of a cut goes on."""
+        """Sleep until this time, in steps of POLL_SECONDS with a check of Ctrl+X and a look of the viewer; then forget
+        the use of the 5-hour limit. False when Ctrl+X ended the wait early: only when no session runs; the wait of a cut goes on."""
         while clock() < end:
-            self.check_key()
+            self.tick()
             if self.stop_asked and not self.running:
                 return False
             sleep(min(POLL_SECONDS, end - clock()))
         self.windows.pop(FIVE_HOUR, None)
         self.uses.pop(FIVE_HOUR, None)
         return True
+
+    def tick(self) -> None:
+        """What the run does once per POLL_SECONDS while it waits for a session or a reset."""
+        self.check_key()
+        self.view("tick")
 
     def check_key(self) -> None:
         """Look for Ctrl+X when the key is on and no request came yet. While a session runs, its line prints at once."""
@@ -1268,7 +1335,7 @@ class Run:
             minutes = MINUTES[step] and MINUTES[step] - spent / 60  # the time limit counts no wait
             began = clock()
             try:
-                code, err = start_session(command, env, minutes, self.take, self.check_key)
+                code, err = start_session(command, env, minutes, self.take, self.tick)
             except TimeoutError:
                 spent += clock() - began
                 tracked, untracked = split_status(git(*STATUS) or "")
@@ -1460,6 +1527,7 @@ class Run:
         """Ask the owner what a build asks, and stand still: the answer, or nothing after Enter or at the time limit."""
         self.say(f"Session {wait.number} asks: {wait.question}")
         self.say(f"Answer, or Enter to go on ({ASK_MINUTES} minutes):")
+        self.view("clear")  # the owner types on the row of the status line
         answer = read_answer(ASK_MINUTES)
         if answer:
             self.say(f"You answered: {answer}", console=False)
@@ -1762,6 +1830,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help=f"when a build waits, ask you at once and pause up to {ASK_MINUTES} minutes for a one-line answer",
     )
+    parser.add_argument(
+        "-w",
+        "--watch",
+        action="store_true",
+        help="show live what each session does: the screen of watch_loop.py in this terminal, in place of the plain lines",
+    )
     args = parser.parse_args(argv)
     try:
         run = start(args)
@@ -1786,9 +1860,12 @@ def main(argv: list[str] | None = None) -> int:
     keep_awake(True)
     try:
         with hold_lock(run.lock):
+            if args.watch:
+                run.watch()
             return run.loop()
     finally:
         keep_awake(False)
+        run.view("clear")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ session per step: triage, build or design.
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" [SESSIONS]
        [--until week|5h] [--week-line N]
        [--b-effort LEVEL] [--g-effort LEVEL] [--r-effort LEVEL]
-       [--pass LINE] [--review LINE] [--ask]
+       [--pass LINE] [--review LINE] [--ask] [--watch]
 python "$HOME\.claude\skills\brainstorming\auto_loop.py" --help
 ```
 
@@ -184,6 +184,11 @@ data that git does not hold is not decided by the model. It stays a draft in
 : When a build waits, ask you at once and pause up to 50 minutes for a one-line answer.
   See "Answers during the run". It needs a console. Without it the run never pauses.
   Example: `--ask`.
+
+`--watch`, `-w`
+: Show live what each session does, in this terminal. The screen of the viewer takes the
+  place of the plain lines. See "WATCH A RUN". Without it the run prints plain lines.
+  Example: `--watch`.
 
 `--help`
 : Prints the arguments and exits.
@@ -442,11 +447,28 @@ checks only. Claude sessions show no dollars, because your plan covers them.
 
 ## WATCH A RUN
 
+There are two ways to see live what the running session does. Both show the same screen,
+and both use no tokens.
+
+**One terminal:** start the loop with `--watch`.
+
+`python ~/.claude/skills/brainstorming/auto_loop.py --watch`
+
+The loop's own terminal shows the screen. Ctrl+C stops the run here, as always. If the
+viewer fails, the run says so in one line and goes on with plain lines. Its limits:
+
+- In the classic Windows console, a text selection with the mouse holds the loop until the
+  selection ends. The session itself goes on. Windows Terminal does not have this problem.
+- The short form is `-w`. `--w` alone is not clear, because `--week-line` starts the same
+  way.
+- Between two sessions the bottom line can stand still for some seconds.
+
+**Two terminals:** use this for a run that already goes on, or for one that has ended.
+
 `python ~/.claude/skills/brainstorming/watch_loop.py [project]`
 
-Run it in a second terminal, in the project's folder or with the project's name. It shows
-live what the running session does. It only reads files and uses no tokens. Ctrl+C closes
-the viewer, never the loop.
+Run it in a second terminal, in the project's folder or with the project's name. It only
+reads files. Ctrl+C closes the viewer, never the loop.
 
 Three levels:
 
@@ -463,12 +485,14 @@ The marks:
 - `RUN ENDED`: the run ended in the normal way.
 - `LOOP PROCESS IS GONE` (red): the loop died without its end line.
 
+The last two marks come only in a second terminal, not with `--watch`.
+
 The line at the bottom shows the session, its time, how long nothing new came (`quiet`)
 and the plan use. `likely:` is a guess: the first open item of `TODO.md`. `still running:`
 names a command that has run for more than 2 minutes. Without a terminal there are no
 colours and no bottom line; `still running:` then comes as a normal line every 5 minutes.
 
-Two limits. In both cases a growing `quiet` time is the only sign of a dead loop:
+Two limits of the second terminal. In both cases a growing `quiet` time is the only sign of a dead loop:
 
 - The report of an older loop has no process id, so the viewer cannot see that it died.
 - Windows can give the id of a dead loop to another Python program. Then the viewer takes

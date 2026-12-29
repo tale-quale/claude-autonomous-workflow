@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-29 — `--watch`: the loop shows the viewer's screen
+
+`auto_loop.py --watch` (short `-w`) shows live what each session does, in the loop's own
+terminal (D222, D223, D224). The owner needs no second terminal. If the viewer fails, the run
+says so in one line and goes on with plain lines. Without the option nothing changes. The
+separate `watch_loop.py` stays. The option uses no tokens.
+
 ## 2026-12-29 — Jev 1.16 in both modes
 
 `judge.py` asks `typesafe/jev-1.16` in the auto triage and in the auto loop (D220). The unit

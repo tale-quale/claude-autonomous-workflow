@@ -69,7 +69,7 @@ class ViewerTest(unittest.TestCase):
         self.there, self.checks, self.bottom = True, [], []
         self.report = self.reports / f"GTB-{STAMP}.txt"
 
-    def viewer(self, project="GTB", terminal=False):
+    def viewer(self, project="GTB", terminal=False, path=None):
         return watch_loop.Viewer(
             project,
             out=self.shown.append,
@@ -77,6 +77,7 @@ class ViewerTest(unittest.TestCase):
             width=lambda: self.columns,
             status=(lambda words, code="": self.bottom.append((words, code))) if terminal else None,
             there=lambda process: self.checks.append(process) or self.there,
+            path=path,
         )
 
     def write(self, lines, path=None, end="\n"):
@@ -692,6 +693,39 @@ class ViewerTest(unittest.TestCase):
         ):
             self.assertEqual(watch_loop.main(["GTB"]), 0)
         out.reconfigure.assert_called_once_with(encoding="utf-8", errors="replace")
+
+    # Inside the loop: `auto_loop.py --watch`.
+
+    def test_17_a_given_report_is_the_only_one(self):
+        self.write(START + SESSION)
+        self.write(["23:50 |  Another run."], self.reports / "GTB-20261229-0100.txt")
+        viewer = self.viewer(path=self.report)
+        self.tick(viewer, 3)
+        self.assertEqual(viewer.report.path, self.report)
+        self.write(["23:51 |  A third run."], self.reports / "GTB-20261229-0200.txt")
+        self.write(["23:37 |  It goes on.", *END])
+        self.tick(viewer, 30)
+        shown = "\n".join(self.shown)
+        self.assertIn("It goes on.", shown)
+        for words in ("Another run.", "A third run.", "New run", "RUN ENDED"):
+            self.assertNotIn(words, shown)
+        self.write(["23:59 |  A sentence after the end line."])  # a worker's text can look like the end line
+        self.assertIn("A sentence after the end line.", "\n".join(self.tick(viewer, 2)))
+
+    def test_18_show_prints_the_newest_sentence_at_once_and_once(self):
+        viewer = self.viewer(path=self.report, terminal=True)
+        for lines in (START[:2], START[2:3], SESSION[:1], SESSION[1:]):
+            self.write(lines)
+            before = len(self.shown)
+            viewer.show()
+            self.assertIn(lines[0].split("|  ")[1], "\n".join(self.shown[before:]))
+        shown = list(self.shown)
+        viewer.show()
+        self.tick(viewer, 3)
+        self.assertEqual(self.shown, shown)
+        self.assertTrue(self.bottom[-1][0].startswith("Session 4 · build"))
+        viewer.clear()
+        self.assertEqual(self.bottom[-1][0], "")
 
 
 if __name__ == "__main__":
