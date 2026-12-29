@@ -9,6 +9,32 @@
   running loop. Closed when he says that it is good; then mark phase 14 done in
   `PLAN.md`, and add a `CHANGELOG.md` line. What he finds wrong is a finding for
   `## Discovered`.
+- [ ] [phase 15] **15.1 The hook of the loop lock** — D209, D210, D212, D213. Design:
+  `docs/epics/loop-lock.md`; read it whole first. In this order:
+  1. "Proof", step 1: the one or two headless runs with `--settings` and a temp file.
+     Start them from PowerShell. Note which command form starts the hook; the later
+     steps and 15.2 use it. If neither form works, stop and report.
+  2. New `skills/brainstorming/loop_lock.sh` and `skills/brainstorming/loop_lock.py`:
+     "The hook" whole.
+  3. New `skills/brainstorming/test_loop_lock.py`: tests 1 to 5 of "Testing".
+  Do not touch `~/.claude/settings.json` and `auto_loop.py`; 15.2 does.
+  Closed when: `python test_loop_lock.py` passes; the result of step 1 and the command
+  form stand in the commit message; `CHANGELOG.md` has a line.
+- [ ] [phase 15] **15.2 The loop makes the lock, and the hook is installed** — D211,
+  D213. Design: `docs/epics/loop-lock.md`, "The lock file", "The loop's own sessions",
+  "Install", "Proof". After 15.1. Build:
+  - In `skills/brainstorming/auto_loop.py`: the project folder by the walk up, the
+    lock with its thread, the delete at the end, the report sentence when there is no
+    lock, and `AUTO_LOOP_WORKER=1` for every `claude` process the loop starts. Find
+    the places with a search for `Popen` and `environ`; do not read the file whole.
+  - In `test_auto_loop.py`: the tests of "Testing", last paragraph.
+  - "Proof", step 3: the two headless runs, started from PowerShell.
+  - Then the hook entry in `~/.claude/settings.json`, with the command form of 15.1;
+    read the file first and change nothing else in it. `README.md` and
+    `docs/auto-loop-manual.md` as "Install" says.
+  Closed when: both test files pass; proof step 3 holds, and its two results stand in
+  the commit message; a new manual session lists no hook error; `PLAN.md` marks phase
+  15 done; `CHANGELOG.md` has a line.
 
 ## Discovered
 

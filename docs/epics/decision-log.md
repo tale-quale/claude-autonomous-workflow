@@ -2548,3 +2548,71 @@ thinking block can pass any fixed time; the tests would need a clock); 100 lines
 of the transcripts are shorter); counting only lines of the types `assistant` and
 `user` (a format change may rename the type); no warning (a format change would look
 like a quiet session).
+
+## The loop lock (2026-12-29)
+
+**Understanding.** While `auto_loop.py` runs in a project, a manual Claude session
+must not change that project: its edits and commits can mix with the worker's. The lock
+is for the owner, who opens sessions beside a running loop. It must cost 0 tokens when
+no loop runs and add no start-up text. It is over at most 30 seconds after the loop
+ends, by any way. Not a goal: the owner's editor, every possible shell write, a second
+loop. Design: `loop-lock.md`.
+
+**Assumptions.** The lock is per project. It stays during a plan-limit wait. Headless
+runs outside the loop count as manual sessions. A session with unsaved work stays open
+and writes after the loop. The hook entry lives in `~/.claude/settings.json`, and the
+README shows it.
+
+### D209 — A hook guards the lock, not a rule
+
+**Short:** The owner asked for the cheapest way, 2026-12-29: a `PreToolUse` hook checks
+the lock; the model never watches it. 0 tokens without a loop, about 50 per refused
+call (estimate). Rejected: a `CLAUDE.md` rule "check the lock before you write" (about
+60 tokens in every session, one call per check, and a model can forget it); a warning
+at session start (not needed: the first refused call says it); an override word (a
+model could use it by itself).
+
+### D210 — The hook blocks the file tools and git, not the whole shell
+
+**Short:** The owner chose option B, 2026-12-29: during a loop the hook refuses `Edit`,
+`Write`, `NotebookEdit` inside the project, and git commands that change the repo.
+Tests, scripts and reading pass. Rejected: file tools only (a manual commit could mix
+with the loop's commit); file tools and all shell commands (the session could only
+read, and run no test).
+
+### D211 — The lock is a file the loop touches every 10 seconds
+
+**Short:** The owner's idea, 2026-12-29: `auto_loop.py` touches
+`<project>/.git/auto-loop.lock` every 10 seconds from a thread; a lock older than 30
+seconds means nothing, so Ctrl+C and a kill free the project. A normal end deletes the
+file. The loop's own sessions carry `AUTO_LOOP_WORKER=1` and pass. Rejected: a lock
+with the process id and a process check (`tasklist` on every call is slow, and Windows
+can reuse an id, D205); a lock under `~/.claude` named by a hash of the path (more code
+than a file inside `.git`).
+
+### D212 — The hook has a shell step and a Python step
+
+**Short:** Decided by the model, confirmed by the owner, 2026-12-29: measured on his
+machine, `python` through the pyenv shim starts in about 1.0 s, a shell check in 0.07 s.
+So `loop_lock.sh` only looks whether the lock file exists, and `loop_lock.py` runs only
+then. A manual session pays about 0.1 s per write or shell call. Rejected: one Python
+script (1 second on every call of every manual session); a Node script (the repo needs
+only Python); the real `python.exe` by its full path (different on every machine).
+
+### D213 — The review of the loop lock: REVISE
+
+**Short:** The owner accepted the proposed verdict, 2026-12-29. The Skeptic raised 8
+objections. Built in: (1) the shell step uses no `stat` and no `date`; Python checks
+the age and deletes a stale lock. (3) Loop and hook find the project by the same walk
+up; a `.git` that is a file gives no lock and a report sentence. (5) A touch creates a
+missing lock, so a second loop is covered again within 10 seconds. (6) The thread
+catches an `OSError` and goes on. (7) The git rule is turned around: eight reading
+subcommands pass, every other is refused, and `git` counts only at a command's place.
+(8) The start of a `.sh` hook on Windows is checked first, with `--settings` and a temp
+file; the README shows the install lines. Rejected, and written down as accepted
+limits: (2) a session of another project can write into the loop's project (a fix
+would start Python on every call); (4) a manual edit that is half done when the loop
+starts; (7, part) scripts that commit, aliases and `gh`, by D210; (8, part) file tools
+of an MCP server. The hook still passes when Python is missing. The Constraint Guardian
+had no objection; the User Advocate noted that an unusual reading command is refused
+during a loop.

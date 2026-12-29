@@ -140,3 +140,14 @@ A second terminal shows live what the running session does. No model reads the r
 
 **Done when:** both test files pass, and the owner watched one real run with it —
 [loop-viewer](docs/epics/loop-viewer.md), "Proof".
+
+## Phase 15 — Manual sessions keep off a running loop
+
+While the loop runs in a project, no manual session changes that project.
+
+- `auto_loop.py` touches a lock file every 10 seconds; a hook refuses the file tools
+  and changing git commands of manual sessions, at 0 tokens without a loop —
+  [loop-lock](docs/epics/loop-lock.md)
+
+**Done when:** both test files pass, and the two real runs of the proof hold —
+[loop-lock](docs/epics/loop-lock.md), "Proof".
