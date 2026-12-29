@@ -1783,3 +1783,12 @@ Search it by keyword and read only the matching item. Never read it whole.
   running loop. Closed when he says that it is good; then mark phase 14 done in
   `PLAN.md`, and add a `CHANGELOG.md` line. What he finds wrong is a finding for
   `## Discovered`.
+- [x] [phase 15] The lock test passes inside a session of the loop (D221).
+  1. `skills/brainstorming/test_auto_loop.py`,
+     `test_lock_e_every_worker_environment_names_the_worker`: remove `AUTO_LOOP_WORKER`
+     from `os.environ` for the length of this test, before `run_loop`, and restore it
+     after (`mock.patch.dict(os.environ)`, then `os.environ.pop("AUTO_LOOP_WORKER", None)`).
+     Both checks stay. `auto_loop.py` does not change.
+  2. Done when: `python skills/brainstorming/test_auto_loop.py` passes with
+     `AUTO_LOOP_WORKER=1` set and with it unset; a `CHANGELOG.md` line.
+

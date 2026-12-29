@@ -3457,11 +3457,13 @@ class LoopTest(unittest.TestCase):
     def test_lock_e_every_worker_environment_names_the_worker(self):
         self.write([ITEM], [])
         build = self.then("Which one?\n\nAWAITING USER DECISION", commit="Waits")
-        self.run_loop("1", "--ask", sessions=[build, self.then(items=[], commit="Built")], answers=["The first."])
-        self.assertEqual((len(self.claude.probes), len(self.claude.calls)), (1, 2))  # the second call resumes the build
-        for _, env, _ in self.claude.probes + self.claude.calls:
-            self.assertEqual(env["AUTO_LOOP_WORKER"], "1")
-        self.assertNotIn("AUTO_LOOP_WORKER", os.environ)
+        with mock.patch.dict(os.environ):
+            os.environ.pop("AUTO_LOOP_WORKER", None)  # a worker of a real run may run this test
+            self.run_loop("1", "--ask", sessions=[build, self.then(items=[], commit="Built")], answers=["The first."])
+            self.assertEqual((len(self.claude.probes), len(self.claude.calls)), (1, 2))  # the second call resumes the build
+            for _, env, _ in self.claude.probes + self.claude.calls:
+                self.assertEqual(env["AUTO_LOOP_WORKER"], "1")
+            self.assertNotIn("AUTO_LOOP_WORKER", os.environ)
 
     def test_lock_f_no_folder_git_gives_the_sentence_and_no_lock(self):
         self.lock_file.parent.rmdir()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 — The lock test passes inside a session of the loop
+
+The test of the worker variable failed when a build session of the loop ran it, because
+that session carries `AUTO_LOOP_WORKER` itself. The test now clears the variable for its
+own length (D221). `auto_loop.py` did not change.
+
 ## 2026-12-29 — The owner watched a real run with the viewer
 
 The owner ran `watch_loop.py` beside a real run of this project and said that it looks good
