@@ -2701,3 +2701,12 @@ light fixes may stop for the owner. Rejected: stay on 1.14 (nothing gained, and 
 has no support promise); 1.16 with moved lines, so the two light cases pass again (a
 looser line weakens the guard, and one run is too little data to tune on). Numbers:
 `auto-triage.md`, "Measured 2026-12-29".
+
+## 2026-12-29 — Auto triage: the worker variable in the lock test (phase 15)
+
+### D221 — The lock test clears `AUTO_LOOP_WORKER` for itself
+
+**Short:** Decided by the model: `test_lock_e_every_worker_environment_names_the_worker`
+runs with `AUTO_LOOP_WORKER` removed from its own environment, and keeps both checks.
+Rejected: drop the last check (it proves that the loop does not mark its own process);
+skip the test inside the loop (build sessions would then never run it).

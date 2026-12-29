@@ -12,6 +12,15 @@
   session of the loop has no `OPENROUTER_API_KEY`, on purpose (`auto-loop.md`). Still
   owed after they pass: the `CHANGELOG.md` line and the tick.
 
+- [ ] [phase 15] The lock test passes inside a session of the loop (D221).
+  1. `skills/brainstorming/test_auto_loop.py`,
+     `test_lock_e_every_worker_environment_names_the_worker`: remove `AUTO_LOOP_WORKER`
+     from `os.environ` for the length of this test, before `run_loop`, and restore it
+     after (`mock.patch.dict(os.environ)`, then `os.environ.pop("AUTO_LOOP_WORKER", None)`).
+     Both checks stay. `auto_loop.py` does not change.
+  2. Done when: `python skills/brainstorming/test_auto_loop.py` passes with
+     `AUTO_LOOP_WORKER=1` set and with it unset; a `CHANGELOG.md` line.
+
 ## Discovered
 
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of
@@ -46,7 +55,3 @@
   whether the build skill gets a red-first rule. Numbers:
   docs/epics/agent-skills-ideas.md, "Result". A session on this entry starts from that
   file.
-- [phase 15] `test_lock_e_every_worker_environment_names_the_worker` fails when the suite
-  runs inside a session of the loop — test_auto_loop.py:3464. The session has
-  `AUTO_LOOP_WORKER=1`, and the test asserts that its own environment lacks it. With the
-  variable unset all 126 tests pass. Observed in a build session, 2026-12-29.
