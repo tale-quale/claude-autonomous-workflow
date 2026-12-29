@@ -1852,3 +1852,15 @@ Search it by keyword and read only the matching item. Never read it whole.
   picture only: no unit tests to write. The owner's look at the page on GitHub after a
   push does not hold this item open.
 
+- [x] [phase 1] The macOS/Linux warning in `README.md` names its systems — D227. Design:
+  `docs/epics/readme-style.md`, section "Change: the macOS/Linux warning names its
+  systems"; read only that section.
+  1. In `README.md`, section "Install", replace the text of the `[!WARNING]` alert
+     above the `<details>` block with the two lines of the design. Change nothing
+     else. `README.md` has LF line endings; keep them.
+  Done when: `README.md` holds "the first of the manual commands below" once and "The
+  first command overwrites" no more; it still holds four alerts; the alert has an
+  empty line before and after it; the next block after it is the `<details>` block,
+  and the first line of that code block is the `echo` line; `git ls-files --eol
+  README.md` shows `w/lf`. Add one line to `CHANGELOG.md`.
+

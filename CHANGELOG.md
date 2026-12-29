@@ -7,6 +7,7 @@
 the macOS/Linux install, the loop hook and the skill credits. "About this project" has the
 counts of December 2026. No section heading changed. Nobody has seen the page drawn on
 GitHub yet.
+The warning about `~/.claude/CLAUDE.md` now names macOS and Linux (D227).
 
 ## 2026-12-29 — `--watch`: the loop shows the viewer's screen
 

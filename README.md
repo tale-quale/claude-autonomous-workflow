@@ -151,7 +151,8 @@ Edit the files in this repo, not in `~/.claude`. Every new session uses them at 
 Run `.\link.ps1` again after you move or rename the repo folder.
 
 > [!WARNING]
-> The first command overwrites your global `~/.claude/CLAUDE.md`. Back it up first.
+> **macOS or Linux:** the first of the manual commands below overwrites your global
+> `~/.claude/CLAUDE.md`. Back it up first.
 
 <details>
 <summary><b>macOS or Linux:</b> create the same links by hand</summary>

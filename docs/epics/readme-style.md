@@ -166,7 +166,7 @@ points are built into the text above. The list and the outcome: D226.
 
 ## Change: the macOS/Linux warning names its systems
 
-Status: decided by the model, 2026-12-29 (D227). It changes one wording that D226,
+Status: built 2026-12-29; decided by the model (D227). It changes one wording that D226,
 point 4, fixed.
 
 **The fault.** The built alert reads "The first command overwrites your global

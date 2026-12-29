@@ -2746,17 +2746,6 @@ the option); the search for a missing transcript is slow (one folder level).
 
 Epic: [readme-style](readme-style.md). Phase 1.
 
-**Understanding.** The README gets the usual visual signs of a GitHub project, and the
-project gets a logo. It is for a visitor of the GitHub page. The sections, their order
-and their words stay. No skill, rule or shipped script changes. Done when the checks of
-the epic pass. Not included: moving text to `docs/`, emoji in headings, a GIF, a CI
-setup.
-
-**Assumptions.** The logo is 160 px wide in the README. The `---` lines between
-sections go away. The contents list and all `##` headings stay. The "Keywords" block
-moves to the end. One `## Now` item, no `PLAN.md` line. Tokens per session: 0, since no
-session loads the README.
-
 ### D225 — Light polish of the README, and a logo made by the model
 
 **Short:** The owner chose it, 2026-12-29: a centered title block with a logo and four
@@ -2790,18 +2779,6 @@ move breaks "the order stays" (the owner confirmed the move).
 ## 2026-12-29 — The macOS/Linux warning in the README names its systems
 
 Epic: [readme-style](readme-style.md), "Change: the macOS/Linux warning names its
-systems". Phase 1. An auto design session; no owner in it.
-
-**Understanding.** The warning box above the folded macOS/Linux steps did not name
-macOS or Linux. A Windows reader could take "the first command" for `link.ps1`. The box
-gets a label and a clearer pointer. It is for a visitor who installs the workflow. Only
-`README.md` changes. Done when the check of the epic section passes. Not included:
-moving the box, a word about Windows, a test for the README.
-
-**Assumptions.** A warning seen before the block is opened is worth more than one next
-to the command. The label "macOS or Linux:" is enough for a Windows reader to skip the
-box. GitHub draws bold text in an alert. Tokens per session: 0, since no session loads
-the README.
 
 ### D227 — The macOS/Linux warning gets a label and says "the manual commands below"
 
@@ -2813,14 +2790,3 @@ block (GitHub may not draw it there, nobody sees the page before the push, a fol
 warning is easy to miss); a sentence that calls `link.ps1` safe on Windows (false for a
 file that holds one `@` import line, which `link.ps1` replaces); no change (a Windows
 reader fears `link.ps1` or backs up for nothing).
-
-The review: one Skeptic helper at high effort, 6 objections, verdict REVISE, all built
-in before this decision. Accepted: (1) the Windows sentence was false for a file with
-one import line; (2) "real rules text" was not defined; (3) the label sent Windows
-readers away from their own sentence; (4) "On Windows" named the system, not the
-script — these four removed the sentence. Accepted in part: (5) "the block below" was
-vague, so the text says "the first of the manual commands below" and the check looks
-at the first command; (6) the claim about `link.ps1` stands in one place again and the
-check covers the alert's place. Rejected: the reader cannot see the command while the
-block is folded (the summary line and the comment at the command cover it); a lasting
-guard for the README's text (no test harness for the README).
