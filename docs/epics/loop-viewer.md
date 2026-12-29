@@ -6,6 +6,10 @@ are built in (D207). Decisions: D202 to D207.
 Status: decided by the model, 2026-12-29. This holds for D208 only: the 75-line rule in
 "A blind viewer says so". Reviewed: REVISE, the accepted points are built in.
 
+Status: decided by the owner, 2026-12-29. This holds for the section "Inside the loop:
+`--watch`" (D222, D223). Reviewed the same day: REVISE, the accepted points are built in
+(D224).
+
 ## The problem
 
 `skills/brainstorming/auto_loop.py` prints a session's start, its end and its
@@ -19,8 +23,9 @@ it. That costs tokens.
 shows, live and in plain words, what the running session does. It uses no model and no
 tokens.
 
-It is a separate script, not an option of the loop (D202). It can start before, during
-or after a run. Closing it does not touch the loop. A bug in it cannot stop a run.
+It is a separate script (D202). It can start before, during or after a run. Closing it
+does not touch the loop. A bug in it cannot stop a run. Since D222 the loop can also
+show the same screen itself, in its own terminal: see "Inside the loop: `--watch`".
 
 Not built:
 
@@ -350,6 +355,120 @@ Two limits, both accepted:
 - Windows can give the id of a dead loop to another Python program. Then the viewer
   never says that the process is gone. The quiet time grows, and that is the sign.
 
+## Inside the loop: `--watch` (D222, D223)
+
+The owner's wish, 2026-12-29: one terminal, not two. `auto_loop.py` gets the option
+`--watch`, short `-w`. With it the loop's own terminal shows the viewer's screen. It
+supersedes one part of D202: a viewer inside the loop was rejected there.
+
+`python ~/.claude/skills/brainstorming/auto_loop.py 5 --watch`
+
+Without the option nothing changes: the loop does not load `watch_loop.py`. The
+separate script stays, for a run that is already going and for a run that has ended.
+
+### What the owner sees
+
+The same screen as `watch_loop.py`: headers, bars, tool lines, the marks, the colours
+and the status line. Three differences:
+
+- The loop's plain lines are not printed a second time. The viewer shows every report
+  sentence. So the sentences that the plain console leaves out are on the screen too:
+  `Process id`, `You answered` and the full replies at the run's end.
+- No `RUN ENDED` and no `LOOP PROCESS IS GONE`. The loop is the process. Its last
+  sentences end the screen.
+- A report sentence is shown at once, not after one quiet read.
+
+### How it works
+
+The viewer runs inside the loop's process (D222). The loop calls it; it has no thread
+and no process of its own.
+
+1. `main` makes the report file, as today. With `--watch` it then sets standard output
+   to UTF-8 with replacement, loads `watch_loop.py`, and makes one `Viewer` for this one
+   report file. With a terminal that takes ANSI codes the viewer gets a `Screen`;
+   without one it prints its lines without colours and without a status line.
+   The order: the report file, then the viewer, then `loop`. The loop says nothing
+   before its report file is there (`probe` and `choose` hold no `say`; checked
+   2026-12-29). So no start line is printed twice, and none is lost.
+2. The viewer follows the report it was given. It does not look for a newer report of
+   the project (`Viewer` takes an optional report path).
+3. The loop already wakes once per `POLL_SECONDS` at two places, where it checks
+   Ctrl+X: the read loop of a session, and `sleep_until`. At both it also calls the
+   viewer's `tick`.
+4. `say` writes a sentence's lines into the report, as today. With a viewer it prints
+   nothing itself. After the last line it calls the viewer's `show`: one look at the
+   transcript, then at the report, and the newest sentence is printed without the quiet
+   read. The loop wrote it whole.
+5. Before `read_answer` of `--ask`, the loop clears the status line. No call of the
+   viewer comes during the answer, so nothing is drawn on the row where the owner
+   types: `read_answer` waits with its own sleep and calls no tick (checked
+   2026-12-29). The status line comes back with the next call.
+6. At every end of the run the status line is cleared: in the `finally` of `main`, so
+   after an error and after Ctrl+C too.
+7. The viewer's process check is a stand-in that always says "there". No `tasklist`
+   call is made.
+
+### When the viewer fails
+
+Every call of the viewer stands in one guard, the load in `main` too. On any
+`Exception` the loop:
+
+1. drops the viewer for the rest of the run;
+2. clears the status line, guarded too;
+3. says `Warning: the viewer failed: <error>. The run goes on with plain lines.`;
+4. prints every later sentence plainly. The sentence on which the viewer failed is
+   printed plainly too, and it stands above the warning, on the console as in the
+   report. It may be on the screen twice, when the viewer failed after it printed it.
+   It is never lost.
+
+`KeyboardInterrupt` is no `Exception`: Ctrl+C goes through as today. No code of the
+`Viewer` class catches it (checked 2026-12-29).
+
+**The report stops.** The viewer reads the report, so without it the screen would
+stand still and no error would come. When the report file cannot be made, there is no
+viewer. When a write to it fails in the middle of a run (`unsaved`), the loop drops the
+viewer in the same way. Both times it says so in one line and prints plain lines.
+
+After a failure the console is not quite as without the option: standard output stays
+UTF-8 with replacement, and the console keeps its ANSI mode. Plain lines print the same
+with both.
+
+Accepted limits:
+
+- The guard catches an error, not a hang. A call of the viewer that never returns
+  would hold the run. The viewer reads files and matches text patterns; a read of a
+  6 MB transcript takes about a second and holds the loop's clock check that long.
+- **A text selection can hold the run.** In the classic Windows console a mouse
+  selection blocks every write to it. Without the option the loop writes a few lines
+  per session; with it, the status line every second. So the loop stands still within
+  a second, until the selection ends. The session itself goes on, and its stream is
+  still read; the time cut of a session and Ctrl+X come late. Windows Terminal does
+  not block. With two terminals a selection in the viewer never touches the loop.
+- Between two sessions the status line can stand still for some seconds: the loop
+  calls the viewer only in a session and in a wait for a reset, not during its own
+  work, such as the check of the limits.
+- `--w` alone is no longer clear, since `--week-line` starts the same way. `-w` and
+  `--watch` work.
+
+### Cost
+
+- Tokens per use: 0. Tokens per session: 0. No session loads any new text.
+- `auto_loop.py` grows by about 60 lines, about 900 tokens of its about 22,000 (an
+  estimate; the first one said 35 lines, and the review called it too low).
+  `watch_loop.py` grows by about 10 lines.
+
+### Not picked
+
+- The viewer as a child process in the same terminal. Its status line is drawn every
+  second on the row where the owner types an `--ask` answer; a viewer that died leaves
+  a silent terminal; Ctrl+C reaches both.
+- The loop's own stream as the viewer's source, in place of the transcript file. The
+  viewer would need a second reader for it. More code in both files, and the screen is
+  the same.
+- The option on by default. The owner asked for an option.
+- The names `--verbose` / `-v` (it promises more log lines, and the screen is another
+  one) and `--live` / `-l`.
+
 ## Errors and edge cases
 
 - A file that cannot be opened or read is tried again at the next read.
@@ -416,6 +535,33 @@ the terminal's width and the process check are stand-ins.
 `test_auto_loop.py` gets one test: the report holds `Process id: <number>.` as the last
 start line, and the console does not.
 
+For `--watch`, `test_watch_loop.py` gets:
+
+17. A viewer with a given report follows it, and does not change to a newer report of
+    the project.
+18. `show` prints the newest sentence without a quiet read, once; a later read does not
+    print it again.
+
+And `test_auto_loop.py`, with a stand-in viewer that notes its calls:
+
+- Without `--watch` no viewer is made, and the console is as today.
+- With it: `say` prints no line itself and calls `show` once per sentence; the report
+  is the same as without the option.
+- `tick` is called from a session's read loop and from `sleep_until`.
+- The status line is cleared before `read_answer`, and when the run ends.
+- A viewer whose `show` raises, and one whose `tick` raises: the run goes on to its
+  normal end, the warning is said once, the failed sentence and every later one are on
+  the console, and the viewer gets no further call.
+  On the console and in the report the failed sentence stands above the warning.
+- A viewer that cannot load, a report file that cannot be made, and a report write
+  that fails in the middle of a run: plain lines, and one line that says why.
+- A run that ends with an error out of `loop`: the status line is cleared.
+
+Two more tests run the real `Viewer` on a real report file of a short stand-in run.
+In the first, the session's header and its report sentences are in the output, each
+once, the start lines too. In the second, the viewer's output stream raises at a
+later sentence: the run ends in the normal way, and the lines after it are plain.
+
 ## Proof
 
 1. Both test files pass.
@@ -425,3 +571,6 @@ start line, and the console does not.
    are printed; no "blind viewer" line. The script is not committed.
 3. The owner runs the viewer beside one real run and says that it is good. Until then
    the last item stays open.
+4. For `--watch`: the owner starts one real run with it, in a Windows console, and says
+   that it is good. Unit tests cannot show the status line and the `--ask` row of a
+   real console.

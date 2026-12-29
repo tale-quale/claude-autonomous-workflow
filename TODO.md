@@ -2,6 +2,38 @@
 
 ## Now
 
+- [ ] [phase 14] **14.5 `--watch`: the loop shows the viewer's screen** — D222, D223,
+  D224. Design: `docs/epics/loop-viewer.md`, the section "Inside the loop: `--watch`"
+  and the `--watch` parts of "Testing". Find them with a search; do not read the file
+  whole. Build:
+  - `skills/brainstorming/watch_loop.py` (read it whole, about 7,000 tokens): `Viewer`
+    takes an optional report path and then follows only that file; a method `show`
+    does one look and prints the newest sentence without the quiet read. In
+    `test_watch_loop.py`: tests 17 and 18.
+  - `skills/brainstorming/auto_loop.py` (about 22,000 tokens; do not read it whole).
+    Find with a search and read only `main`, and in `Run`: `say`, `save`, `check_key`,
+    `sleep_until`, `pause`, `loop`, and the call of `start_session` that passes
+    `self.check_key`. Build the section's parts "How it works", points 1 to 7, and
+    "When the viewer fails" whole. The function that makes the viewer loads
+    `watch_loop` inside itself, and the tests replace it.
+  - `skills/brainstorming/test_auto_loop.py` (about 53,000 tokens; never read it
+    whole). Read its helpers, from `def todo` to the end of `run_loop`, and one test of
+    `--ask`, found with a search. Add the `--watch` tests of "Testing", all of them.
+  - `docs/auto-loop-manual.md`: the option in the list of the loop's options; in the
+    part on watching a run, the one-terminal way with its limits (a text selection in
+    the classic console holds the loop; `--w` alone is not clear). The usage texts at
+    the top of `auto_loop.py` and `watch_loop.py`. `README.md` only where it lists the
+    loop's options; find the place with a search for `--ask`.
+  Closed when: `python skills/brainstorming/test_watch_loop.py` and
+  `python skills/brainstorming/test_auto_loop.py` pass; `python
+  skills/brainstorming/auto_loop.py --help` shows `--watch`; one of the new tests shows
+  that a run without the option does not load `watch_loop`; `CHANGELOG.md` has a line.
+  The item starts no headless `claude` run.
+- [ ] [phase 14] **14.6 The owner watches one real run with `--watch`** — D222. Design:
+  `docs/epics/loop-viewer.md`, "Proof", point 4. After 14.5. Nothing to build: this item
+  waits for the owner. The owner starts one real run with `--watch` in a Windows
+  console and says that it is good. Closed on the owner's word.
+
 ## Discovered
 
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of

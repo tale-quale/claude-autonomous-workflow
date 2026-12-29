@@ -2442,7 +2442,9 @@ viewer that understands nothing says so (D207). Rejected: a `--verbose` option o
 `auto_loop.py` (it cannot join a running run, a bug in it can break a run, and the
 loop's file of about 21,000 tokens grows for every later session that works on it);
 an activity file that the loop writes for a small viewer (two pieces to build and
-test, the loop's code grows, one more file per run).
+test, the loop's code grows, one more file per run). Superseded in part by D222:
+with `--watch` the loop shows the viewer itself, inside its own process; the separate
+script stays.
 
 ### D203 — One detail level, no quiet mode
 
@@ -2693,3 +2695,71 @@ looser line weakens the guard, and one run is too little data to tune on). Numbe
 runs with `AUTO_LOOP_WORKER` removed from its own environment, and keeps both checks.
 Rejected: drop the last check (it proves that the loop does not mark its own process);
 skip the test inside the loop (build sessions would then never run it).
+
+## 2026-12-29 — The loop shows the viewer itself: `--watch`
+
+Epic: [loop-viewer](loop-viewer.md), "Inside the loop: `--watch`". Phase 14.
+
+**Understanding.**
+
+- What: an option of `auto_loop.py`. With it the loop's own terminal shows the screen
+  of `watch_loop.py`: tool calls, worker texts, colours, the status line.
+- Why: the owner wants one terminal, not two.
+- For whom: the owner, when they start a run and want to watch it.
+- Constraints: 0 tokens; a viewer error must not stop a run; without the option
+  nothing changes, and the loop does not load the viewer.
+- Success: one terminal shows what `watch_loop.py` shows today, and `--ask` still works.
+- Not a goal: `watch_loop.py` stays, for a run that is already going.
+
+**Assumptions**, confirmed by the owner with the design:
+
+- The option is off by default.
+- The screen shows every report sentence, as `watch_loop.py` does. So `Process id`,
+  `You answered` and the full replies at the run's end are on it too.
+- No `RUN ENDED` line and no process check under `--watch`.
+- Output that is no terminal: viewer lines without colours and without a status line.
+- Ctrl+X and Ctrl+C work as today.
+- No new `PLAN.md` line: phase 14 links the viewer's design. No design file of its own.
+- Two items: one build, and one that waits for the owner's real run.
+
+### D222 — `--watch`: the viewer runs inside the loop's process
+
+**Short:** The owner chose it, 2026-12-29: with `--watch` the loop loads `watch_loop.py`
+and calls its `Viewer` itself, once a second and at each sentence; it has no thread and
+no process of its own. Every call is guarded: on an error the loop drops the viewer,
+says so and prints plain lines. It supersedes one part of D202; the separate script
+stays. Accepted: the guard catches an error, not a hang. Rejected: the viewer as a child
+process in the same terminal (its status line is drawn on the row where the owner types
+an `--ask` answer, a dead viewer leaves a silent terminal, Ctrl+C reaches both); the
+loop's own stream as the viewer's source (a second reader in the viewer, the same
+screen); the option on by default (the owner asked for an option).
+
+### D223 — The name `--watch` / `-w`, and how the loop calls the viewer
+
+**Short:** Decided by the model, confirmed by the owner, 2026-12-29: the option is
+`--watch`, short `-w`. The viewer follows the one report file that the loop gives it;
+`say` prints nothing itself and lets the viewer show the sentence at once; the tick
+runs where the loop checks Ctrl+X; the status line is cleared before an `--ask`
+answer and at every end of the run; no process check and no `RUN ENDED`. Cost: 0
+tokens per use and per session; `auto_loop.py` grows by about 60 lines, about 900
+tokens (an estimate). Rejected: `--verbose` / `-v` (it promises more log lines, and
+the screen is another one); `--live` / `-l` (it does not name the viewer).
+
+### D224 — The review of `--watch`: REVISE, the accepted points are built in
+
+**Short:** The owner accepted the proposed verdict, 2026-12-29. The Skeptic raised 8
+objections; the review cost about 34,000 tokens, one helper. Built into
+`loop-viewer.md`: (1) a report write that fails in the middle of a run drops the
+viewer, so the screen never stands still without a word; (2) the status line is
+cleared at every end, after an error too; (3) at a failure the failed sentence stands
+above the warning, and may print twice; (4) after a failure the console keeps UTF-8
+and its ANSI mode, and the design says so; (5) the start order is written down: the
+report file, the viewer, then the first sentence; (6) the size estimate is 60 lines,
+not 35, and three tests are added. Accepted as limits: a text selection in the classic
+Windows console holds the loop until it ends, since the loop now writes every second;
+the status line stands still between sessions; `--w` alone is no longer clear.
+Rejected: other console output garbles the screen (the run prints only in `say`, a
+session's errors go to a pipe, the `--ask` reader prints no prompt); the viewer draws
+while the owner types (`read_answer` calls no tick); the viewer swallows Ctrl+C (no
+code of `Viewer` catches it); a broken console stops the run (the same holds without
+the option); the search for a missing transcript is slow (one folder level).
