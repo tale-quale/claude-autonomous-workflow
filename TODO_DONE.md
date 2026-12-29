@@ -1829,3 +1829,8 @@ Search it by keyword and read only the matching item. Never read it whole.
   skills/brainstorming/auto_loop.py --help` shows `--watch`; one of the new tests shows
   that a run without the option does not load `watch_loop`; `CHANGELOG.md` has a line.
   The item starts no headless `claude` run.
+- [x] [phase 14] **14.6 The owner watches one real run with `--watch`** — D222. Design:
+  `docs/epics/loop-viewer.md`, "Proof", point 4. After 14.5. Nothing to build: this item
+  waits for the owner. The owner starts one real run with `--watch` in a Windows
+  console and says that it is good. Closed on the owner's word. The owner said "is good", 2026-12-29.
+

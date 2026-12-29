@@ -2,11 +2,6 @@
 
 ## Now
 
-- [ ] [phase 14] **14.6 The owner watches one real run with `--watch`** — D222. Design:
-  `docs/epics/loop-viewer.md`, "Proof", point 4. After 14.5. Nothing to build: this item
-  waits for the owner. The owner starts one real run with `--watch` in a Windows
-  console and says that it is good. Closed on the owner's word.
-
 ## Discovered
 
 - [phase 8] [owner] [draft] 4 of the 28 builds of that nono-grid run grew past the item size guide of

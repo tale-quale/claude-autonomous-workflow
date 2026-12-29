@@ -2700,28 +2700,6 @@ skip the test inside the loop (build sessions would then never run it).
 
 Epic: [loop-viewer](loop-viewer.md), "Inside the loop: `--watch`". Phase 14.
 
-**Understanding.**
-
-- What: an option of `auto_loop.py`. With it the loop's own terminal shows the screen
-  of `watch_loop.py`: tool calls, worker texts, colours, the status line.
-- Why: the owner wants one terminal, not two.
-- For whom: the owner, when they start a run and want to watch it.
-- Constraints: 0 tokens; a viewer error must not stop a run; without the option
-  nothing changes, and the loop does not load the viewer.
-- Success: one terminal shows what `watch_loop.py` shows today, and `--ask` still works.
-- Not a goal: `watch_loop.py` stays, for a run that is already going.
-
-**Assumptions**, confirmed by the owner with the design:
-
-- The option is off by default.
-- The screen shows every report sentence, as `watch_loop.py` does. So `Process id`,
-  `You answered` and the full replies at the run's end are on it too.
-- No `RUN ENDED` line and no process check under `--watch`.
-- Output that is no terminal: viewer lines without colours and without a status line.
-- Ctrl+X and Ctrl+C work as today.
-- No new `PLAN.md` line: phase 14 links the viewer's design. No design file of its own.
-- Two items: one build, and one that waits for the owner's real run.
-
 ### D222 — `--watch`: the viewer runs inside the loop's process
 
 **Short:** The owner chose it, 2026-12-29: with `--watch` the loop loads `watch_loop.py`

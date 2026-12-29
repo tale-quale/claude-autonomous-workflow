@@ -5,7 +5,8 @@
 `auto_loop.py --watch` (short `-w`) shows live what each session does, in the loop's own
 terminal (D222, D223, D224). The owner needs no second terminal. If the viewer fails, the run
 says so in one line and goes on with plain lines. Without the option nothing changes. The
-separate `watch_loop.py` stays. The option uses no tokens.
+separate `watch_loop.py` stays. The option uses no tokens. The owner watched it and said that
+it is good (14.6).
 
 ## 2026-12-29 — Jev 1.16 in both modes
 
